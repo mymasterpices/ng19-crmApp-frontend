@@ -104,7 +104,9 @@
                       <td class="p-2 text-center">{{ item.net_weight }} Gms</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
+                      <td class="p-2 text-center">
+                        {{ item.metal_rate | number: "1.2-2" }}/-
+                      </td>
                       <td class="p-2 text-center font-medium">
                         {{ item.quality_code ? item.quality_code + "K" : "-" }}
                       </td>
