@@ -58,19 +58,31 @@
 
               <!-- Meta -->
               <div
-                class="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-xs text-gray-500 dark:text-gray-400"
+                class="flex flex-wrap gap-x-2 gap-y-1 mb-3 text-xs text-dark"
               >
                 @if (item.gross_weight) {
-                  <span>Gross wt: {{ item.gross_weight }} Gms</span>
+                  <span
+                    class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl"
+                    >Gross wt: {{ item.gross_weight }} Gms</span
+                  >
                 }
                 @if (item.purity) {
-                  <span>Purity: {{ item.purity }}%</span>
+                  <span
+                    class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                    >Purity: {{ item.purity }}%</span
+                  >
                 }
                 @if (item.gender) {
-                  <span>{{ item.gender | titlecase }}</span>
+                  <span
+                    class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                    >{{ item.gender | titlecase }}</span
+                  >
                 }
                 @if (item.hsn_no) {
-                  <span>HSN: {{ item.hsn_no }}</span>
+                  <span
+                    class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                    >HSN: {{ item.hsn_no }}</span
+                  >
                 }
               </div>
 
@@ -80,7 +92,7 @@
                   class="w-full text-left text-xs md:text-sm border-collapse min-w-[500px]"
                 >
                   <thead>
-                    <tr class="bg-gray-900 text-white font-semibold">
+                    <tr class="bg-emerald-900 text-white font-semibold">
                       <th class="p-2 w-[25%]">Description</th>
                       <th class="p-2 text-center w-[12%]">Wt.</th>
                       <th class="p-2 text-center w-[12%]">Pcs.</th>
@@ -255,7 +267,7 @@
 
                     <!-- Subtotal -->
                     <tr
-                      class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
+                      class="bg-emerald-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
                     >
                       <td class="p-2">Subtotal (A+B+C)</td>
                       <td colspan="5" class="p-2"></td>
@@ -284,7 +296,7 @@
                       <td class="p-3 rounded-bl-lg dark:text-gray-950">
                         RKJ Price
                         <span
-                          class="text-xs font-normal text-emerald-100 dark:text-gray-600"
+                          class="text-xs font-normal text-emerald-800 dark:text-gray-600"
                           >(Inc. GST)</span
                         >
                       </td>
@@ -371,6 +383,7 @@
         severity="contrast"
         pTooltip="Search"
         tooltipPosition="top"
+        [rounded]="true"
       >
       </p-button>
 
@@ -381,6 +394,7 @@
         severity="contrast"
         pTooltip="Selection"
         tooltipPosition="top"
+        [rounded]="true"
       >
         <div class="indicator">
           @if (showIndicator()) {
@@ -395,7 +409,7 @@
         text="true"
         pTooltip="Save"
         tooltipPosition="top"
-        severity="contrast"
+        [rounded]="true"
       ></p-button>
     </div>
   </div>

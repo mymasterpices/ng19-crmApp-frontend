@@ -306,13 +306,15 @@
     <!-- Tag search result -->
     @if (searchResult().length > 0) {
       <div class="flex items-center justify-between mb-2">
-        <h2 class="text-lg font-semibold">Search result</h2>
+        <h4 class="text-sm font-semibold">Search result</h4>
         <p-button
           label="Clear"
           icon="pi pi-times"
           [text]="true"
           severity="secondary"
           (onClick)="clearSearch()"
+          size="small"
+          [rounded]="true"
         />
       </div>
       @for (item of searchResult(); track item.jewel_code) {
@@ -1174,25 +1176,53 @@
       </div>
 
       <div class="rounded-xl w-full flex-1">
-        <div class="flex justify-between items-center mb-1">
-          <h3 class="text-base md:text-lg">
-            <b class="text-gray-800 dark:text-emerald-700"
-              >{{ item.product_category | titlecase }} -</b
-            >
-            {{ item.sub_category | titlecase }}
-          </h3>
+        <div class="flex justify-between items-baseline mb-1">
+          <div>
+            <h4 class="text-base">
+              <b class="text-gray-800 dark:text-emerald-700"
+                >{{ item.product_category | titlecase }} -</b
+              >
+              {{ item.sub_category | titlecase }}
+            </h4>
+            <!-- Meta -->
+            <div class="flex flex-wrap gap-x-2 gap-y-1 mb-3 text-xs text-dark">
+              @if (item.gross_weight) {
+                <span class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl"
+                  >Gross wt: {{ item.gross_weight }} Gms</span
+                >
+              }
+              @if (item.purity) {
+                <span
+                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                  >Purity: {{ item.purity }}%</span
+                >
+              }
+              @if (item.gender) {
+                <span
+                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                  >{{ item.gender | titlecase }}</span
+                >
+              }
+              @if (item.hsn_no) {
+                <span
+                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
+                  >HSN: {{ item.hsn_no }}</span
+                >
+              }
+            </div>
+          </div>
           <div
             class="ml-auto flex items-center gap-1"
             (click)="$event.stopPropagation()"
           >
             <p-button
               [icon]="isPicked(item.jewel_code) ? 'pi pi-check' : 'pi pi-plus'"
-              [outlined]="!isPicked(item.jewel_code)"
               [disabled]="
                 !isPicked(item.jewel_code) && cur().picked.length >= MAX_PICKS
               "
               (onClick)="togglePick(item.jewel_code, $event)"
-              severity="contrast"
+              [severity]="!isPicked(item.jewel_code) ? 'contrast' : 'success'"
+              [text]="true"
               [rounded]="true"
               size="small"
             />
@@ -1217,14 +1247,6 @@
               [value]="statusOf(item)"
               [severity]="statusSeverity(statusOf(item))"
             />
-          }
-          @if (cur().market !== "India") {
-            <span class="text-gray-500">
-              {{ cur().market }} price:
-              <b class="text-gray-900 dark:text-gray-100">{{
-                marketPrice(item, cur().market)
-              }}</b>
-            </span>
           }
         </div>
 
@@ -1257,7 +1279,7 @@
                 <td class="p-2 text-center">{{ item.net_wt }} Gms</td>
                 <td class="p-2 text-center">-</td>
                 <td class="p-2 text-center">-</td>
-                <td class="p-2 text-center">-</td>
+                <td class="p-2 text-center">{{ item.metal_rate }}</td>
                 <td class="p-2 text-center font-medium">
                   {{ item.material ? item.material + "K" : "-" }}
                 </td>
