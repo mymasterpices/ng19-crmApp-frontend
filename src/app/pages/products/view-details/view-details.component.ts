@@ -31,6 +31,25 @@ const GST_RATE = 0.03;
 
 type MakingType = 'percent' | 'fixed' | 'none';
 
+/** Normalised diamond row (mapped from the ERP response) */
+interface DiamondRow {
+  weight: number;
+  pieces: number;
+  sizeShape: string;
+  rate: number;
+  quality: string;
+  amount: number;
+}
+
+/** Normalised colour-stone row */
+interface StoneRow {
+  weight: number;
+  pcs: number;
+  type: string;
+  rate: number;
+  amount: number;
+}
+
 interface PriceBreakup {
   metal: number;
   diamonds: number;
@@ -49,30 +68,63 @@ interface PriceBreakup {
 // ─────────────────────────────────────────────
 // Pure helpers (no component state)
 // ─────────────────────────────────────────────
-const sumBy = (list: any[] | undefined, key: string): number =>
-  (list || []).reduce((total, row) => total + (+row[key] || 0), 0);
+const num = (v: any): number => +v || 0;
+
+const sum = (list: any[], key: string): number =>
+  list.reduce((total, row) => total + num(row[key]), 0);
+
+/** ERP diamonds → DiamondRow[] */
+function normalizeDiamonds(list: any[] | undefined): DiamondRow[] {
+  return (list || []).map((d) => ({
+    weight: num(d.diamond_weight ?? d.dia_wt),
+    pieces: num(d.diamond_pieces),
+    sizeShape: [d.size, d.shape].filter(Boolean).join(' / '),
+    rate: num(d.diamond_rate),
+    quality: [d.colour, d.clarity].filter(Boolean).join(' '),
+    amount: num(d.diamond_amount ?? d.dia_amt),
+  }));
+}
+
+/** ERP stones → StoneRow[] (accepts either naming style) */
+function normalizeStones(list: any[] | undefined): StoneRow[] {
+  return (list || []).map((s) => ({
+    weight: num(s.stone_weight ?? s.stone_wt),
+    pcs: num(s.stone_pieces ?? s.stone_pcs),
+    type: s.stone_type ?? s.type ?? '',
+    rate: num(s.stone_rate),
+    amount: num(s.stone_amount ?? s.stone_amt),
+  }));
+}
 
 /**
  * Builds the full price breakup for a product.
  * @param makingDiscountPct percentage points to reduce from the making % (gold only)
  */
-function buildBreakup(item: any, makingDiscountPct = 0): PriceBreakup {
-  const metal = +item.metal_amt || 0;
-  const diamonds = sumBy(item.diamonds, 'dia_amt');
-  const stones = sumBy(item.stones, 'stone_amt');
-  const materials = metal + diamonds + stones;
+function buildBreakup(
+  item: any,
+  diamonds: DiamondRow[],
+  stones: StoneRow[],
+  makingDiscountPct = 0,
+): PriceBreakup {
+  const metal = num(item.metal_amt ?? item.metal_amount);
+  const diamondAmt = sum(diamonds, 'amount');
+  const stoneAmt = sum(stones, 'amount');
+  const materials = metal + diamondAmt + stoneAmt;
+
+  const makingCharge = num(item.making_charge);
+  const makingAmt = num(item.making_amt);
 
   let makingType: MakingType = 'none';
   let makingPercent: number | null = null;
   let makingAmount = 0;
 
-  if (item.making_charge && item.making_charge !== 0) {
+  if (makingCharge !== 0) {
     makingType = 'percent';
-    makingPercent = Math.max(0, item.making_charge - makingDiscountPct);
+    makingPercent = Math.max(0, makingCharge - makingDiscountPct);
     makingAmount = (materials * makingPercent) / 100;
-  } else if (item.making_amt && item.making_amt !== 0) {
+  } else if (makingAmt !== 0) {
     makingType = 'fixed';
-    makingAmount = item.making_amt;
+    makingAmount = makingAmt;
   }
 
   const subtotal = materials + makingAmount;
@@ -80,10 +132,10 @@ function buildBreakup(item: any, makingDiscountPct = 0): PriceBreakup {
 
   return {
     metal,
-    diamonds,
-    stones,
-    diamondWt: sumBy(item.diamonds, 'dia_wt'),
-    stoneWt: sumBy(item.stones, 'stone_wt'),
+    diamonds: diamondAmt,
+    stones: stoneAmt,
+    diamondWt: sum(diamonds, 'weight'),
+    stoneWt: sum(stones, 'weight'),
     materials,
     makingType,
     makingPercent,
@@ -125,6 +177,20 @@ export class ViewDetailsComponent implements OnInit {
   currentItem = computed(() => this.searchResult()[0] ?? null);
   productImageUrl = signal('');
 
+  /** Normalised rows used by the template */
+  diamondRows = computed<DiamondRow[]>(() =>
+    normalizeDiamonds(this.currentItem()?.diamonds),
+  );
+  stoneRows = computed<StoneRow[]>(() =>
+    normalizeStones(this.currentItem()?.stones),
+  );
+
+  /** Sub category with fallback (ERP sends both `sub_category` and `subcategory`) */
+  subCategory = computed(
+    () =>
+      this.currentItem()?.sub_category || this.currentItem()?.subcategory || '',
+  );
+
   // ── Discount state ──
   userInput: string | number = '';
   /** gold: percentage points taken off the making % */
@@ -142,7 +208,7 @@ export class ViewDetailsComponent implements OnInit {
   myChoiceList = signal<any[]>([]);
 
   grandTotal = computed(() =>
-    this.myChoiceList().reduce((sum, i) => sum + (+i.final_price || 0), 0),
+    this.myChoiceList().reduce((s, i) => s + (+i.final_price || 0), 0),
   );
 
   // ─────────────────────────────────────────
@@ -155,7 +221,9 @@ export class ViewDetailsComponent implements OnInit {
   /** Price with no discount applied (used as the baseline for discount %) */
   originalPricing = computed<PriceBreakup | null>(() => {
     const item = this.currentItem();
-    return item ? buildBreakup(item, 0) : null;
+    return item
+      ? buildBreakup(item, this.diamondRows(), this.stoneRows(), 0)
+      : null;
   });
 
   /** True when discount should be entered in % (gold with %-based making) */
@@ -170,7 +238,7 @@ export class ViewDetailsComponent implements OnInit {
     const discount = this.usesPercentDiscount()
       ? this.makingDiscountPercent()
       : 0;
-    return buildBreakup(item, discount);
+    return buildBreakup(item, this.diamondRows(), this.stoneRows(), discount);
   });
 
   priceAfterDiscount = computed(() => {
@@ -179,13 +247,6 @@ export class ViewDetailsComponent implements OnInit {
     if (this.usesPercentDiscount()) return p.total;
     return Math.max(0, p.total - this.flatDiscount());
   });
-
-  /** Effective discount on the total price, shown in the "Discount (in %)" row */
-  // discountPercent = computed(() => {
-  //   const original = this.originalPricing()?.total ?? 0;
-  //   if (original <= 0) return 0;
-  //   return ((original - this.priceAfterDiscount()) / original) * 100;
-  // });
 
   // ─────────────────────────────────────────
   // Lifecycle
@@ -203,15 +264,19 @@ export class ViewDetailsComponent implements OnInit {
   }
 
   // ─────────────────────────────────────────
-  // Product loading
+  // Product loading (ERP via /api/products/gati/:code)
   // ─────────────────────────────────────────
   private loadProduct(jewel_code: string): void {
     this.resetDiscount();
     this.handleImageLookup(jewel_code);
 
-    this.apiService.findProduct({ jewel_code }).subscribe({
+    this.apiService.getGatiProduct(jewel_code.toUpperCase().trim()).subscribe({
       next: (res: any) => {
-        if (!res || res.length === 0) {
+        // Server answers { status, data: [product] }
+        const list: any[] = Array.isArray(res?.data) ? res.data : [];
+
+        if (!list.length) {
+          this.searchResult.set([]);
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -220,11 +285,19 @@ export class ViewDetailsComponent implements OnInit {
           return;
         }
 
-        this.searchResult.set(res);
-        this.getAlreadySavedItems(res[0]);
+        this.searchResult.set(list);
+        this.getAlreadySavedItems(list[0]);
         this.getList();
       },
-      error: (error) => console.log(error),
+      error: (error: any) => {
+        console.error('Product load error:', error);
+        this.searchResult.set([]);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Failed',
+          detail: 'Could not load the product',
+        });
+      },
     });
   }
 
@@ -270,7 +343,7 @@ export class ViewDetailsComponent implements OnInit {
   }
 
   private applyMakingPercentDiscount(item: any, percent: number): void {
-    const maxPercent = item.making_charge;
+    const maxPercent = num(item.making_charge);
 
     if (percent < 0 || percent > maxPercent) {
       this.makingDiscountPercent.set(0);

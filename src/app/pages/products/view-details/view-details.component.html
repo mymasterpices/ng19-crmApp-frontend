@@ -28,16 +28,50 @@
 
             <div class="rounded-xl w-full flex-1">
               <!-- Title -->
-              <div class="flex justify-between items-center mb-3">
+              <div class="flex justify-between items-center mb-1">
                 <h3 class="card-title text-base md:text-lg">
                   <b class="text-gray-900 dark:text-emerald-500"
-                    >{{ item.product_category | titlecase }} -</b
+                    >{{ item.product_category | titlecase
+                    }}{{ subCategory() ? " -" : "" }}</b
                   >
-                  {{ item.sub_category | titlecase }}
+                  {{ subCategory() | titlecase }}
                 </h3>
-                <b class="ml-auto text-sm md:text-base">{{
-                  item.jewel_code
-                }}</b>
+
+                <div class="flex items-end flex-col gap-0">
+                  <b class="ml-auto text-sm md:text-base">{{
+                    item.jewel_code
+                  }}</b>
+
+                  @if (item.in_store !== "") {
+                    <div
+                      class="w-3 h-3 rounded-full bg-emerald-600 block cursor-pointer"
+                      pTooltip="In Store"
+                    ></div>
+                  } @else {
+                    <div
+                      class="w-3 h-3 rounded-full bg-red-600 block cursor-pointer"
+                      pTooltip="Out of Store"
+                    ></div>
+                  }
+                </div>
+              </div>
+
+              <!-- Meta -->
+              <div
+                class="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-xs text-gray-500 dark:text-gray-400"
+              >
+                @if (item.gross_weight) {
+                  <span>Gross wt: {{ item.gross_weight }} Gms</span>
+                }
+                @if (item.purity) {
+                  <span>Purity: {{ item.purity }}%</span>
+                }
+                @if (item.gender) {
+                  <span>{{ item.gender | titlecase }}</span>
+                }
+                @if (item.hsn_no) {
+                  <span>HSN: {{ item.hsn_no }}</span>
+                }
               </div>
 
               <!-- Price table -->
@@ -67,12 +101,12 @@
                       >
                         Net wt.
                       </td>
-                      <td class="p-2 text-center">{{ item.net_wt }} Gms</td>
+                      <td class="p-2 text-center">{{ item.net_weight }} Gms</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center font-medium">
-                        {{ item.material ? item.material + "K" : "-" }}
+                        {{ item.quality_code ? item.quality_code + "K" : "-" }}
                       </td>
                       <td
                         class="p-2 text-right font-semibold text-gray-900 dark:text-gray-300"
@@ -108,34 +142,36 @@
                     </tr>
 
                     <!-- Diamonds -->
-                    @if (item.diamonds && item.diamonds.length > 0) {
-                      @for (dia of item.diamonds; track $index) {
+                    @if (diamondRows().length > 0) {
+                      @for (dia of diamondRows(); track $index) {
                         <tr class="hover:bg-gray-50/50">
                           <td class="p-2 pl-4">Dia {{ $index + 1 }}</td>
                           <td class="p-2 text-center">
-                            {{ dia.dia_wt || "-" }} Cts
+                            {{
+                              dia.weight ? (dia.weight | number: "1.2-3") : "-"
+                            }}
+                            Cts
                           </td>
                           <td class="p-2 text-center">
-                            {{ dia.diamond_pcs || "-" }}
+                            {{ dia.pieces || "-" }}
                           </td>
                           <td class="p-2 text-center">
-                            {{ dia.dia_size || "-" }}
+                            {{ dia.sizeShape || "-" }}
                           </td>
                           <td class="p-2 text-center">
-                            {{ dia.dia_rate || "-" }}
+                            {{ dia.rate || "-" }}
                           </td>
                           <td class="p-2 text-center font-medium">
-                            @if (dia.diamond_colour || dia.diamond_clarity) {
-                              {{ dia.diamond_colour || "" }}
-                              {{ dia.diamond_clarity || "" }}
-                            } @else {
-                              {{ dia.quality_code || "-" }}
-                            }
+                            {{ dia.quality || "-" }}
                           </td>
                           <td
                             class="p-2 text-right text-gray-600 dark:text-gray-300"
                           >
-                            {{ dia.dia_amt | number: "1.2-2" }}/-
+                            @if (dia.amount) {
+                              {{ dia.amount | number: "1.2-2" }}/-
+                            } @else {
+                              -
+                            }
                           </td>
                         </tr>
                       }
@@ -146,7 +182,7 @@
                       >
                         <td class="p-2 pl-4">Total Dia. (B)</td>
                         <td class="p-2 text-center">
-                          {{ p.diamondWt | number: "1.2-2" }} Cts
+                          {{ p.diamondWt | number: "1.2-3" }} Cts
                         </td>
                         <td class="p-2 text-center">-</td>
                         <td class="p-2 text-center">-</td>
@@ -161,27 +197,36 @@
                     }
 
                     <!-- Colour stones -->
-                    @if (item.stones && item.stones.length > 0) {
-                      @for (stone of item.stones; track $index) {
+                    @if (stoneRows().length > 0) {
+                      @for (stone of stoneRows(); track $index) {
                         <tr class="hover:bg-gray-50/50">
                           <td class="p-2 pl-4">C.S. {{ $index + 1 }}</td>
                           <td class="p-2 text-center">
-                            {{ stone.stone_wt }} Cts
+                            {{
+                              stone.weight
+                                ? (stone.weight | number: "1.2-3")
+                                : "-"
+                            }}
+                            Cts
                           </td>
                           <td class="p-2 text-center">
-                            {{ stone.stone_pcs || "-" }}
+                            {{ stone.pcs || "-" }}
                           </td>
                           <td class="p-2 text-center">
-                            {{ stone.stone_type || "-" }}
+                            {{ stone.type || "-" }}
                           </td>
                           <td class="p-2 text-center">
-                            {{ stone.stone_rate || "-" }}
+                            {{ stone.rate || "-" }}
                           </td>
                           <td class="p-2 text-center">-</td>
                           <td
                             class="p-2 text-right text-gray-600 dark:text-gray-300"
                           >
-                            {{ stone.stone_amt | number: "1.2-2" }}/-
+                            @if (stone.amount) {
+                              {{ stone.amount | number: "1.2-2" }}/-
+                            } @else {
+                              -
+                            }
                           </td>
                         </tr>
                       }
@@ -192,7 +237,7 @@
                       >
                         <td class="p-2 pl-4">Total Stone (B)</td>
                         <td class="p-2 text-center">
-                          {{ p.stoneWt | number: "1.2-2" }} Cts
+                          {{ p.stoneWt | number: "1.2-3" }} Cts
                         </td>
                         <td class="p-2 text-center">-</td>
                         <td class="p-2 text-center">-</td>
@@ -265,8 +310,6 @@
         <b>Apply Discount</b>
         <div class="price-breakup">
           <div class="flex flex-col gap-4 pt-2">
-            <!-- Effective discount on total -->
-
             @if (usesPercentDiscount()) {
               <!-- Gold: discount in % off the making charge -->
               <p-floatlabel variant="in">
@@ -381,7 +424,7 @@
       <!-- List -->
       <div class="flex-1 overflow-y-auto">
         <div>
-          @for (fav of myChoiceList(); track fav._id) {
+          @for (fav of myChoiceList(); track fav._id ?? fav.jewel_code) {
             <article
               class="flex gap-5 py-3 border-b border-[#e3d2c8] dark:border-[#333]"
             >
@@ -398,7 +441,7 @@
                   <div class="min-w-0">
                     <h3>
                       {{ fav.product_category | titlecase }}
-                      {{ fav.sub_category | titlecase }}
+                      {{ fav.sub_category || fav.subcategory | titlecase }}
                     </h3>
                     <p class="text-sm">Tag No. {{ fav.jewel_code }}</p>
                   </div>
@@ -409,7 +452,7 @@
                       type="button"
                       severity="danger"
                       text="true"
-                      (click)="removeItemfromfavList(fav._id)"
+                      (click)="removeItemfromfavList(fav._id ?? fav.jewel_code)"
                     >
                       <i class="pi pi-trash text-base"></i>
                     </p-button>

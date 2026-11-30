@@ -866,13 +866,13 @@
                       }
                     </td>
                     <td class="p-2">{{ p.product_category | titlecase }}</td>
-                    <td class="p-2">{{ p.sub_category | titlecase }}</td>
+                    <td class="p-2">{{ p.subcategory | titlecase }}</td>
                     <td class="p-2 text-center">{{ karat(p) || "-" }}</td>
                     <td class="p-2 text-right tabular-nums">
-                      {{ fmtNum(+p.gross_wt, 2, 3) }}
+                      {{ fmtNum(+p.gross_weight, 2, 3) }}
                     </td>
                     <td class="p-2 text-right tabular-nums">
-                      {{ fmtNum(+p.net_wt, 2, 3) }}
+                      {{ fmtNum(+p.net_weight, 2, 3) }}
                     </td>
                     <td class="p-2 text-right tabular-nums">
                       {{ fmtNum(diamondWt(p)) }}
@@ -895,7 +895,7 @@
                       {{ fmtNum(+p.c_no, 0) }}
                     </td>
                     <td class="p-2 text-right tabular-nums">
-                      {{ fmtNum(+p.metal_amt) }}
+                      {{ fmtNum(+p.metal_amount) }}
                     </td>
                     <td class="p-2 text-right tabular-nums">
                       {{ fmtNum(getMakingChargeAmount(p)) }}

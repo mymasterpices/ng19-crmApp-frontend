@@ -150,7 +150,7 @@ export class ApiService {
     return this.http.delete(`${this.baseUrl}/api/sold/delete/${item_id}`);
   }
 
-  // product specification
+  // product specification/geti api call
   findProduct(jewel_code: any) {
     return this.http.post(`${this.appUrl}/api/products/search`, jewel_code);
   }
@@ -160,18 +160,35 @@ export class ApiService {
   }
 
   // get all product data
-  getProductAll(params: Record<string, string | number> = {}) {
-    return this.http.get<{
-      data: any[];
-      total: number;
-      page: number;
-      pages: number;
-    }>(`${this.appUrl}/api/products`, { params });
+  // getProductAll(params: Record<string, string | number> = {}) {
+  //   return this.http.get<{
+  //     data: any[];
+  //     total: number;
+  //     page: number;
+  //     pages: number;
+  //   }>(`${this.appUrl}/api/products/gati`, { params });
+  // }
+
+  // getProductFilters() {
+  //   return this.http.get<any>(`${this.appUrl}/api/products/filters`);
+  // }
+
+  getGatiProducts(params: Record<string, string | number>) {
+    return this.http.get<any>(`${environment.API_URL}/api/products/gati`, {
+      params,
+    });
+  }
+  getGatiFilters() {
+    return this.http.get<any>(
+      `${environment.API_URL}/api/products/gati/filters`,
+    );
+  }
+  getGatiProduct(code: string) {
+    return this.http.get<any>(
+      `${environment.API_URL}/api/products/gati/${encodeURIComponent(code)}`,
+    );
   }
 
-  getProductFilters() {
-    return this.http.get<any>(`${this.appUrl}/api/products/filters`);
-  }
   getSavedList(): any[] {
     const data = localStorage.getItem('saveItems');
     return data ? JSON.parse(data) : [];

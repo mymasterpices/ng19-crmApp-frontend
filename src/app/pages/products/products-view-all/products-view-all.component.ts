@@ -81,25 +81,26 @@ interface Facets {
   stone_types: string[];
 }
 
-/** Product + values worked out once, so filtering 5000 items stays cheap. */
-interface CatalogRow {
-  p: any;
-  make: MakeType;
-  price: number; // India price (₹)
-  net: number; // net gold wt (g)
-  dia: number; // diamond wt (ct), polki excluded
-  cNo: number; // C. No.
-  status: ItemStatus;
-  added: number;
+/** Response of GET /api/products/gati */
+interface GatiListResponse {
+  status: boolean;
+  data: any[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  meta: {
+    priceBounds: { min: number; max: number };
+    hasStatusSplit: boolean;
+    subCategories: string[] | null;
+  };
 }
 
 const VIEW_MODE_KEY = 'products-view-mode';
 const MAX_PICKS = 6;
-/** Facet filters that are sent to the API (product field names). */
-const LEGACY_KEYS = ['collection', 'stone_type'] as const;
+const LOAD_DEBOUNCE_MS = 200;
 
 const norm = (s: unknown) => (s ?? '').toString().trim().toLowerCase();
-const range = (s: string) => (s ? s.split('-').map(Number) : null);
 const tc = (s: string) =>
   (s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 const opts = (a: string[]): Opt[] => a.map((v) => ({ label: v, value: v }));
@@ -196,7 +197,7 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
   /** Price range filter; null = no price filter. */
   priceRange = signal<[number, number] | null>(null);
 
-  /** Grid = photo cards (12 per page); List = compact table (50 per page). */
+  /** Page size sent to the server: List = 12, Grid = 20. */
   get limit(): number {
     return this.viewMode() === 'list' ? 12 : 20;
   }
@@ -218,10 +219,8 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
 
   /**
    * Enquiries matching the search box. Looks at name, WhatsApp number,
-   * what they asked for, channel and market. Every word typed must match
-   * (so "priya whatsapp" finds Priya who came via WhatsApp).
-   * Phone numbers are compared on digits only, so "98765 43210",
-   * "+91 98765-43210" and "9876543210" all find the same customer.
+   * what they asked for, channel and market. Every word typed must match.
+   * Phone numbers are compared on digits only.
    */
   readonly filteredEnquiries = computed<Enquiry[]>(() => {
     const all = this.enquiries();
@@ -243,7 +242,6 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
 
       return words.every((w) => {
         if (text.includes(w)) return true;
-        // digits-only comparison for phone numbers (ignore spaces, dashes, +)
         const wDigits = w.replace(/\D/g, '');
         return wDigits.length > 0 && phoneDigits.includes(wDigits);
       });
@@ -254,14 +252,18 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     this.enquirySearch.set('');
   }
 
-  // ---------- Products ----------
-  // Price is calculated in the browser (getGrandTotal), so sorting, the price
-  // filter and pagination all run client-side on the full result set.
-  private readonly FETCH_ALL = 8000;
+  // ---------- Products (server-side paging) ----------
+  /** Only the current page (12 / 20 items) is held here. */
+  pageProducts = signal<any[]>([]);
+  readonly visibleProducts = this.pageProducts.asReadonly();
 
-  allProducts = signal<any[]>([]);
+  total = signal(0);
   page = signal(1);
   loading = signal(false);
+
+  /** Slider limits, sent by the server (rounded to ₹1,000). */
+  priceBounds = signal<{ min: number; max: number }>({ min: 0, max: 0 });
+  private readonly hasStatusSplit = signal(false);
 
   facets = signal<Facets>({
     categories: [],
@@ -273,44 +275,13 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     stone_types: [],
   });
 
-  /** Sold pieces are always hidden (spec §3). */
-  readonly rows = computed<CatalogRow[]>(() =>
-    this.allProducts()
-      .filter((p) => this.statusOf(p) !== 'Sold')
-      .map((p) => ({
-        p,
-        make: this.makeOf(p),
-        price: this.indiaPrice(p),
-        net: +p.net_wt || 0,
-        dia: this.diamondWt(p),
-        cNo: +p.c_no || 0,
-        status: this.statusOf(p),
-        added: Date.parse(p.added_on ?? p.createdAt ?? '') || 0,
-      })),
-  );
-
   /** Which optional columns exist in the data → hide filters that can't work yet. */
-  readonly has = computed(() => {
-    const r = this.rows();
-    return {
-      brand: r.some((x) => x.p.brand),
-      occasion: r.some((x) => x.p.occasion_tags?.length),
-      // only offer the availability filter when stock really is split into groups
-      status: r.some((x) => x.status !== 'In store'),
-    };
-  });
-
-  /** Slider limits taken from the loaded products (rounded to ₹1,000). */
-  readonly priceBounds = computed(() => {
-    const prices = this.rows().map((r) => r.price);
-    if (!prices.length) return { min: 0, max: 0 };
-    const lo = prices.reduce((a, b) => Math.min(a, b), Infinity);
-    const hi = prices.reduce((a, b) => Math.max(a, b), 0);
-    return {
-      min: Math.floor(lo / 1000) * 1000,
-      max: Math.ceil(hi / 1000) * 1000,
-    };
-  });
+  readonly has = computed(() => ({
+    brand: false,
+    occasion: false,
+    // only offer the availability filter when stock really is split into groups
+    status: this.hasStatusSplit(),
+  }));
 
   /** What the slider shows: the chosen range, or the full span. */
   readonly priceValue = computed<[number, number]>(
@@ -322,51 +293,6 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     // Handles at both ends = no filter
     this.priceRange.set(v[0] <= min && v[1] >= max ? null : [v[0], v[1]]);
   }
-
-  readonly results = computed(() => {
-    const f = this.f();
-    const g = range(f.goldWt),
-      d = range(f.diaWt);
-    const cMin = this.cNoMin(),
-      cMax = this.cNoMax();
-    const pr = this.priceRange();
-
-    const r = this.rows().filter((x) => {
-      if (f.avail !== 'all' && x.status !== 'In store') return false;
-      if (f.make && x.make !== f.make) return false;
-      if (pr && (x.price < pr[0] || x.price > pr[1])) return false;
-      if (g && (x.net < g[0] || x.net > g[1])) return false;
-      if (d && (x.dia < d[0] || x.dia > d[1])) return false;
-      if (cMin != null && x.cNo < cMin) return false;
-      if (cMax != null && x.cNo > cMax) return false;
-      return true;
-    });
-
-    switch (this.sort()) {
-      case 'price_asc':
-        return r.sort((a, c) => a.price - c.price);
-      case 'price_desc':
-        return r.sort((a, c) => c.price - a.price);
-      case 'new':
-        return r.sort((a, c) => c.added - a.added);
-      case 'wt':
-        return r.sort((a, c) => a.net - c.net);
-      default: // best match: model shots first, then newest
-        return r.sort(
-          (a, c) =>
-            +!!c.p.model_shot_url - +!!a.p.model_shot_url || c.added - a.added,
-        );
-    }
-  });
-
-  readonly total = computed(() => this.results().length);
-
-  readonly visibleProducts = computed(() => {
-    const start = (this.page() - 1) * this.limit;
-    return this.results()
-      .slice(start, start + this.limit)
-      .map((r) => r.p);
-  });
 
   readonly countText = computed(() => {
     const n = this.total();
@@ -389,7 +315,7 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     return n;
   });
 
-  /** Sub-categories of the chosen category, taken from the last fetch that wasn't narrowed by a sub-category. */
+  /** Sub-categories of the chosen category (sent by the server with every page). */
   private readonly subOptions = signal<string[]>([]);
   /** With a category chosen: its sub-categories. Otherwise: every sub-category. */
   readonly subCategories = computed(() =>
@@ -403,40 +329,65 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
   readonly collectionOpts = computed(() => opts(this.facets().collections));
 
   /**
-   * Filters sent to the API, e.g.
-   *   /api/products?page=1&limit=8000&category=DIAMOND%20BRACELET
-   * Everything else (make, price, weights, C. No.) is applied in the
-   * browser on the fetched set.
+   * Everything the server needs, e.g.
+   *   /api/products/gati?page=2&limit=12&sort=best&avail=store&category=GOLD%20CHAIN
    */
-  private readonly serverParams = computed<Record<string, string | number>>(
+  private readonly queryParams = computed<Record<string, string | number>>(
     () => {
       const f = this.f();
-      const params: Record<string, string | number> = {
-        page: 1,
-        limit: this.FETCH_ALL,
+      const pr = this.priceRange();
+      const p: Record<string, string | number> = {
+        page: this.page(),
+        limit: this.limit,
+        sort: this.sort(),
+        avail: f.avail,
       };
-      if (f.category) params['category'] = f.category;
-      if (f.sub) params['sub_category'] = f.sub;
-      for (const k of LEGACY_KEYS) if (f[k]) params[k] = f[k];
-      return params;
+      if (f.category) p['category'] = f.category;
+      if (f.sub) p['sub_category'] = f.sub;
+      if (f.collection) p['collection'] = f.collection;
+      if (f.stone_type) p['stone_type'] = f.stone_type;
+      if (f.make) p['make'] = f.make;
+      if (f.goldWt) p['goldWt'] = f.goldWt;
+      if (f.diaWt) p['diaWt'] = f.diaWt;
+      if (pr) {
+        p['priceMin'] = pr[0];
+        p['priceMax'] = pr[1];
+      }
+      const cMin = this.cNoMin();
+      const cMax = this.cNoMax();
+      if (cMin != null) p['cNoMin'] = cMin;
+      if (cMax != null) p['cNoMax'] = cMax;
+      return p;
     },
   );
-  /** Changes only when a server-side filter really changes. */
-  private readonly serverKey = computed(() =>
-    JSON.stringify(this.serverParams()),
+  /** Same as queryParams but without the page: a change here means "go back to page 1". */
+  private readonly filterKey = computed(() => {
+    const { page, ...rest } = this.queryParams();
+    return JSON.stringify(rest);
+  });
+  private readonly queryKey = computed(() =>
+    JSON.stringify(this.queryParams()),
   );
+
   private productsSub?: Subscription;
+  private loadTimer?: ReturnType<typeof setTimeout>;
 
   // ---------- Shortlist + message ----------
   tpl = signal<MsgTpl>('options');
   /** Edited text; null = use the generated template text. */
   draft = signal<string | null>(null);
 
+  /**
+   * Every product seen so far (all pages visited + shortlist fetches), so picked
+   * pieces stay available after paging or filtering away from them.
+   */
+  private readonly productCache = signal<Map<string, any>>(new Map());
+  private readonly requestedCodes = new Set<string>();
+
   /** Look-up for picked codes (catalogue + tag-search results). */
   private readonly index = computed(() => {
-    const m = new Map<string, any>();
-    for (const p of [...this.allProducts(), ...this.searchResult()])
-      m.set(p.jewel_code, p);
+    const m = new Map<string, any>(this.productCache());
+    for (const p of this.searchResult()) m.set(p.jewel_code, p);
     return m;
   });
 
@@ -487,20 +438,33 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
   ];
 
   constructor() {
-    // First load + every server-side filter change (category, sub-category, collection, stone type).
+    // Any filter / sort / page-size change → back to page 1.
     effect(() => {
-      this.serverKey();
-      untracked(() => this.loadProducts());
+      this.filterKey();
+      untracked(() => this.page.set(1));
     });
-    // New filters / enquiry → back to page 1.
+    // Any query change (including the page) → load that page (debounced, older request cancelled).
     effect(() => {
-      this.results();
-      this.page.set(1);
+      this.queryKey();
+      untracked(() => this.scheduleLoad());
     });
     // A new generated message replaces any hand edits (pick change, template change, enquiry change).
     effect(() => {
       this.generated();
       this.draft.set(null);
+    });
+    // Shortlisted codes that aren't in the cache yet (e.g. after a reload) are fetched one by one.
+    effect(() => {
+      const cache = this.productCache();
+      const codes = this.cur().picked;
+      untracked(() => {
+        for (const c of codes) {
+          if (!cache.has(c) && !this.requestedCodes.has(c)) {
+            this.requestedCodes.add(c);
+            this.fetchPicked(c);
+          }
+        }
+      });
     });
   }
 
@@ -511,6 +475,7 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     clearInterval(this.tick);
+    clearTimeout(this.loadTimer);
     this.productsSub?.unsubscribe();
   }
 
@@ -630,6 +595,7 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     this.priceRange.set(null);
   }
 
+  /** Paginator → just change the page; the query effect loads it. */
   onPage(e: PaginatorState) {
     this.page.set((e.page ?? 0) + 1);
   }
@@ -922,11 +888,11 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
   // Item helpers
   // =====================================================================
   /**
-   * Maps whatever your product `status` holds onto the four desk statuses.
-   * Anything unrecognised (e.g. "available", "active", "in_stock") counts as In store,
-   * so a product is never hidden just because of an unexpected status value.
+   * The server sends `item_status` (already one of the four desk statuses).
+   * Falls back to mapping the raw `status` for products that don't have it.
    */
   statusOf(p: any): ItemStatus {
+    if (p.item_status) return p.item_status as ItemStatus;
     const s = norm(p.status);
     if (/(^|[^a-z])sold($|[^a-z])/.test(s)) return 'Sold'; // "sold", "sold_out" — not "unsold"
     if (s.includes('reserv') || s.includes('hold')) return 'Reserved';
@@ -938,7 +904,7 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     return s === 'In store' ? 'success' : s === 'Reserved' ? 'danger' : 'warn';
   }
 
-  /** Diamond / Polki / Gemstone / Gold — from `make_type` if present, else derived. */
+  /** Diamond / Polki / Gemstone / Gold — from `make_type` (server-derived), else derived here. */
   makeOf(p: any): MakeType {
     if (p.make_type) return p.make_type as MakeType;
     const t = norm(
@@ -988,6 +954,9 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
           d?.dia_type,
           d?.type,
           d?.shape,
+          d?.size,
+          d?.colour,
+          d?.clarity,
           d?.name,
           d?.description,
           d?.quality,
@@ -1007,12 +976,12 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
 
   /** Total diamond weight (ct) across all diamond rows, polki excluded. */
   diamondWt(p: any): number {
-    return this.sumOf(this.splitDiamonds(p).dia, 'dia_wt');
+    return this.sumOf(this.splitDiamonds(p).dia, 'diamond_weight');
   }
 
   /** Total polki weight (ct) across all polki rows. */
   polkiWt(p: any): number {
-    return this.sumOf(this.splitDiamonds(p).polki, 'dia_wt');
+    return this.sumOf(this.splitDiamonds(p).polki, 'diamond_weight');
   }
 
   vendorOf(p: any): string {
@@ -1045,43 +1014,67 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
   }
 
   // =====================================================================
-  // Data loading
+  // Data loading (ERP via /api/products/gati)
   // =====================================================================
   loadFacets() {
-    this._apiService.getProductFilters().subscribe({
+    this._apiService.getGatiFilters().subscribe({
       next: (f: Facets) => this.facets.set(f),
       error: (err: any) => console.error('Filters API Error:', err),
     });
   }
 
-  /** Fetches everything matching the server-side filters; a newer request cancels an older one. */
+  /** Waits a moment so typing in C. No. or dragging the price slider doesn't fire a request per tick. */
+  private scheduleLoad() {
+    clearTimeout(this.loadTimer);
+    this.loadTimer = setTimeout(() => this.loadProducts(), LOAD_DEBOUNCE_MS);
+  }
+
+  /** Loads ONE page; a newer request cancels an older one. */
   loadProducts() {
     this.productsSub?.unsubscribe();
-    this.loading.set(true);
-    const params = this.serverParams();
+    // Skeleton only when there is nothing on screen yet; otherwise keep the old page until the new one arrives.
+    this.loading.set(this.pageProducts().length === 0);
 
-    this.productsSub = this._apiService.getProductAll(params).subscribe({
-      next: (res: any) => {
-        const data: any[] = res.data ?? [];
-        this.allProducts.set(data);
-        if (!params['sub_category']) {
-          this.subOptions.set(
-            [
-              ...new Set(data.map((p) => p.sub_category).filter(Boolean)),
-            ].sort() as string[],
-          );
-        }
-        this.loading.set(false);
-      },
-      error: () => {
-        this.loading.set(false);
-        this.toast('error', 'Failed', 'Could not load products');
-      },
-    });
+    this.productsSub = this._apiService
+      .getGatiProducts(this.queryParams())
+      .subscribe({
+        next: (res: GatiListResponse) => {
+          const data = res.data ?? [];
+          this.pageProducts.set(data);
+          this.total.set(res.total ?? 0);
+          this.priceBounds.set(res.meta?.priceBounds ?? { min: 0, max: 0 });
+          this.hasStatusSplit.set(!!res.meta?.hasStatusSplit);
+          this.subOptions.set(res.meta?.subCategories ?? []);
+          this.cacheProducts(data);
+          this.loading.set(false);
+          // Server clamped the page (list got shorter) → follow it
+          if (res.page && res.page !== this.page()) this.page.set(res.page);
+        },
+        error: () => {
+          this.loading.set(false);
+          this.toast('error', 'Failed', 'Could not load products');
+        },
+      });
   }
 
   reload() {
     this.loadProducts();
+  }
+
+  private cacheProducts(list: any[]) {
+    if (!list.length) return;
+    this.productCache.update((m) => {
+      const next = new Map(m);
+      for (const p of list) next.set(p.jewel_code, p);
+      return next;
+    });
+  }
+
+  private fetchPicked(code: string) {
+    this._apiService.getGatiProduct(code).subscribe({
+      next: (res: any) => this.cacheProducts(res?.data ?? []),
+      error: () => this.requestedCodes.delete(code), // allow a retry later
+    });
   }
 
   // ---------- Search by tag ----------
@@ -1094,16 +1087,21 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
     }
     const term = searchValue.toUpperCase().trim();
 
-    this._apiService.findProduct({ jewel_code: term }).subscribe({
+    this._apiService.getGatiProduct(term).subscribe({
       next: (res: any) => {
-        if (!res || res.length === 0) {
+        const list: any[] = res?.data ?? [];
+        if (!list.length) {
           this.toast('error', 'Not Found', `No product found for ${term}`);
           this.searchResult.set([]);
         } else {
-          this.searchResult.set(Array.isArray(res) ? res : [res]);
+          this.searchResult.set(list);
+          this.cacheProducts(list);
         }
       },
-      error: (err) => console.error('Search API Error:', err),
+      error: (err) => {
+        console.error('Search API Error:', err);
+        this.toast('error', 'Failed', 'Could not search for that tag');
+      },
     });
   }
 
@@ -1124,16 +1122,16 @@ export class ProductsViewAllComponent implements OnInit, OnDestroy {
 
   // ---------- Calculations ----------
   getTotalDiamondAmount(diamonds: any[]): number {
-    return (diamonds || []).reduce((t, d) => t + (d.dia_amt || 0), 0);
+    return (diamonds || []).reduce((t, d) => t + (d.diamond_amount || 0), 0);
   }
   getTotaldiamondWeight(diamonds: any[]): number {
-    return (diamonds || []).reduce((t, d) => t + (d.dia_wt || 0), 0);
+    return (diamonds || []).reduce((t, d) => t + (d.diamond_weight || 0), 0);
   }
   getTotalStoneWeight(stones: any[]): number {
-    return (stones || []).reduce((t, s) => t + (s.stone_wt || 0), 0);
+    return (stones || []).reduce((t, s) => t + (s.stone_weight || 0), 0);
   }
   getTotalStoneAmount(stones: any[]): number {
-    return (stones || []).reduce((t, s) => t + (s.stone_amt || 0), 0);
+    return (stones || []).reduce((t, s) => t + (s.stone_sale_amount || 0), 0);
   }
 
   getMakingChargeAmount(item: any): number {
