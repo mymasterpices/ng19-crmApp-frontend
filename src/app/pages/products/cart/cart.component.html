@@ -1,0 +1,184 @@
+<section class="mt-4 mb-20">
+  <div class="flex items-center justify-between gap-2 mb-4">
+    <h2 class="text-lg md:text-xl font-semibold">
+      Cart
+      @if (items().length) {
+        <span class="text-sm font-normal text-gray-500"
+          >({{ items().length }}
+          {{ items().length === 1 ? "piece" : "pieces" }})</span
+        >
+      }
+    </h2>
+
+    @if (items().length) {
+      <p-button
+        label="Clear cart"
+        icon="pi pi-trash"
+        severity="danger"
+        [text]="true"
+        size="small"
+        (onClick)="clearCart()"
+      />
+    }
+  </div>
+
+  @if (items().length === 0) {
+    <!-- Empty state -->
+    <div
+      class="flex flex-col items-center justify-center gap-4 py-24 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-xl"
+    >
+      <i class="pi pi-shopping-cart text-3xl text-gray-400"></i>
+      <p class="text-lg">Your cart is empty</p>
+      <p-button
+        routerLink="/products/view-all"
+        icon="pi pi-search"
+        label="Browse products"
+        severity="contrast"
+        [rounded]="true"
+      />
+    </div>
+  } @else {
+    <div class="flex flex-col lg:flex-row gap-4 items-start">
+      <!-- ───── Left: pieces ───── -->
+      <div class="w-full lg:flex-1 min-w-0">
+        <ul class="flex flex-col gap-3">
+          @for (item of items(); track item.jewel_code) {
+            <li
+              class="flex items-center gap-3 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-sm"
+            >
+              <a
+                [routerLink]="['/view-details', item.jewel_code]"
+                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-orange-50"
+                [attr.aria-label]="'Open ' + item.jewel_code"
+              >
+                @if (!imageFailed().has(item.jewel_code)) {
+                  <img
+                    [src]="imageUrl(item.jewel_code, item.product_image_url)"
+                    [alt]="item.jewel_code"
+                    (error)="onImgError(item.jewel_code)"
+                    loading="lazy"
+                    class="w-full h-full object-cover"
+                  />
+                } @else {
+                  <div
+                    class="w-full h-full grid place-items-center text-[10px] text-gray-400"
+                  >
+                    No image
+                  </div>
+                }
+              </a>
+
+              <div class="flex-1 min-w-0">
+                <span class="text-[11px] font-mono text-gray-500">{{
+                  item.jewel_code
+                }}</span>
+                <h3 class="text-sm md:text-base font-semibold truncate">
+                  {{ itemTitle(item) }}
+                </h3>
+                <p class="text-xs text-gray-500 line-clamp-2">
+                  {{ specLine(item) }}
+                </p>
+              </div>
+
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span class="font-semibold tabular-nums text-sm md:text-base"
+                  >₹{{ inr(itemPrice(item)) }}</span
+                >
+                <span class="text-[10px] text-gray-500">Inc. GST</span>
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  size="small"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Remove from cart"
+                  (onClick)="removeItem(item.jewel_code)"
+                />
+              </div>
+            </li>
+          }
+        </ul>
+      </div>
+
+      <!-- ───── Right: discount + summary ───── -->
+      <div class="w-full lg:w-[22rem] lg:sticky lg:top-4">
+        <p-card styleClass="bg-white shadow-sm">
+          <b>Order summary</b>
+
+          <!-- Discount on the cart value -->
+          <div class="flex flex-col gap-2 mt-4">
+            <span class="text-sm text-gray-600 dark:text-gray-300"
+              >Discount on cart value</span
+            >
+            <p-selectbutton
+              [options]="discountOptions"
+              optionLabel="label"
+              optionValue="value"
+              [allowEmpty]="false"
+              size="small"
+              [ngModel]="discountType()"
+              (ngModelChange)="onDiscountTypeChange($event)"
+              ariaLabel="Discount type"
+            />
+            <input
+              pInputText
+              type="number"
+              min="0"
+              [attr.max]="discountType() === 'percent' ? 100 : subtotal()"
+              class="w-full rounded-lg"
+              [placeholder]="
+                discountType() === 'percent'
+                  ? 'Discount % (0 - 100)'
+                  : 'Discount amount (₹)'
+              "
+              [ngModel]="discountInput()"
+              (ngModelChange)="discountInput.set($event)"
+              aria-label="Discount value"
+            />
+            @if (discountError()) {
+              <small class="text-red-600">{{ discountError() }}</small>
+            }
+          </div>
+
+          <!-- Totals -->
+          <div class="flex flex-col gap-2 mt-5 text-sm tabular-nums">
+            <div class="flex justify-between">
+              <span>Cart value ({{ items().length }})</span>
+              <span>₹{{ inr(subtotal()) }}</span>
+            </div>
+            <div class="flex justify-between text-emerald-700">
+              <span
+                >Discount
+                @if (discountType() === "percent" && discountAmount() > 0) {
+                  ({{ discountInput() }}%)
+                }
+              </span>
+              <span>- ₹{{ inr(discountAmount()) }}</span>
+            </div>
+            <div
+              class="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 pt-3 text-base font-bold"
+            >
+              <span
+                >Total <span class="text-xs font-normal">(Inc. GST)</span></span
+              >
+              <span>₹{{ inr(total()) }}</span>
+            </div>
+          </div>
+
+          <p-button
+            label="Send to invoice"
+            icon="pi pi-send"
+            severity="contrast"
+            styleClass="w-full"
+            class="block w-full mt-5"
+            [disabled]="items().length === 0 || !!discountError()"
+            (onClick)="sendToInvoice()"
+          />
+        </p-card>
+      </div>
+    </div>
+  }
+</section>
+
+<!-- Clear-cart confirmation (PrimeNG) -->
+<p-confirmdialog />

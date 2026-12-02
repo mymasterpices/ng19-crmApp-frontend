@@ -29,6 +29,14 @@ import { environment } from '../../../../environments/environment';
 // ─────────────────────────────────────────────
 const GST_RATE = 0.03;
 
+/**
+ * localStorage key of the saved (favourite) list.
+ * IMPORTANT: this must be the same key your SaveitemsService uses.
+ * If the list already has items, the component detects the key by itself;
+ * this value is only the fallback (e.g. when the list is still empty).
+ */
+const SAVED_ITEMS_KEY = 'savedItems';
+
 type MakingType = 'percent' | 'fixed' | 'none';
 
 /** Normalised diamond row (mapped from the ERP response) */
@@ -69,6 +77,15 @@ interface PriceBreakup {
 // Pure helpers (no component state)
 // ─────────────────────────────────────────────
 const num = (v: any): number => +v || 0;
+
+const round2 = (v: number): number =>
+  Math.round((num(v) + Number.EPSILON) * 100) / 100;
+
+/** Normalises a jewel code so comparisons ignore case / spaces / type */
+const normCode = (v: any): string =>
+  String(v ?? '')
+    .trim()
+    .toUpperCase();
 
 const sum = (list: any[], key: string): number =>
   list.reduce((total, row) => total + num(row[key]), 0);
@@ -200,15 +217,19 @@ export class ViewDetailsComponent implements OnInit {
 
   // ── UI state ──
   visible = false;
-  favIcon = signal(false);
-  showIndicator = signal(false);
   placeholder = 'notfound.svg';
 
   // ── Favourite list state ──
   myChoiceList = signal<any[]>([]);
+  showIndicator = computed(() => this.myChoiceList().length > 0);
+  private failedImages = signal<Set<string>>(new Set());
 
+  /** Sum of saved final prices (falls back to grand_total for older saved items) */
   grandTotal = computed(() =>
-    this.myChoiceList().reduce((s, i) => s + (+i.final_price || 0), 0),
+    this.myChoiceList().reduce(
+      (s, i) => s + (num(i.final_price) || num(i.grand_total)),
+      0,
+    ),
   );
 
   // ─────────────────────────────────────────
@@ -241,6 +262,12 @@ export class ViewDetailsComponent implements OnInit {
     return buildBreakup(item, this.diamondRows(), this.stoneRows(), discount);
   });
 
+  /**
+   * Final payable price.
+   * - No discount  → equals the grand total (RKJ Price)
+   * - Gold (%)     → pricing().total already includes the making discount
+   * - Others       → grand total minus the flat discount
+   */
   priceAfterDiscount = computed(() => {
     const p = this.pricing();
     if (!p) return 0;
@@ -248,10 +275,30 @@ export class ViewDetailsComponent implements OnInit {
     return Math.max(0, p.total - this.flatDiscount());
   });
 
+  /**
+   * Heart is filled only when THIS product (by jewel_code) is saved
+   * AND the saved price equals the price shown now.
+   * If the price changed (discount added / removed), the heart is empty,
+   * and tapping it updates the saved price.
+   */
+  favIcon = computed(() => {
+    const item = this.currentItem();
+    if (!item) return false;
+    const code = normCode(item.jewel_code);
+    const saved = this.myChoiceList().find(
+      (i) => normCode(i?.jewel_code) === code,
+    );
+    if (!saved) return false;
+    return round2(saved.final_price) === round2(this.priceAfterDiscount());
+  });
+
   // ─────────────────────────────────────────
   // Lifecycle
   // ─────────────────────────────────────────
   ngOnInit(): void {
+    this.detectStorageKey();
+    this.getList();
+
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -259,8 +306,97 @@ export class ViewDetailsComponent implements OnInit {
         if (!jewel_code) return;
         this.loadProduct(jewel_code);
       });
+  }
 
-    this.getList();
+  // ─────────────────────────────────────────
+  // Saved list storage (keyed by jewel_code)
+  // ─────────────────────────────────────────
+  private storageKey = SAVED_ITEMS_KEY;
+
+  /**
+   * Finds the localStorage key the existing service uses, by looking for the
+   * key whose array contains the first item the service returns.
+   * Does nothing when the list is empty (the SAVED_ITEMS_KEY fallback is used).
+   */
+  private detectStorageKey(): void {
+    try {
+      const first = (this.saveItemsService.getSavedList() || [])[0];
+      if (!first) return;
+      const code = normCode(first.jewel_code);
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key) continue;
+        try {
+          const parsed = JSON.parse(localStorage.getItem(key) || 'null');
+          if (
+            Array.isArray(parsed) &&
+            parsed.some((x) => normCode(x?.jewel_code) === code)
+          ) {
+            this.storageKey = key;
+            return;
+          }
+        } catch {
+          /* not JSON, skip */
+        }
+      }
+    } catch {
+      /* keep fallback key */
+    }
+  }
+
+  /** Reads the saved list straight from localStorage */
+  private readSaved(): any[] {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(this.storageKey) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeSaved(list: any[]): void {
+    try {
+      localStorage.setItem(this.storageKey, JSON.stringify(list));
+    } catch (e) {
+      console.error('Could not write saved list:', e);
+    }
+  }
+
+  private isSaved(code: string): boolean {
+    const target = normCode(code);
+    return this.readSaved().some((i) => normCode(i?.jewel_code) === target);
+  }
+
+  /**
+   * Insert or update by jewel_code:
+   * - jewel_code already saved → that entry is replaced (price updated)
+   * - new jewel_code           → appended; other saved items stay untouched
+   */
+  private upsertSaved(item: any): void {
+    const code = normCode(item.jewel_code);
+    const list = this.readSaved();
+    const index = list.findIndex((i) => normCode(i?.jewel_code) === code);
+
+    if (index >= 0) {
+      list[index] = item;
+    } else {
+      list.push(item);
+    }
+    this.writeSaved(list);
+  }
+
+  /** Removes only the entry with this jewel_code */
+  private removeSaved(code: string): void {
+    const target = normCode(code);
+    this.writeSaved(
+      this.readSaved().filter((i) => normCode(i?.jewel_code) !== target),
+    );
+  }
+
+  /** Reloads the drawer list from storage (new array so the signal updates) */
+  getList(): void {
+    this.myChoiceList.set([...this.readSaved()]);
   }
 
   // ─────────────────────────────────────────
@@ -286,7 +422,6 @@ export class ViewDetailsComponent implements OnInit {
         }
 
         this.searchResult.set(list);
-        this.getAlreadySavedItems(list[0]);
         this.getList();
       },
       error: (error: any) => {
@@ -309,14 +444,6 @@ export class ViewDetailsComponent implements OnInit {
     img.onload = () => this.productImageUrl.set(img.src);
     img.onerror = () => this.productImageUrl.set('');
     img.src = url;
-  }
-
-  private getAlreadySavedItems(item: any): void {
-    const savedItems = this.saveItemsService.getSavedList() || [];
-    const exists = savedItems.some(
-      (i: any) => i.jewel_code === item?.jewel_code,
-    );
-    this.favIcon.set(exists);
   }
 
   // ─────────────────────────────────────────
@@ -357,7 +484,7 @@ export class ViewDetailsComponent implements OnInit {
     }
 
     this.makingDiscountPercent.set(percent);
-    this.afterDiscountApplied(percent > 0);
+    this.notifyDiscount(percent > 0);
   }
 
   private applyFlatDiscount(amount: number): void {
@@ -379,65 +506,64 @@ export class ViewDetailsComponent implements OnInit {
     }
 
     this.flatDiscount.set(amount);
-    this.afterDiscountApplied(true);
+    this.notifyDiscount(true);
   }
 
-  private afterDiscountApplied(show: boolean): void {
-    // price changed, so the saved copy is outdated
-    this.favIcon.set(false);
-    if (show) {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Success',
-        detail: 'Discount applied successfully',
-      });
-    }
+  private notifyDiscount(show: boolean): void {
+    if (!show) return;
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Success',
+      detail: 'Discount applied successfully',
+    });
   }
 
   // ─────────────────────────────────────────
   // Save / favourites
   // ─────────────────────────────────────────
+
+  /**
+   * Heart button:
+   * - heart filled (saved with the same price) → remove this jewel_code
+   * - otherwise → save it, or UPDATE the price if this jewel_code is already saved
+   * final_price is always stored (grand total when no discount is added).
+   */
   finalize(): void {
     const item = this.currentItem();
     const pricing = this.pricing();
     if (!item || !pricing) return;
 
-    const product = {
-      ...item,
-      final_price: this.priceAfterDiscount(),
-      discount_amount: this.usesPercentDiscount() ? 0 : this.flatDiscount(),
-      discount_percent: this.usesPercentDiscount()
-        ? this.makingDiscountPercent()
-        : 0,
-      applied_making_percent: pricing.makingPercent,
-    };
+    if (this.favIcon()) {
+      this.removeSaved(item.jewel_code);
+    } else {
+      this.upsertSaved({
+        ...item,
+        final_price: round2(this.priceAfterDiscount()),
+        grand_total: round2(pricing.total),
+        discount_amount: this.usesPercentDiscount() ? 0 : this.flatDiscount(),
+        discount_percent: this.usesPercentDiscount()
+          ? this.makingDiscountPercent()
+          : 0,
+        applied_making_percent: pricing.makingPercent,
+      });
+    }
 
-    this.saveItemsService.addRemoveItems(product);
     this.getList();
   }
 
-  getList(): void {
-    const savedItems = this.saveItemsService.getSavedList() || [];
-    this.myChoiceList.set(savedItems);
-    savedItems.forEach((item: any) => this.resolveProductImage(item));
-  }
-
-  private resolveProductImage(item: any): void {
-    const url = `${environment.SYNC_IMAGE_URL}/${encodeURIComponent(item.jewel_code)}.jpg`;
-
-    const img = new Image();
-    img.onload = () => {
-      item.product_image_url = img.src;
-      // object was mutated inside the signal, so push a new array reference
-      this.myChoiceList.set([...this.myChoiceList()]);
-    };
-    img.onerror = () => (item.product_image_url = '');
-    img.src = url;
-  }
-
-  removeItemfromfavList(id: string): void {
-    this.saveItemsService.removeItem(id);
-    this.favIcon.set(false);
+  /** Trash button in the drawer: removes only that jewel_code */
+  removeItemfromfavList(code: string): void {
+    this.removeSaved(code);
     this.getList();
+  }
+
+  favImage(code: string): string {
+    return this.failedImages().has(code)
+      ? this.placeholder
+      : `${environment.SYNC_IMAGE_URL}/${encodeURIComponent(code)}.jpg`;
+  }
+
+  onFavImgError(code: string): void {
+    this.failedImages.update((s) => new Set(s).add(code));
   }
 }

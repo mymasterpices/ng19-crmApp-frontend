@@ -175,18 +175,33 @@
             </a>
           </li>
 
+          @if (userRole !== "user") {
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('products')"
+                routerLink="/products/view-all"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-box px-2"></i> Products
+                </span>
+              </a>
+            </li>
+          }
           <li>
             <a
               (click)="drawerNavigation = false; toggleMenu('products')"
-              routerLink="/products/view-all"
+              routerLink="/products/product-search"
               routerLinkActive="bg-zinc-200 !text-zinc-900"
               class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
             >
               <span class="flex-1 text-left">
-                <i class="pi pi-box px-2"></i> Products
+                <i class="pi pi-objects-column px-2"></i> Product Search
               </span>
             </a>
           </li>
+
           <li>
             <a
               (click)="drawerNavigation = false; toggleMenu('enquiries')"
@@ -332,7 +347,7 @@
       <p-drawer
         [(visible)]="chatDrawer"
         position="right"
-        styleClass="!w-full md:!w-80 lg:!w-[30rem]" 
+        styleClass="!w-full md:!w-80 lg:!w-[30rem]"
       >
         <ng-template #header>
           <div class="flex items-center gap-2">
