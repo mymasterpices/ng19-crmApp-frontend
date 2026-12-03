@@ -14,10 +14,11 @@
               class="w-[60%] md:w-[20%] mx-auto mb-2 rounded-2xl overflow-hidden"
             >
               @if (productImageUrl()) {
-                <img
+                <p-image
                   [src]="productImageUrl()"
                   [alt]="item.jewel_code"
-                  class="rounded-2xl w-full object-cover"
+                  class="w-full object-contain rounded-2xl cursor-pointer"
+                  [preview]="true"
                 />
               } @else {
                 <div class="flex justify-center items-center p-3">
@@ -106,10 +107,17 @@
                   <tbody
                     class="divide-y divide-gray-100 text-gray-700 dark:text-gray-200"
                   >
+                    <!-- ═════════ A: Net weight + Making ═════════ -->
+                    <tr
+                      class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
+                    >
+                      <td colspan="7" class="p-2">A · Metal &amp; Making</td>
+                    </tr>
+
                     <!-- Net weight / metal -->
                     <tr class="hover:bg-gray-50/50">
                       <td
-                        class="p-2 font-semibold text-gray-900 dark:text-gray-300"
+                        class="p-2 pl-4 font-semibold text-gray-900 dark:text-gray-300"
                       >
                         Net wt.
                       </td>
@@ -131,15 +139,15 @@
 
                     <!-- Making charge -->
                     <tr class="hover:bg-gray-50/50">
-                      <td class="p-2 font-semibold">Making</td>
+                      <td class="p-2 pl-4 font-semibold">Making</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-center">
                         @if (p.makingType === "percent") {
-                          @if (makingDiscountPercent() > 0) {
+                          @if (p.makingDiscount > 0) {
                             <del class="text-gray-400 dark:text-gray-500">
-                              {{ item.making_charge }}%
+                              {{ p.makingPercentBefore }}%
                             </del>
                           }
                           {{ p.makingPercent | number: "1.2-2" }}%
@@ -151,50 +159,74 @@
                       </td>
                       <td class="p-2 text-center">-</td>
                       <td class="p-2 text-right">
+                        @if (p.makingDiscount > 0) {
+                          <del
+                            class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                          >
+                            {{ p.makingAmountBefore | number: "1.2-2" }}
+                          </del>
+                        }
                         {{ p.makingAmount | number: "1.2-2" }}/-
                       </td>
                     </tr>
 
-                    <!-- Diamonds -->
-                    @if (diamondRows().length > 0) {
-                      @for (dia of diamondRows(); track $index) {
-                        <tr class="hover:bg-gray-50/50">
-                          <td class="p-2 pl-4">Dia {{ $index + 1 }}</td>
-                          <td class="p-2 text-center">
-                            {{
-                              dia.weight ? (dia.weight | number: "1.2-3") : "-"
-                            }}
-                            Cts
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ dia.pieces || "-" }}
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ dia.sizeShape || "-" }}
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ dia.rate || "-" }}
-                          </td>
-                          <td class="p-2 text-center font-medium">
-                            {{ dia.quality || "-" }}
-                          </td>
-                          <td
-                            class="p-2 text-right text-gray-600 dark:text-gray-300"
-                          >
-                            @if (dia.amount) {
-                              {{ dia.amount | number: "1.2-2" }}/-
-                            } @else {
-                              -
-                            }
-                          </td>
-                        </tr>
-                      }
+                    <!-- Making discount (only for products without diamond) -->
+                    @if (p.makingDiscount > 0) {
+                      <tr class="text-emerald-700 dark:text-emerald-400">
+                        <td class="p-2 pl-10">
+                          Making discount ({{ makingDiscountPercent() }}%)
+                        </td>
+                        <td colspan="5" class="p-2"></td>
+                        <td class="p-2 text-right">
+                          - {{ p.makingDiscount | number: "1.2-2" }}/-
+                        </td>
+                      </tr>
+                    }
 
-                      <!-- Total diamonds -->
-                      <tr
-                        class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
+                    <!-- Total A -->
+                    <tr
+                      class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
+                    >
+                      <td class="p-2 pl-4">Total (A)</td>
+                      <td colspan="5" class="p-2"></td>
+                      <td
+                        class="p-2 text-right text-gray-900 dark:text-gray-50"
                       >
-                        <td class="p-2 pl-4">Total Dia. (B)</td>
+                        {{ p.metal + p.makingAmount | number: "1.2-2" }}/-
+                      </td>
+                    </tr>
+
+                    <!-- ═════════ B: Diamonds ═════════ -->
+                    @if (diamondRows().length > 0) {
+                      <tr
+                        class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
+                      >
+                        <td colspan="7" class="p-2">B · Diamonds</td>
+                      </tr>
+
+                      <!-- Total first (click to expand) -->
+                      <tr
+                        class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50 cursor-pointer select-none hover:bg-gray-200/70"
+                        role="button"
+                        tabindex="0"
+                        [attr.aria-expanded]="diamondOpen()"
+                        (click)="diamondOpen.set(!diamondOpen())"
+                        (keydown.enter)="diamondOpen.set(!diamondOpen())"
+                      >
+                        <td class="p-2 pl-4">
+                          <i
+                            class="pi text-xs mr-2"
+                            [class.pi-chevron-down]="diamondOpen()"
+                            [class.pi-chevron-right]="!diamondOpen()"
+                          ></i>
+                          Total Dia. (B)
+                          <span
+                            class="text-xs font-normal text-gray-500 dark:text-gray-300"
+                          >
+                            ({{ diamondRows().length }}
+                            {{ diamondRows().length === 1 ? "row" : "rows" }})
+                          </span>
+                        </td>
                         <td class="p-2 text-center">
                           {{ p.diamondWt | number: "1.2-3" }} Cts
                         </td>
@@ -205,51 +237,98 @@
                         <td
                           class="p-2 text-right text-gray-900 dark:text-gray-50"
                         >
-                          {{ p.diamonds | number: "1.2-2" }}/-
+                          @if (p.diamondDiscount > 0) {
+                            <del
+                              class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                            >
+                              {{ p.diamonds | number: "1.2-2" }}
+                            </del>
+                          }
+                          {{ p.netDiamonds | number: "1.2-2" }}/-
                         </td>
                       </tr>
-                    }
 
-                    <!-- Colour stones -->
-                    @if (stoneRows().length > 0) {
-                      @for (stone of stoneRows(); track $index) {
-                        <tr class="hover:bg-gray-50/50">
-                          <td class="p-2 pl-4">C.S. {{ $index + 1 }}</td>
-                          <td class="p-2 text-center">
-                            {{
-                              stone.weight
-                                ? (stone.weight | number: "1.2-3")
-                                : "-"
-                            }}
-                            Cts
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ stone.pcs || "-" }}
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ stone.type || "-" }}
-                          </td>
-                          <td class="p-2 text-center">
-                            {{ stone.rate || "-" }}
-                          </td>
-                          <td class="p-2 text-center">-</td>
-                          <td
-                            class="p-2 text-right text-gray-600 dark:text-gray-300"
-                          >
-                            @if (stone.amount) {
-                              {{ stone.amount | number: "1.2-2" }}/-
-                            } @else {
-                              -
-                            }
+                      <!-- Diamond discount (flat) -->
+                      @if (p.diamondDiscount > 0) {
+                        <tr class="text-emerald-700 dark:text-emerald-400">
+                          <td class="p-2 pl-10">Diamond discount</td>
+                          <td colspan="5" class="p-2"></td>
+                          <td class="p-2 text-right">
+                            - {{ p.diamondDiscount | number: "1.2-2" }}/-
                           </td>
                         </tr>
                       }
 
-                      <!-- Total stones -->
+                      <!-- Details (collapsible) -->
+                      @if (diamondOpen()) {
+                        @for (dia of diamondRows(); track $index) {
+                          <tr
+                            class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
+                          >
+                            <td class="p-2 pl-10">Dia {{ $index + 1 }}</td>
+                            <td class="p-2 text-center">
+                              {{
+                                dia.weight
+                                  ? (dia.weight | number: "1.2-3")
+                                  : "-"
+                              }}
+                              Cts
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ dia.pieces || "-" }}
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ dia.sizeShape || "-" }}
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ dia.rate || "-" }}
+                            </td>
+                            <td class="p-2 text-center font-medium">
+                              {{ dia.quality || "-" }}
+                            </td>
+                            <td class="p-2 text-right">
+                              @if (dia.amount) {
+                                {{ dia.amount | number: "1.2-2" }}/-
+                              } @else {
+                                -
+                              }
+                            </td>
+                          </tr>
+                        }
+                      }
+                    }
+
+                    <!-- ═════════ C: Colour stones ═════════ -->
+                    @if (stoneRows().length > 0) {
                       <tr
-                        class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
+                        class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
                       >
-                        <td class="p-2 pl-4">Total Stone (B)</td>
+                        <td colspan="7" class="p-2">C · Colour Stones</td>
+                      </tr>
+
+                      <!-- Total first (click to expand) -->
+                      <tr
+                        class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50 cursor-pointer select-none hover:bg-gray-200/70"
+                        role="button"
+                        tabindex="0"
+                        [attr.aria-expanded]="stoneOpen()"
+                        (click)="stoneOpen.set(!stoneOpen())"
+                        (keydown.enter)="stoneOpen.set(!stoneOpen())"
+                      >
+                        <td class="p-2 pl-4">
+                          <i
+                            class="pi text-xs mr-2"
+                            [class.pi-chevron-down]="stoneOpen()"
+                            [class.pi-chevron-right]="!stoneOpen()"
+                          ></i>
+                          Total Stone (C)
+                          <span
+                            class="text-xs font-normal text-gray-500 dark:text-gray-300"
+                          >
+                            ({{ stoneRows().length }}
+                            {{ stoneRows().length === 1 ? "row" : "rows" }})
+                          </span>
+                        </td>
                         <td class="p-2 text-center">
                           {{ p.stoneWt | number: "1.2-3" }} Cts
                         </td>
@@ -260,12 +339,66 @@
                         <td
                           class="p-2 text-right text-gray-900 dark:text-gray-50"
                         >
-                          {{ p.stones | number: "1.2-2" }}/-
+                          @if (p.stoneDiscount > 0) {
+                            <del
+                              class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                            >
+                              {{ p.stones | number: "1.2-2" }}
+                            </del>
+                          }
+                          {{ p.netStones | number: "1.2-2" }}/-
                         </td>
                       </tr>
+
+                      <!-- Stone discount (flat) -->
+                      @if (p.stoneDiscount > 0) {
+                        <tr class="text-emerald-700 dark:text-emerald-400">
+                          <td class="p-2 pl-10">Stone discount</td>
+                          <td colspan="5" class="p-2"></td>
+                          <td class="p-2 text-right">
+                            - {{ p.stoneDiscount | number: "1.2-2" }}/-
+                          </td>
+                        </tr>
+                      }
+
+                      <!-- Details (collapsible) -->
+                      @if (stoneOpen()) {
+                        @for (stone of stoneRows(); track $index) {
+                          <tr
+                            class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
+                          >
+                            <td class="p-2 pl-10">C.S. {{ $index + 1 }}</td>
+                            <td class="p-2 text-center">
+                              {{
+                                stone.weight
+                                  ? (stone.weight | number: "1.2-3")
+                                  : "-"
+                              }}
+                              Cts
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ stone.pcs || "-" }}
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ stone.type || "-" }}
+                            </td>
+                            <td class="p-2 text-center">
+                              {{ stone.rate || "-" }}
+                            </td>
+                            <td class="p-2 text-center">-</td>
+                            <td class="p-2 text-right">
+                              @if (stone.amount) {
+                                {{ stone.amount | number: "1.2-2" }}/-
+                              } @else {
+                                -
+                              }
+                            </td>
+                          </tr>
+                        }
+                      }
                     }
 
-                    <!-- Subtotal -->
+                    <!-- ═════════ Subtotal ═════════ -->
                     <tr
                       class="bg-emerald-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
                     >
@@ -324,39 +457,78 @@
         <b>Apply Discount</b>
         <div class="price-breakup">
           <div class="flex flex-col gap-4 pt-2">
-            @if (usesPercentDiscount()) {
-              <!-- Gold: discount in % off the making charge -->
-              <p-floatlabel variant="in">
-                <input
-                  pInputText
-                  id="discountPercent"
-                  type="number"
-                  min="0"
-                  [max]="currentItem()?.making_charge"
-                  class="input input-bordered rounded-lg w-full"
-                  [(ngModel)]="userInput"
-                  (change)="ApplyDiscount()"
-                />
-                <label for="discountPercent">Making discount %</label>
-              </p-floatlabel>
-              <small class="text-gray-500">
-                Reduces the making charge (max
-                {{ currentItem()?.making_charge }}%)
-              </small>
+            @if (hasDiamond()) {
+              <!-- Diamond: flat ₹ amount off the diamond value -->
+              <div class="flex flex-col gap-1">
+                <p-floatlabel variant="in">
+                  <input
+                    pInputText
+                    id="diamondDiscount"
+                    type="number"
+                    min="0"
+                    [max]="originalPricing()?.diamonds ?? null"
+                    class="input input-bordered rounded-lg w-full"
+                    [(ngModel)]="diamondInput"
+                    (change)="applyDiamondDiscount()"
+                  />
+                  <label for="diamondDiscount">Diamond discount ₹</label>
+                </p-floatlabel>
+                <small class="text-gray-500">
+                  Flat amount off the diamond value (max ₹{{
+                    originalPricing()?.diamonds | number: "1.2-2"
+                  }})
+                </small>
+              </div>
             } @else {
-              <!-- Other products: flat discount amount -->
-              <p-floatlabel variant="in">
-                <input
-                  pInputText
-                  id="discountAmount"
-                  type="number"
-                  min="0"
-                  class="input input-bordered rounded-lg w-full"
-                  [(ngModel)]="userInput"
-                  (change)="ApplyDiscount()"
-                />
-                <label for="discountAmount">Discount amt.</label>
-              </p-floatlabel>
+              <!-- No diamond: percentage discount on the making charge -->
+              <div class="flex flex-col gap-1">
+                <p-floatlabel variant="in">
+                  <input
+                    pInputText
+                    id="makingDiscount"
+                    type="number"
+                    min="0"
+                    [max]="maxMakingDiscount()"
+                    class="input input-bordered rounded-lg w-full"
+                    [(ngModel)]="makingInput"
+                    (change)="applyMakingDiscount()"
+                  />
+                  <label for="makingDiscount">Making discount %</label>
+                </p-floatlabel>
+                <small class="text-gray-500">
+                  Reduces the making charge (max {{ maxMakingDiscount() }}%)
+                </small>
+              </div>
+            }
+
+            @if (stoneRows().length > 0) {
+              <!-- Stone: flat ₹ amount off the stone value -->
+              <div class="flex flex-col gap-1">
+                <p-floatlabel variant="in">
+                  <input
+                    pInputText
+                    id="stoneDiscount"
+                    type="number"
+                    min="0"
+                    [max]="originalPricing()?.stones ?? null"
+                    class="input input-bordered rounded-lg w-full"
+                    [(ngModel)]="stoneInput"
+                    (change)="applyStoneDiscount()"
+                  />
+                  <label for="stoneDiscount">Stone discount ₹</label>
+                </p-floatlabel>
+                <small class="text-gray-500">
+                  Flat amount off the colour stone value (max ₹{{
+                    originalPricing()?.stones | number: "1.2-2"
+                  }})
+                </small>
+              </div>
+            }
+
+            @if (hasDiamond()) {
+              <small class="text-gray-500 italic">
+                Metal and making are not discounted.
+              </small>
             }
           </div>
         </div>
@@ -494,7 +666,7 @@
       <i class="pi pi-heart text-3xl text-[#b9a4a9]"></i>
       <p class="text-lg">No favorites yet</p>
       <p-button
-        routerLink="/products/view-all"
+        routerLink="/products/product-search"
         icon="pi pi-search"
         label="Browse products"
         severity="contrast"
@@ -506,7 +678,7 @@
   @if (myChoiceList().length === 1) {
     <div class="flex flex-col items-center gap-3 pt-8 pb-4 text-center">
       <p-button
-        routerLink="/products/view-all"
+        routerLink="/products/product-search"
         icon="pi pi-search"
         label="Search products"
         severity="contrast"

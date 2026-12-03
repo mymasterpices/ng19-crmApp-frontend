@@ -19,7 +19,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { FloatLabel } from 'primeng/floatlabel';
 import { Message } from 'primeng/message';
 import { MessageService } from 'primeng/api';
-
+import { ImageModule } from 'primeng/image';
 import { ApiService } from '../../../services/api.service';
 import { SaveitemsService } from '../../../services/saveitems.service';
 import { environment } from '../../../../environments/environment';
@@ -60,15 +60,23 @@ interface StoneRow {
 
 interface PriceBreakup {
   metal: number;
-  diamonds: number;
-  stones: number;
+  diamonds: number; // diamond value BEFORE discount
+  stones: number; // stone value BEFORE discount
+  diamondDiscount: number; // flat ₹ off diamonds
+  stoneDiscount: number; // flat ₹ off stones
+  netDiamonds: number; // diamonds - diamondDiscount
+  netStones: number; // stones - stoneDiscount
   diamondWt: number;
   stoneWt: number;
-  materials: number; // metal + diamonds + stones
+  materials: number; // metal + diamonds + stones (before discount, base for making %)
   makingType: MakingType;
-  makingPercent: number | null; // effective % (after discount), null if not %-based
-  makingAmount: number;
-  subtotal: number; // materials + making
+  makingPercentBefore: number | null; // making % before discount
+  makingPercent: number | null; // effective making % (after discount)
+  makingAmountBefore: number; // making before discount
+  makingAmount: number; // making after discount
+  makingDiscount: number; // ₹ saved on making
+  totalDiscount: number; // diamond + stone + making discount
+  subtotal: number; // metal + making + netDiamonds + netStones
   gst: number;
   total: number; // subtotal + gst
 }
@@ -115,48 +123,80 @@ function normalizeStones(list: any[] | undefined): StoneRow[] {
 
 /**
  * Builds the full price breakup for a product.
- * @param makingDiscountPct percentage points to reduce from the making % (gold only)
+ *
+ * Product WITH diamonds:
+ *   - diamondDisc: flat ₹ off the diamond value
+ *   - stoneDisc:   flat ₹ off the stone value
+ *   - making is never discounted
+ * Product WITHOUT diamonds:
+ *   - makingDiscPct: percentage discount on the making charge
+ *   - stoneDisc:     flat ₹ off the stone value (if it has stones)
+ *
+ * Making is always calculated on the undiscounted material value.
  */
 function buildBreakup(
   item: any,
   diamonds: DiamondRow[],
   stones: StoneRow[],
-  makingDiscountPct = 0,
+  diamondDisc = 0,
+  stoneDisc = 0,
+  makingDiscPct = 0,
 ): PriceBreakup {
   const metal = num(item.metal_amt ?? item.metal_amount);
   const diamondAmt = sum(diamonds, 'amount');
   const stoneAmt = sum(stones, 'amount');
   const materials = metal + diamondAmt + stoneAmt;
 
+  // ── Making ──
   const makingCharge = num(item.making_charge);
   const makingAmt = num(item.making_amt);
 
   let makingType: MakingType = 'none';
+  let makingPercentBefore: number | null = null;
   let makingPercent: number | null = null;
+  let makingAmountBefore = 0;
   let makingAmount = 0;
 
   if (makingCharge !== 0) {
     makingType = 'percent';
-    makingPercent = Math.max(0, makingCharge - makingDiscountPct);
+    makingPercentBefore = makingCharge;
+    makingPercent = Math.max(0, makingCharge - makingDiscPct);
+    makingAmountBefore = (materials * makingCharge) / 100;
     makingAmount = (materials * makingPercent) / 100;
   } else if (makingAmt !== 0) {
     makingType = 'fixed';
-    makingAmount = makingAmt;
+    makingAmountBefore = makingAmt;
+    makingAmount = makingAmt * (1 - Math.min(100, makingDiscPct) / 100);
   }
+  const makingDiscount = makingAmountBefore - makingAmount;
 
-  const subtotal = materials + makingAmount;
+  // ── Flat discounts (capped at the value they apply to) ──
+  const diamondDiscount = Math.min(Math.max(0, diamondDisc), diamondAmt);
+  const stoneDiscount = Math.min(Math.max(0, stoneDisc), stoneAmt);
+  const netDiamonds = diamondAmt - diamondDiscount;
+  const netStones = stoneAmt - stoneDiscount;
+
+  const subtotal = metal + makingAmount + netDiamonds + netStones;
   const gst = subtotal * GST_RATE;
 
   return {
     metal,
     diamonds: diamondAmt,
     stones: stoneAmt,
+    diamondDiscount,
+    stoneDiscount,
+    netDiamonds,
+    netStones,
     diamondWt: sum(diamonds, 'weight'),
     stoneWt: sum(stones, 'weight'),
     materials,
     makingType,
+    makingPercentBefore,
     makingPercent,
+    makingAmountBefore,
     makingAmount,
+    makingDiscount,
+    totalDiscount: diamondDiscount + stoneDiscount + makingDiscount,
     subtotal,
     gst,
     total: subtotal + gst,
@@ -177,6 +217,7 @@ function buildBreakup(
     TooltipModule,
     FloatLabel,
     Message,
+    ImageModule,
   ],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',
@@ -208,16 +249,28 @@ export class ViewDetailsComponent implements OnInit {
       this.currentItem()?.sub_category || this.currentItem()?.subcategory || '',
   );
 
+  /** true → flat ₹ discounts on diamond / stone, false → % discount on making */
+  hasDiamond = computed(() => this.diamondRows().length > 0);
+
   // ── Discount state ──
-  userInput: string | number = '';
-  /** gold: percentage points taken off the making % */
+  /** raw input values bound to the inputs */
+  diamondInput: string | number = '';
+  stoneInput: string | number = '';
+  makingInput: string | number = '';
+  /** applied flat ₹ off the diamond value */
+  diamondDiscount = signal(0);
+  /** applied flat ₹ off the stone value */
+  stoneDiscount = signal(0);
+  /** applied % discount on making (only when the product has no diamond) */
   makingDiscountPercent = signal(0);
-  /** non-gold: flat amount off the grand total */
-  flatDiscount = signal(0);
 
   // ── UI state ──
   visible = false;
   placeholder = 'notfound.svg';
+
+  // collapsible panels in the price table
+  diamondOpen = signal(false);
+  stoneOpen = signal(false);
 
   // ── Favourite list state ──
   myChoiceList = signal<any[]>([]);
@@ -235,45 +288,41 @@ export class ViewDetailsComponent implements OnInit {
   // ─────────────────────────────────────────
   // Derived pricing
   // ─────────────────────────────────────────
-  isGold = computed(() =>
-    (this.currentItem()?.product_category ?? '').toLowerCase().includes('gold'),
-  );
 
-  /** Price with no discount applied (used as the baseline for discount %) */
+  /** Undiscounted price (used for limits in the inputs) */
   originalPricing = computed<PriceBreakup | null>(() => {
     const item = this.currentItem();
     return item
-      ? buildBreakup(item, this.diamondRows(), this.stoneRows(), 0)
+      ? buildBreakup(item, this.diamondRows(), this.stoneRows())
       : null;
   });
 
-  /** True when discount should be entered in % (gold with %-based making) */
-  usesPercentDiscount = computed(
-    () => this.isGold() && this.originalPricing()?.makingType === 'percent',
-  );
+  /** Max allowed making discount (% points for %-making, 100 for fixed making) */
+  maxMakingDiscount = computed(() => {
+    const o = this.originalPricing();
+    if (!o) return 0;
+    return o.makingType === 'percent' ? (o.makingPercentBefore ?? 0) : 100;
+  });
 
-  /** Price breakup including the making-% discount (gold) */
+  /** Price breakup including all applied discounts */
   pricing = computed<PriceBreakup | null>(() => {
     const item = this.currentItem();
     if (!item) return null;
-    const discount = this.usesPercentDiscount()
-      ? this.makingDiscountPercent()
-      : 0;
-    return buildBreakup(item, this.diamondRows(), this.stoneRows(), discount);
+    return buildBreakup(
+      item,
+      this.diamondRows(),
+      this.stoneRows(),
+      this.hasDiamond() ? this.diamondDiscount() : 0,
+      this.stoneDiscount(),
+      this.hasDiamond() ? 0 : this.makingDiscountPercent(),
+    );
   });
 
   /**
-   * Final payable price.
-   * - No discount  → equals the grand total (RKJ Price)
-   * - Gold (%)     → pricing().total already includes the making discount
-   * - Others       → grand total minus the flat discount
+   * Final payable price (RKJ Price after discounts, inc. GST).
+   * Equals the grand total when no discount is applied.
    */
-  priceAfterDiscount = computed(() => {
-    const p = this.pricing();
-    if (!p) return 0;
-    if (this.usesPercentDiscount()) return p.total;
-    return Math.max(0, p.total - this.flatDiscount());
-  });
+  priceAfterDiscount = computed(() => this.pricing()?.total ?? 0);
 
   /**
    * Heart is filled only when THIS product (by jewel_code) is saved
@@ -404,6 +453,8 @@ export class ViewDetailsComponent implements OnInit {
   // ─────────────────────────────────────────
   private loadProduct(jewel_code: string): void {
     this.resetDiscount();
+    this.diamondOpen.set(false);
+    this.stoneOpen.set(false);
     this.handleImageLookup(jewel_code);
 
     this.apiService.getGatiProduct(jewel_code.toUpperCase().trim()).subscribe({
@@ -447,74 +498,86 @@ export class ViewDetailsComponent implements OnInit {
   }
 
   // ─────────────────────────────────────────
-  // Discount
+  // Discounts
+  //  - diamond: flat ₹ (capped at diamond value)
+  //  - stone:   flat ₹ (capped at stone value)
+  //  - making:  % (only when the product has no diamond)
   // ─────────────────────────────────────────
   private resetDiscount(): void {
-    this.userInput = '';
+    this.diamondInput = '';
+    this.stoneInput = '';
+    this.makingInput = '';
+    this.diamondDiscount.set(0);
+    this.stoneDiscount.set(0);
     this.makingDiscountPercent.set(0);
-    this.flatDiscount.set(0);
   }
 
-  ApplyDiscount(): void {
-    const item = this.currentItem();
-    if (!item) return;
+  /** (change) handler of the flat diamond discount input */
+  applyDiamondDiscount(): void {
+    const value = Number(this.diamondInput) || 0;
+    const max = this.originalPricing()?.diamonds ?? 0;
 
-    const value = Number(this.userInput) || 0;
-
-    // Gold: discount is in % and reduces the making charge %
-    if (this.usesPercentDiscount()) {
-      this.applyMakingPercentDiscount(item, value);
-    } else {
-      this.applyFlatDiscount(value);
+    if (value < 0 || value > max) {
+      this.diamondDiscount.set(0);
+      this.diamondInput = '';
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: `Diamond discount must be between 0 and ${max.toFixed(2)} (the diamond value)`,
+      });
+      return;
     }
+
+    this.diamondDiscount.set(value);
+    this.notifyDiscount(value > 0, 'Diamond');
   }
 
-  private applyMakingPercentDiscount(item: any, percent: number): void {
-    const maxPercent = num(item.making_charge);
+  /** (change) handler of the flat stone discount input */
+  applyStoneDiscount(): void {
+    const value = Number(this.stoneInput) || 0;
+    const max = this.originalPricing()?.stones ?? 0;
 
-    if (percent < 0 || percent > maxPercent) {
+    if (value < 0 || value > max) {
+      this.stoneDiscount.set(0);
+      this.stoneInput = '';
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: `Stone discount must be between 0 and ${max.toFixed(2)} (the stone value)`,
+      });
+      return;
+    }
+
+    this.stoneDiscount.set(value);
+    this.notifyDiscount(value > 0, 'Stone');
+  }
+
+  /** (change) handler of the making % discount input (no-diamond products) */
+  applyMakingDiscount(): void {
+    const value = Number(this.makingInput) || 0;
+    const max = this.maxMakingDiscount();
+
+    if (value < 0 || value > max) {
       this.makingDiscountPercent.set(0);
-      this.userInput = '';
+      this.makingInput = '';
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
-        detail: `Discount must be between 0 and ${maxPercent}% (the making charge)`,
+        detail: `Making discount must be between 0 and ${max}%`,
       });
       return;
     }
 
-    this.makingDiscountPercent.set(percent);
-    this.notifyDiscount(percent > 0);
+    this.makingDiscountPercent.set(value);
+    this.notifyDiscount(value > 0, 'Making');
   }
 
-  private applyFlatDiscount(amount: number): void {
-    const total = this.pricing()?.total ?? 0;
-
-    if (amount <= 0) {
-      this.flatDiscount.set(0);
-      return;
-    }
-
-    if (amount > total) {
-      this.flatDiscount.set(0);
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: `Discount can't be greater than the total price (${total.toFixed(2)})`,
-      });
-      return;
-    }
-
-    this.flatDiscount.set(amount);
-    this.notifyDiscount(true);
-  }
-
-  private notifyDiscount(show: boolean): void {
+  private notifyDiscount(show: boolean, label: string): void {
     if (!show) return;
     this.messageService.add({
       severity: 'success',
       summary: 'Success',
-      detail: 'Discount applied successfully',
+      detail: `${label} discount applied successfully`,
     });
   }
 
@@ -540,10 +603,14 @@ export class ViewDetailsComponent implements OnInit {
         ...item,
         final_price: round2(this.priceAfterDiscount()),
         grand_total: round2(pricing.total),
-        discount_amount: this.usesPercentDiscount() ? 0 : this.flatDiscount(),
-        discount_percent: this.usesPercentDiscount()
-          ? this.makingDiscountPercent()
-          : 0,
+        // total discount (diamond + stone + making) – used by the drawer
+        discount_amount: round2(pricing.totalDiscount),
+        diamond_discount_amount: round2(pricing.diamondDiscount),
+        stone_discount_amount: round2(pricing.stoneDiscount),
+        making_discount_percent: this.hasDiamond()
+          ? 0
+          : this.makingDiscountPercent(),
+        making_discount_amount: round2(pricing.makingDiscount),
         applied_making_percent: pricing.makingPercent,
       });
     }
