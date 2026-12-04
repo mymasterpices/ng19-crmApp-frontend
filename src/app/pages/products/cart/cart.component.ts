@@ -16,7 +16,7 @@ import { environment } from '../../../../environments/environment';
 // Constants
 // ─────────────────────────────────────────────
 /** Same key the product-search page saves the cart under */
-const CART_KEY = 'saveItems';
+const CART_KEY = 'savedItems';
 /** The invoice page reads the draft from here */
 const INVOICE_DRAFT_KEY = 'invoiceDraft';
 /** Route of your invoice page – change if yours is different */
