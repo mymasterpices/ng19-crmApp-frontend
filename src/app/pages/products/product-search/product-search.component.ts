@@ -59,7 +59,7 @@ interface GatiListResponse {
   totalPages: number;
 }
 
-const SAVED_ITEMS_KEY = 'saveItems';
+const SAVED_ITEMS_KEY = 'savedItems';
 const LOAD_DEBOUNCE_MS = 200;
 
 /** Defaults the server already applies: they are NOT sent in the URL. */
@@ -121,7 +121,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   readonly f = computed(() => this.cur().f);
   readonly rules = this.desk.marketRules;
 
-  // ---------- Cart (saved in localStorage under "saveItems") ----------
+  // ---------- Cart (saved in localStorage under "savedItems") ----------
   cartOpen = signal(false);
   savedItems = signal<any[]>(this.readSavedItems());
   private readonly savedCodes = computed(
