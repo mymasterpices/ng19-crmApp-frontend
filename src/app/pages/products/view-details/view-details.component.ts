@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { DecimalPipe, TitleCasePipe } from '@angular/common';
+import { DecimalPipe, TitleCasePipe, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { InputText } from 'primeng/inputtext';
@@ -249,6 +249,18 @@ export class ViewDetailsComponent implements OnInit {
   private saveItemsService = inject(SaveitemsService);
   private messageService = inject(MessageService);
   private router = inject(Router);
+
+  // with the other dependencies
+  private location = inject(Location);
+
+  goBack(fallback = '/products/product-search'): void {
+    // history.length > 1 means there is a previous page in this tab
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigateByUrl(fallback);
+    }
+  }
 
   // tag number typed in the search box
   searchCode = '';

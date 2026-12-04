@@ -8,7 +8,7 @@ export class SaveitemsService {
 
   // Get all saved items from localStorage
   getSavedList(): any[] {
-    const data = localStorage.getItem('saveItems');
+    const data = localStorage.getItem('savedItems');
     return data ? JSON.parse(data) : [];
   }
 

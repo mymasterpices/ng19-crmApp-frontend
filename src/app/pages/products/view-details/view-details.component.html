@@ -1,3 +1,16 @@
+<div class="flex gap-2 items-center">
+  <p-button
+    icon="pi pi-arrow-left"
+    (onClick)="goBack()"
+    [outlined]="true"
+    size="small"
+    [rounded]="true"
+    severity="contrast"
+    label="Back"
+  />
+  <!-- <h5 class="font-semibold ">Details :: {{ currentItem()?.jewel_code }}</h5> -->
+</div>
+
 <!-- ═════════════ Product details + discount ═════════════ -->
 <section class="flex flex-col lg:flex-row gap-4 mt-4 mb-20">
   <!-- ───── Left: product card ───── -->

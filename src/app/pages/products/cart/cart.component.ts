@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -253,6 +254,18 @@ export class CartComponent {
   private router = inject(Router);
   private confirm = inject(ConfirmationService);
   private messageService = inject(MessageService);
+
+  // with the other dependencies
+  private location = inject(Location);
+
+  goBack(fallback = '/products/product-search'): void {
+    // history.length > 1 means there is a previous page in this tab
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigateByUrl(fallback);
+    }
+  }
 
   // ── Cart items (from localStorage) ──
   items = signal<any[]>(this.readCart());

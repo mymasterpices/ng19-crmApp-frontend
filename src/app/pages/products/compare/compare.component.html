@@ -1,5 +1,16 @@
 <div class="flex gap-2 justify-between items-center mb-4">
-  <h2 class="text-xl font-semibold">Comparision</h2>
+  <div class="flex gap-2 items-center">
+    <p-button
+      icon="pi pi-arrow-left"
+      (onClick)="goBack()"
+      [outlined]="true"
+      size="small"
+      [rounded]="true"
+      severity="contrast"
+      label="Back"
+    />
+    <h2 class="text-xl font-semibold">Comparision</h2>
+  </div>
   <p-button
     icon="pi pi-plus"
     severity="contrast"
@@ -224,7 +235,7 @@
     </p>
     <p-button
       label="Add Products"
-      routerLink="/products/view-all"
+      routerLink="/products/product-search"
       icon="pi pi-plus"
       severity="contrast"
     ></p-button>

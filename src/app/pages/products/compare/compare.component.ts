@@ -1,12 +1,12 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-import { DecimalPipe, TitleCasePipe } from '@angular/common';
+import { DecimalPipe, TitleCasePipe, Location } from '@angular/common';
 import { SaveitemsService } from '../../../services/saveitems.service';
 import { TableModule } from 'primeng/table';
 import { environment } from '../../../../environments/environment';
 import { ImageModule } from 'primeng/image';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-compare',
@@ -24,6 +24,19 @@ import { RouterLink } from '@angular/router';
 })
 export class CompareComponent implements OnInit {
   private _saveditemservice = inject(SaveitemsService);
+
+  // with the other dependencies
+  private location = inject(Location);
+  private router = inject(Router);
+
+  goBack(fallback = '/products/product-search'): void {
+    // history.length > 1 means there is a previous page in this tab
+    if (window.history.length > 1) {
+      this.location.back();
+    } else {
+      this.router.navigateByUrl(fallback);
+    }
+  }
 
   // Make SavedItems reactive for Angular 20 control flow
   SavedItems = signal<any[]>([]);
