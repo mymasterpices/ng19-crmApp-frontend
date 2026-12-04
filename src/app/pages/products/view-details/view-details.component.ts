@@ -23,6 +23,8 @@ import { ImageModule } from 'primeng/image';
 import { ApiService } from '../../../services/api.service';
 import { SaveitemsService } from '../../../services/saveitems.service';
 import { environment } from '../../../../environments/environment';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
 
 // ─────────────────────────────────────────────
 // Types & constants
@@ -237,7 +239,9 @@ function buildBreakup(
     FloatLabel,
     Message,
     ImageModule,
-  ],
+    IconFieldModule,
+    InputIconModule
+],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',
 })

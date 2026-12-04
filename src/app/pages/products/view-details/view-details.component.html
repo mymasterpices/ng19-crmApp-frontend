@@ -503,18 +503,19 @@
   <div class="container w-full lg:w-2/7 flex flex-col gap-4">
     <!-- Search by tag number -->
     <div class="flex gap-2">
-      <p-floatlabel variant="in" class="flex-1">
+      <p-iconfield class="w-full">
+        <p-inputicon styleClass="pi pi-search" />
         <input
           pInputText
           id="tagSearch"
           type="text"
-          class="input input-bordered rounded-lg w-full uppercase"
+          class="input  rounded-lg w-full uppercase"
           [(ngModel)]="searchCode"
           (keydown.enter)="searchTag()"
           autocomplete="off"
+          placeholder="Search tag"
         />
-        <label for="tagSearch">Enter tag number</label>
-      </p-floatlabel>
+      </p-iconfield>
     </div>
 
     <!-- Discount card -->

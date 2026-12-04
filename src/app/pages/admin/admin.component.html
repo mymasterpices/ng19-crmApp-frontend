@@ -31,13 +31,10 @@
         <!-- Show / hide the sidebar (desktop). State is saved in localStorage. -->
         <p-button
           class="hidden md:inline-flex"
-          [icon]="
-            sidebarOpen()
-              ? 'pi pi-angle-double-left'
-              : 'pi pi-angle-double-right'
-          "
+          [icon]="sidebarOpen() ? 'pi pi-times' : 'pi pi-equals'"
           (onClick)="toggleSidebar()"
           severity="contrast"
+          [outlined]="true"
           [text]="true"
           [rounded]="true"
           [ariaLabel]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
