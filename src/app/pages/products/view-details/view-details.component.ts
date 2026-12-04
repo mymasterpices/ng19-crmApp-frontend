@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DecimalPipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -39,6 +39,11 @@ const SAVED_ITEMS_KEY = 'savedItems';
 
 type MakingType = 'percent' | 'fixed' | 'none';
 
+/** How a discount value typed by the user is read */
+type DiscountMode = 'amount' | 'percent';
+
+type DiscountKind = 'diamond' | 'stone' | 'making';
+
 /** Normalised diamond row (mapped from the ERP response) */
 interface DiamondRow {
   weight: number;
@@ -62,12 +67,16 @@ interface PriceBreakup {
   metal: number;
   diamonds: number; // diamond value BEFORE discount
   stones: number; // stone value BEFORE discount
-  diamondDiscount: number; // flat ₹ off diamonds
-  stoneDiscount: number; // flat ₹ off stones
+  diamondDiscount: number; // ₹ off diamonds
+  stoneDiscount: number; // ₹ off stones
   netDiamonds: number; // diamonds - diamondDiscount
   netStones: number; // stones - stoneDiscount
   diamondWt: number;
   stoneWt: number;
+  diamondPcs: number; // total diamond pieces
+  stonePcs: number; // total stone pieces
+  diamondAvgRate: number; // diamond value (before discount) / total carats
+  stoneAvgRate: number; // stone value (before discount) / total carats
   materials: number; // metal + diamonds + stones (before discount, base for making %)
   makingType: MakingType;
   makingPercentBefore: number | null; // making % before discount
@@ -124,13 +133,12 @@ function normalizeStones(list: any[] | undefined): StoneRow[] {
 /**
  * Builds the full price breakup for a product.
  *
- * Product WITH diamonds:
- *   - diamondDisc: flat ₹ off the diamond value
- *   - stoneDisc:   flat ₹ off the stone value
- *   - making is never discounted
- * Product WITHOUT diamonds:
- *   - makingDiscPct: percentage discount on the making charge
- *   - stoneDisc:     flat ₹ off the stone value (if it has stones)
+ * All three discounts arrive here already converted to ₹ amounts
+ * (the component turns a typed % into ₹ before calling this):
+ *   - diamondDisc: ₹ off the diamond value
+ *   - stoneDisc:   ₹ off the stone value
+ *   - makingDisc:  ₹ off the making charge
+ * Each one is capped at the value it applies to.
  *
  * Making is always calculated on the undiscounted material value.
  */
@@ -140,12 +148,15 @@ function buildBreakup(
   stones: StoneRow[],
   diamondDisc = 0,
   stoneDisc = 0,
-  makingDiscPct = 0,
+  makingDisc = 0,
 ): PriceBreakup {
   const metal = num(item.metal_amt ?? item.metal_amount);
   const diamondAmt = sum(diamonds, 'amount');
   const stoneAmt = sum(stones, 'amount');
   const materials = metal + diamondAmt + stoneAmt;
+
+  const diamondWt = sum(diamonds, 'weight');
+  const stoneWt = sum(stones, 'weight');
 
   // ── Making ──
   const makingCharge = num(item.making_charge);
@@ -153,24 +164,28 @@ function buildBreakup(
 
   let makingType: MakingType = 'none';
   let makingPercentBefore: number | null = null;
-  let makingPercent: number | null = null;
   let makingAmountBefore = 0;
-  let makingAmount = 0;
 
   if (makingCharge !== 0) {
     makingType = 'percent';
     makingPercentBefore = makingCharge;
-    makingPercent = Math.max(0, makingCharge - makingDiscPct);
     makingAmountBefore = (materials * makingCharge) / 100;
-    makingAmount = (materials * makingPercent) / 100;
   } else if (makingAmt !== 0) {
     makingType = 'fixed';
     makingAmountBefore = makingAmt;
-    makingAmount = makingAmt * (1 - Math.min(100, makingDiscPct) / 100);
   }
-  const makingDiscount = makingAmountBefore - makingAmount;
 
-  // ── Flat discounts (capped at the value they apply to) ──
+  const makingDiscount = Math.min(Math.max(0, makingDisc), makingAmountBefore);
+  const makingAmount = makingAmountBefore - makingDiscount;
+  // effective making % after the discount (only for %-based making)
+  const makingPercent =
+    makingType === 'percent'
+      ? materials > 0
+        ? (makingAmount / materials) * 100
+        : 0
+      : null;
+
+  // ── Diamond / stone discounts (capped at the value they apply to) ──
   const diamondDiscount = Math.min(Math.max(0, diamondDisc), diamondAmt);
   const stoneDiscount = Math.min(Math.max(0, stoneDisc), stoneAmt);
   const netDiamonds = diamondAmt - diamondDiscount;
@@ -187,8 +202,12 @@ function buildBreakup(
     stoneDiscount,
     netDiamonds,
     netStones,
-    diamondWt: sum(diamonds, 'weight'),
-    stoneWt: sum(stones, 'weight'),
+    diamondWt,
+    stoneWt,
+    diamondPcs: sum(diamonds, 'pieces'),
+    stonePcs: sum(stones, 'pcs'),
+    diamondAvgRate: diamondWt > 0 ? diamondAmt / diamondWt : 0,
+    stoneAvgRate: stoneWt > 0 ? stoneAmt / stoneWt : 0,
     materials,
     makingType,
     makingPercentBefore,
@@ -229,6 +248,10 @@ export class ViewDetailsComponent implements OnInit {
   private apiService = inject(ApiService);
   private saveItemsService = inject(SaveitemsService);
   private messageService = inject(MessageService);
+  private router = inject(Router);
+
+  // tag number typed in the search box
+  searchCode = '';
 
   // ── Product state ──
   searchResult = signal<any[]>([]);
@@ -249,7 +272,7 @@ export class ViewDetailsComponent implements OnInit {
       this.currentItem()?.sub_category || this.currentItem()?.subcategory || '',
   );
 
-  /** true → flat ₹ discounts on diamond / stone, false → % discount on making */
+  /** true → diamond + stone discounts, false → making + stone discounts */
   hasDiamond = computed(() => this.diamondRows().length > 0);
 
   // ── Discount state ──
@@ -257,18 +280,23 @@ export class ViewDetailsComponent implements OnInit {
   diamondInput: string | number = '';
   stoneInput: string | number = '';
   makingInput: string | number = '';
-  /** applied flat ₹ off the diamond value */
-  diamondDiscount = signal(0);
-  /** applied flat ₹ off the stone value */
-  stoneDiscount = signal(0);
-  /** applied % discount on making (only when the product has no diamond) */
-  makingDiscountPercent = signal(0);
+
+  /** ₹ / % toggle of each discount */
+  diamondMode = signal<DiscountMode>('amount');
+  stoneMode = signal<DiscountMode>('amount');
+  makingMode = signal<DiscountMode>('percent');
+
+  /** applied values, in the unit of the matching mode (₹ or %) */
+  diamondValue = signal(0);
+  stoneValue = signal(0);
+  makingValue = signal(0);
 
   // ── UI state ──
   visible = false;
   placeholder = 'notfound.svg';
 
-  // collapsible panels in the price table
+  // collapsible panels in the price table (all collapsed by default)
+  metalOpen = signal(false);
   diamondOpen = signal(false);
   stoneOpen = signal(false);
 
@@ -285,11 +313,16 @@ export class ViewDetailsComponent implements OnInit {
     ),
   );
 
+  /** Sum of the discounts of all saved items */
+  cartDiscountTotal = computed(() =>
+    this.myChoiceList().reduce((s, i) => s + num(i.discount_amount), 0),
+  );
+
   // ─────────────────────────────────────────
   // Derived pricing
   // ─────────────────────────────────────────
 
-  /** Undiscounted price (used for limits in the inputs) */
+  /** Undiscounted price (used for limits and for converting % to ₹) */
   originalPricing = computed<PriceBreakup | null>(() => {
     const item = this.currentItem();
     return item
@@ -297,24 +330,58 @@ export class ViewDetailsComponent implements OnInit {
       : null;
   });
 
-  /** Max allowed making discount (% points for %-making, 100 for fixed making) */
-  maxMakingDiscount = computed(() => {
+  /** Max allowed value of each discount in its current mode */
+  maxDiamondDiscount = computed(() =>
+    this.diamondMode() === 'percent'
+      ? 100
+      : (this.originalPricing()?.diamonds ?? 0),
+  );
+  maxStoneDiscount = computed(() =>
+    this.stoneMode() === 'percent'
+      ? 100
+      : (this.originalPricing()?.stones ?? 0),
+  );
+  maxMakingDiscount = computed(() => this.makingMaxFor(this.makingMode()));
+
+  /** Typed values converted to ₹ amounts */
+  diamondDiscountAmt = computed(() => {
     const o = this.originalPricing();
     if (!o) return 0;
-    return o.makingType === 'percent' ? (o.makingPercentBefore ?? 0) : 100;
+    const v = this.diamondValue();
+    return this.diamondMode() === 'percent' ? (o.diamonds * v) / 100 : v;
+  });
+
+  stoneDiscountAmt = computed(() => {
+    const o = this.originalPricing();
+    if (!o) return 0;
+    const v = this.stoneValue();
+    return this.stoneMode() === 'percent' ? (o.stones * v) / 100 : v;
+  });
+
+  makingDiscountAmt = computed(() => {
+    const o = this.originalPricing();
+    if (!o) return 0;
+    const v = this.makingValue();
+    if (this.makingMode() === 'amount') return v;
+    // % mode: percentage points off the making rate (%-based making),
+    // or a % of the fixed making amount
+    return o.makingType === 'percent'
+      ? (o.materials * v) / 100
+      : (o.makingAmountBefore * v) / 100;
   });
 
   /** Price breakup including all applied discounts */
   pricing = computed<PriceBreakup | null>(() => {
     const item = this.currentItem();
     if (!item) return null;
+    const hasDia = this.hasDiamond();
     return buildBreakup(
       item,
       this.diamondRows(),
       this.stoneRows(),
-      this.hasDiamond() ? this.diamondDiscount() : 0,
-      this.stoneDiscount(),
-      this.hasDiamond() ? 0 : this.makingDiscountPercent(),
+      hasDia ? this.diamondDiscountAmt() : 0,
+      this.stoneDiscountAmt(),
+      hasDia ? 0 : this.makingDiscountAmt(),
     );
   });
 
@@ -324,21 +391,31 @@ export class ViewDetailsComponent implements OnInit {
    */
   priceAfterDiscount = computed(() => this.pricing()?.total ?? 0);
 
+  /** The saved list entry of the product currently open (if any) */
+  savedItem = computed(() => {
+    const item = this.currentItem();
+    if (!item) return null;
+    const code = normCode(item.jewel_code);
+    return (
+      this.myChoiceList().find((i) => normCode(i?.jewel_code) === code) ?? null
+    );
+  });
+
   /**
-   * Heart is filled only when THIS product (by jewel_code) is saved
-   * AND the saved price equals the price shown now.
-   * If the price changed (discount added / removed), the heart is empty,
-   * and tapping it updates the saved price.
+   * True only when THIS product is saved AND the saved price equals the
+   * price shown now. If the price changed (discount added / removed),
+   * it is false and the button offers "Update cart".
    */
   favIcon = computed(() => {
-    const item = this.currentItem();
-    if (!item) return false;
-    const code = normCode(item.jewel_code);
-    const saved = this.myChoiceList().find(
-      (i) => normCode(i?.jewel_code) === code,
-    );
+    const saved = this.savedItem();
     if (!saved) return false;
     return round2(saved.final_price) === round2(this.priceAfterDiscount());
+  });
+
+  /** Label of the add-to-cart button */
+  cartLabel = computed(() => {
+    if (!this.savedItem()) return 'Add to cart';
+    return this.favIcon() ? 'Remove from cart' : 'Update cart';
   });
 
   // ─────────────────────────────────────────
@@ -443,7 +520,7 @@ export class ViewDetailsComponent implements OnInit {
     );
   }
 
-  /** Reloads the drawer list from storage (new array so the signal updates) */
+  /** Reloads the list from storage (new array so the signal updates) */
   getList(): void {
     this.myChoiceList.set([...this.readSaved()]);
   }
@@ -453,6 +530,7 @@ export class ViewDetailsComponent implements OnInit {
   // ─────────────────────────────────────────
   private loadProduct(jewel_code: string): void {
     this.resetDiscount();
+    this.metalOpen.set(false);
     this.diamondOpen.set(false);
     this.stoneOpen.set(false);
     this.handleImageLookup(jewel_code);
@@ -474,6 +552,8 @@ export class ViewDetailsComponent implements OnInit {
 
         this.searchResult.set(list);
         this.getList();
+        // product already in the list → bring back its saved discounts
+        this.restoreSavedDiscount(jewel_code);
       },
       error: (error: any) => {
         console.error('Product load error:', error);
@@ -499,77 +579,171 @@ export class ViewDetailsComponent implements OnInit {
 
   // ─────────────────────────────────────────
   // Discounts
-  //  - diamond: flat ₹ (capped at diamond value)
-  //  - stone:   flat ₹ (capped at stone value)
-  //  - making:  % (only when the product has no diamond)
+  //  - diamond (products with diamonds): ₹ or %
+  //  - stone:                            ₹ or %
+  //  - making (products without diamonds): ₹ or %
   // ─────────────────────────────────────────
+
+  /** Max making discount for a given mode (uses the undiscounted price) */
+  private makingMaxFor(mode: DiscountMode): number {
+    const o = this.originalPricing();
+    if (!o) return 0;
+    if (mode === 'amount') return o.makingAmountBefore;
+    return o.makingType === 'percent' ? (o.makingPercentBefore ?? 0) : 100;
+  }
+
   private resetDiscount(): void {
     this.diamondInput = '';
     this.stoneInput = '';
     this.makingInput = '';
-    this.diamondDiscount.set(0);
-    this.stoneDiscount.set(0);
-    this.makingDiscountPercent.set(0);
+    this.diamondMode.set('amount');
+    this.stoneMode.set('amount');
+    this.makingMode.set('percent');
+    this.diamondValue.set(0);
+    this.stoneValue.set(0);
+    this.makingValue.set(0);
   }
 
-  /** (change) handler of the flat diamond discount input */
-  applyDiamondDiscount(): void {
-    const value = Number(this.diamondInput) || 0;
-    const max = this.originalPricing()?.diamonds ?? 0;
+  /**
+   * If this product is already in the saved list, put its saved discounts
+   * (mode + value) back into the inputs and the price table.
+   * Values are capped at the current limits (in case the ERP price changed).
+   * Items saved before the ₹/% toggle existed are read from the old fields.
+   */
+  private restoreSavedDiscount(code: string): void {
+    const target = normCode(code);
+    const saved = this.readSaved().find(
+      (i) => normCode(i?.jewel_code) === target,
+    );
+    if (!saved) return;
 
-    if (value < 0 || value > max) {
-      this.diamondDiscount.set(0);
+    const o = this.originalPricing();
+    if (!o) return;
+
+    // ── diamond ──
+    if (this.hasDiamond()) {
+      const mode: DiscountMode =
+        saved.diamond_discount_mode === 'percent' ? 'percent' : 'amount';
+      const raw =
+        saved.diamond_discount_value !== undefined
+          ? num(saved.diamond_discount_value)
+          : num(saved.diamond_discount_amount);
+      const v = Math.min(raw, mode === 'percent' ? 100 : o.diamonds);
+      if (v > 0) {
+        this.diamondMode.set(mode);
+        this.diamondValue.set(v);
+        this.diamondInput = v;
+      }
+    } else {
+      // ── making (products without diamonds) ──
+      let mode: DiscountMode = 'percent';
+      let raw = num(saved.making_discount_percent);
+      if (saved.making_discount_mode) {
+        mode = saved.making_discount_mode === 'amount' ? 'amount' : 'percent';
+        raw = num(saved.making_discount_value);
+      }
+      const v = Math.min(raw, this.makingMaxFor(mode));
+      if (v > 0) {
+        this.makingMode.set(mode);
+        this.makingValue.set(v);
+        this.makingInput = v;
+      }
+    }
+
+    // ── stone ──
+    if (this.stoneRows().length > 0) {
+      const mode: DiscountMode =
+        saved.stone_discount_mode === 'percent' ? 'percent' : 'amount';
+      const raw =
+        saved.stone_discount_value !== undefined
+          ? num(saved.stone_discount_value)
+          : num(saved.stone_discount_amount);
+      const v = Math.min(raw, mode === 'percent' ? 100 : o.stones);
+      if (v > 0) {
+        this.stoneMode.set(mode);
+        this.stoneValue.set(v);
+        this.stoneInput = v;
+      }
+    }
+  }
+
+  // ── ₹ / % toggles (switching clears that field's value) ──
+  setDiscountMode(kind: DiscountKind, mode: DiscountMode): void {
+    if (kind === 'diamond') {
+      if (this.diamondMode() === mode) return;
+      this.diamondMode.set(mode);
+      this.diamondValue.set(0);
       this.diamondInput = '';
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: `Diamond discount must be between 0 and ${max.toFixed(2)} (the diamond value)`,
-      });
-      return;
-    }
-
-    this.diamondDiscount.set(value);
-    this.notifyDiscount(value > 0, 'Diamond');
-  }
-
-  /** (change) handler of the flat stone discount input */
-  applyStoneDiscount(): void {
-    const value = Number(this.stoneInput) || 0;
-    const max = this.originalPricing()?.stones ?? 0;
-
-    if (value < 0 || value > max) {
-      this.stoneDiscount.set(0);
+    } else if (kind === 'stone') {
+      if (this.stoneMode() === mode) return;
+      this.stoneMode.set(mode);
+      this.stoneValue.set(0);
       this.stoneInput = '';
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Error',
-        detail: `Stone discount must be between 0 and ${max.toFixed(2)} (the stone value)`,
-      });
-      return;
+    } else {
+      if (this.makingMode() === mode) return;
+      this.makingMode.set(mode);
+      this.makingValue.set(0);
+      this.makingInput = '';
     }
-
-    this.stoneDiscount.set(value);
-    this.notifyDiscount(value > 0, 'Stone');
   }
 
-  /** (change) handler of the making % discount input (no-diamond products) */
+  /** (change) handlers of the three discount inputs */
+  applyDiamondDiscount(): void {
+    this.applyDiscount('diamond');
+  }
+  applyStoneDiscount(): void {
+    this.applyDiscount('stone');
+  }
   applyMakingDiscount(): void {
-    const value = Number(this.makingInput) || 0;
-    const max = this.maxMakingDiscount();
+    this.applyDiscount('making');
+  }
 
-    if (value < 0 || value > max) {
-      this.makingDiscountPercent.set(0);
-      this.makingInput = '';
+  private applyDiscount(kind: DiscountKind): void {
+    const cfg = {
+      diamond: {
+        label: 'Diamond',
+        input: this.diamondInput,
+        mode: this.diamondMode(),
+        max: this.maxDiamondDiscount(),
+        set: (v: number) => this.diamondValue.set(v),
+        clear: () => (this.diamondInput = ''),
+      },
+      stone: {
+        label: 'Stone',
+        input: this.stoneInput,
+        mode: this.stoneMode(),
+        max: this.maxStoneDiscount(),
+        set: (v: number) => this.stoneValue.set(v),
+        clear: () => (this.stoneInput = ''),
+      },
+      making: {
+        label: 'Making',
+        input: this.makingInput,
+        mode: this.makingMode(),
+        max: this.maxMakingDiscount(),
+        set: (v: number) => this.makingValue.set(v),
+        clear: () => (this.makingInput = ''),
+      },
+    }[kind];
+
+    const value = Number(cfg.input) || 0;
+
+    if (value < 0 || value > cfg.max) {
+      cfg.set(0);
+      cfg.clear();
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
-        detail: `Making discount must be between 0 and ${max}%`,
+        detail:
+          cfg.mode === 'percent'
+            ? `${cfg.label} discount must be between 0 and ${cfg.max}%`
+            : `${cfg.label} discount must be between 0 and ₹${cfg.max.toFixed(2)}`,
       });
       return;
     }
 
-    this.makingDiscountPercent.set(value);
-    this.notifyDiscount(value > 0, 'Making');
+    cfg.set(value);
+    this.notifyDiscount(value > 0, cfg.label);
   }
 
   private notifyDiscount(show: boolean, label: string): void {
@@ -582,12 +756,12 @@ export class ViewDetailsComponent implements OnInit {
   }
 
   // ─────────────────────────────────────────
-  // Save / favourites
+  // Save / cart
   // ─────────────────────────────────────────
 
   /**
-   * Heart button:
-   * - heart filled (saved with the same price) → remove this jewel_code
+   * "Add to cart" button:
+   * - saved with the same price → remove this jewel_code
    * - otherwise → save it, or UPDATE the price if this jewel_code is already saved
    * final_price is always stored (grand total when no discount is added).
    */
@@ -599,18 +773,30 @@ export class ViewDetailsComponent implements OnInit {
     if (this.favIcon()) {
       this.removeSaved(item.jewel_code);
     } else {
+      const hasDia = this.hasDiamond();
       this.upsertSaved({
         ...item,
         final_price: round2(this.priceAfterDiscount()),
         grand_total: round2(pricing.total),
-        // total discount (diamond + stone + making) – used by the drawer
+        // total discount (diamond + stone + making) – used by the lists
         discount_amount: round2(pricing.totalDiscount),
+
+        // resolved ₹ amounts
         diamond_discount_amount: round2(pricing.diamondDiscount),
         stone_discount_amount: round2(pricing.stoneDiscount),
-        making_discount_percent: this.hasDiamond()
-          ? 0
-          : this.makingDiscountPercent(),
         making_discount_amount: round2(pricing.makingDiscount),
+
+        // what the user typed + its mode (restored when the product is reopened)
+        diamond_discount_mode: this.diamondMode(),
+        diamond_discount_value: hasDia ? this.diamondValue() : 0,
+        stone_discount_mode: this.stoneMode(),
+        stone_discount_value: this.stoneValue(),
+        making_discount_mode: this.makingMode(),
+        making_discount_value: hasDia ? 0 : this.makingValue(),
+
+        // kept for older screens that still read these
+        making_discount_percent:
+          !hasDia && this.makingMode() === 'percent' ? this.makingValue() : 0,
         applied_making_percent: pricing.makingPercent,
       });
     }
@@ -618,10 +804,28 @@ export class ViewDetailsComponent implements OnInit {
     this.getList();
   }
 
-  /** Trash button in the drawer: removes only that jewel_code */
+  /** Search box: load the product with the typed tag number */
+  searchTag(): void {
+    const code = normCode(this.searchCode);
+    this.searchCode = '';
+    if (!code) return;
+
+    // already open → nothing to do
+    if (code === normCode(this.currentItem()?.jewel_code)) return;
+
+    // the route change triggers loadProduct() through the paramMap subscription
+    this.router.navigate(['/view-details', code]);
+  }
+
+  /** Trash button in the lists: removes only that jewel_code */
   removeItemfromfavList(code: string): void {
     this.removeSaved(code);
     this.getList();
+  }
+
+  /** true when the list entry is the product currently open */
+  isCurrent(code: string): boolean {
+    return normCode(code) === normCode(this.currentItem()?.jewel_code);
   }
 
   favImage(code: string): string {

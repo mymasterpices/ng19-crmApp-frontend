@@ -36,6 +36,203 @@ const normCode = (v: any): string =>
     .trim()
     .toUpperCase();
 
+// ─────────────────────────────────────────────
+// View model of one cart piece
+// ─────────────────────────────────────────────
+interface DiamondLine {
+  weight: number;
+  pcs: number;
+  rate: number;
+  shape: string;
+  quality: string;
+  amount: number;
+}
+
+interface StoneLine {
+  weight: number;
+  pcs: number;
+  rate: number;
+  type: string;
+  amount: number;
+}
+
+interface CartCard {
+  item: any;
+  code: string;
+  title: string;
+  summary: string;
+
+  /** price before any discount (inc. GST) */
+  listPrice: number;
+  /** listPrice - amount */
+  discount: number;
+  /** payable amount of the piece (inc. GST) */
+  amount: number;
+
+  metal: {
+    karat: string;
+    colour: string;
+    purity: number | null;
+    netWt: number;
+    grossWt: number;
+    rate: number;
+    amount: number;
+  };
+
+  making: {
+    kind: 'percent' | 'fixed' | 'none';
+    percent: number;
+    amount: number;
+    discount: number;
+  };
+
+  diamond: {
+    rows: DiamondLine[];
+    weight: number;
+    pcs: number;
+    avgRate: number;
+    amount: number;
+    discount: number;
+    net: number;
+  } | null;
+
+  stone: {
+    rows: StoneLine[];
+    weight: number;
+    pcs: number;
+    avgRate: number;
+    amount: number;
+    discount: number;
+    net: number;
+  } | null;
+}
+
+const sumOf = (list: any[] | undefined, pick: (r: any) => number): number =>
+  (list || []).reduce((t, r) => t + num(pick(r)), 0);
+
+const karatOf = (p: any): string =>
+  p.material
+    ? `${p.material}K`
+    : (p.purity ?? (p.quality_code ? `${p.quality_code}K` : ''));
+
+/** Builds everything the cart card shows from the saved product object */
+function buildCard(item: any): CartCard {
+  // ── Diamonds ──
+  const diaRows: DiamondLine[] = (item.diamonds || []).map((d: any) => ({
+    weight: num(d.diamond_weight ?? d.dia_wt),
+    pcs: num(d.diamond_pieces ?? d.diamond_pcs),
+    rate: num(d.diamond_rate ?? d.dia_rate),
+    shape: [d.size || d.dia_size, d.shape].filter(Boolean).join(' / '),
+    quality: [d.colour ?? d.diamond_colour, d.clarity ?? d.diamond_clarity]
+      .filter(Boolean)
+      .join(' '),
+    amount: num(d.diamond_amount ?? d.dia_amt),
+  }));
+
+  // ── Stones ──
+  const stoneRows: StoneLine[] = (item.stones || []).map((s: any) => ({
+    weight: num(s.stone_weight ?? s.stone_wt),
+    pcs: num(s.stone_pieces ?? s.stone_pcs),
+    rate: num(s.stone_rate ?? s.stone_sale_rate),
+    type: s.stone_type ?? s.type ?? '',
+    amount: num(s.stone_amount ?? s.stone_amt ?? s.stone_sale_amount),
+  }));
+
+  const metalAmt = num(item.metal_amt ?? item.metal_amount);
+  const diaAmt = sumOf(diaRows, (r) => r.amount);
+  const stoneAmt = sumOf(stoneRows, (r) => r.amount);
+  const materials = metalAmt + diaAmt + stoneAmt;
+
+  // ── Making ──
+  const makingCharge = num(item.making_charge);
+  const makingFixed = num(item.making_amt ?? item.making_amount);
+  let makingKind: 'percent' | 'fixed' | 'none' = 'none';
+  let makingAmt = 0;
+  if (makingCharge !== 0) {
+    makingKind = 'percent';
+    makingAmt = (materials * makingCharge) / 100;
+  } else if (makingFixed !== 0) {
+    makingKind = 'fixed';
+    makingAmt = makingFixed;
+  }
+
+  // ── Prices ──
+  const listSubtotal = materials + makingAmt;
+  const listPrice = listSubtotal * (1 + GST_RATE);
+  // saved final price wins; older items without it fall back to the calculated price
+  const amount = num(item.final_price) || num(item.grand_total) || listPrice;
+  const discount = Math.max(0, round2(listPrice - amount));
+
+  // ── Discounts saved with the item ──
+  const diaDisc = num(item.diamond_discount_amount);
+  const stoneDisc = num(item.stone_discount_amount);
+  const makingDisc = num(item.making_discount_amount);
+
+  const diaWt = sumOf(diaRows, (r) => r.weight);
+  const stoneWt = sumOf(stoneRows, (r) => r.weight);
+
+  // ── Summary line ──
+  const parts: string[] = [];
+  const gold = [karatOf(item), item.metal].filter(Boolean).join(' ');
+  const netWt = num(item.net_weight ?? item.net_wt);
+  if (gold || netWt) parts.push(`${gold}${netWt ? ` ${netWt} g` : ''}`.trim());
+  if (diaWt) parts.push(`diamonds ${diaWt.toFixed(2)} ct`);
+  if (stoneWt) parts.push(`stones ${stoneWt.toFixed(2)} ct`);
+
+  return {
+    item,
+    code: item.jewel_code,
+    title:
+      `${tc(item.product_category || '')} ${tc(item.sub_category || item.subcategory || '')}`.trim(),
+    summary: parts.join(' · '),
+
+    listPrice: round2(listPrice),
+    discount,
+    amount: round2(amount),
+
+    metal: {
+      karat: karatOf(item),
+      colour: item.metal_colour || item.metal || '',
+      purity: item.purity ? num(item.purity) : null,
+      netWt,
+      grossWt: num(item.gross_weight ?? item.gross_wt),
+      rate: num(item.metal_rate),
+      amount: metalAmt,
+    },
+
+    making: {
+      kind: makingKind,
+      percent: makingCharge,
+      amount: makingAmt,
+      discount: makingDisc,
+    },
+
+    diamond: diaRows.length
+      ? {
+          rows: diaRows,
+          weight: diaWt,
+          pcs: sumOf(diaRows, (r) => r.pcs),
+          avgRate: diaWt > 0 ? diaAmt / diaWt : 0,
+          amount: diaAmt,
+          discount: diaDisc,
+          net: diaAmt - diaDisc,
+        }
+      : null,
+
+    stone: stoneRows.length
+      ? {
+          rows: stoneRows,
+          weight: stoneWt,
+          pcs: sumOf(stoneRows, (r) => r.pcs),
+          avgRate: stoneWt > 0 ? stoneAmt / stoneWt : 0,
+          amount: stoneAmt,
+          discount: stoneDisc,
+          net: stoneAmt - stoneDisc,
+        }
+      : null,
+  };
+}
+
 @Component({
   selector: 'app-cart',
   imports: [
@@ -61,6 +258,24 @@ export class CartComponent {
   items = signal<any[]>(this.readCart());
   imageFailed = signal<Set<string>>(new Set());
 
+  /** One view model per piece (price, discount, amount, specification) */
+  readonly cards = computed(() => this.items().map((i) => buildCard(i)));
+
+  // ── Specification panels (all collapsed by default) ──
+  openSpecs = signal<Set<string>>(new Set());
+
+  toggleSpec(code: string): void {
+    this.openSpecs.update((s) => {
+      const next = new Set(s);
+      next.has(code) ? next.delete(code) : next.add(code);
+      return next;
+    });
+  }
+
+  isSpecOpen(code: string): boolean {
+    return this.openSpecs().has(code);
+  }
+
   // ── Discount on the whole cart ──
   readonly discountOptions = [
     { label: '₹ Amount', value: 'amount' },
@@ -70,9 +285,14 @@ export class CartComponent {
   discountInput = signal<number | null>(null);
 
   // ── Totals ──
-  /** Sum of every piece's price (inc. GST), before the cart discount */
+  /** Sum of every piece's payable amount (inc. GST, after per-piece discounts) */
   readonly subtotal = computed(() =>
-    round2(this.items().reduce((s, i) => s + this.itemPrice(i), 0)),
+    round2(this.cards().reduce((s, c) => s + c.amount, 0)),
+  );
+
+  /** Total of the per-piece discounts (inc. GST effect) */
+  readonly piecesDiscount = computed(() =>
+    round2(this.cards().reduce((s, c) => s + c.discount, 0)),
   );
 
   /** Message shown under the discount box when the value is not allowed */
@@ -138,6 +358,7 @@ export class CartComponent {
       accept: () => {
         this.writeCart([]);
         this.discountInput.set(null);
+        this.openSpecs.set(new Set());
       },
     });
   }
@@ -168,15 +389,17 @@ export class CartComponent {
 
     const draft = {
       createdAt: new Date().toISOString(),
-      items: this.items().map((i) => ({
-        jewel_code: i.jewel_code,
-        product_category: i.product_category,
-        sub_category: i.sub_category || i.subcategory || '',
-        net_wt: i.net_wt ?? i.net_weight ?? null,
-        gross_weight: i.gross_weight ?? null,
-        purity: this.karat(i) || null,
-        hsn_no: i.hsn_no ?? null,
-        price: round2(this.itemPrice(i)), // inc. GST, before cart discount
+      items: this.cards().map((c) => ({
+        jewel_code: c.item.jewel_code,
+        product_category: c.item.product_category,
+        sub_category: c.item.sub_category || c.item.subcategory || '',
+        net_wt: c.item.net_wt ?? c.item.net_weight ?? null,
+        gross_weight: c.item.gross_weight ?? null,
+        purity: karatOf(c.item) || null,
+        hsn_no: c.item.hsn_no ?? null,
+        list_price: c.listPrice, // before the piece discount, inc. GST
+        piece_discount: c.discount,
+        price: c.amount, // payable, inc. GST, before the cart discount
       })),
       subtotal: this.subtotal(),
       discount_type: this.discountType(),
@@ -200,49 +423,8 @@ export class CartComponent {
   }
 
   // ─────────────────────────────────────────
-  // Item helpers
+  // Helpers
   // ─────────────────────────────────────────
-  private sumOf(list: any[] | undefined, key: string): number {
-    return (list || []).reduce((t, r) => t + num(r?.[key]), 0);
-  }
-
-  /** Piece price: metal + diamonds + stones + making, plus 3% GST (RKJ Price) */
-  itemPrice(item: any): number {
-    const materials =
-      num(item.metal_amt ?? item.metal_amount) +
-      this.sumOf(item.diamonds, 'diamond_amount') +
-      this.sumOf(item.stones, 'stone_sale_amount');
-
-    let making = 0;
-    if (num(item.making_charge)) {
-      making = (materials * num(item.making_charge)) / 100;
-    } else if (num(item.making_amt)) {
-      making = num(item.making_amt);
-    }
-
-    const subtotal = materials + making;
-    return subtotal + subtotal * GST_RATE;
-  }
-
-  karat(p: any): string {
-    return p.material
-      ? `${p.material}K`
-      : (p.purity ?? (p.quality_code ? `${p.quality_code}K` : ''));
-  }
-
-  itemTitle(p: any): string {
-    return `${tc(p.product_category || '')} ${tc(p.sub_category || p.subcategory || '')}`.trim();
-  }
-
-  specLine(p: any): string {
-    const parts: string[] = [];
-    const gold = [this.karat(p), p.metal].filter(Boolean).join(' ');
-    const wt = p.net_wt ?? p.net_weight;
-    if (gold || wt) parts.push(`${gold}${wt ? ` ${wt} g` : ''}`.trim());
-    const dia = this.sumOf(p.diamonds, 'diamond_weight');
-    if (dia) parts.push(`diamonds ${dia.toFixed(2)} ct`);
-    return parts.join(' · ');
-  }
 
   /** Indian-grouped number with 2 decimals, e.g. 73,306.93 */
   inr(n: number): string {
@@ -250,6 +432,11 @@ export class CartComponent {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
+  }
+
+  /** Weight with a fixed number of decimals */
+  wt(n: number, digits = 3): string {
+    return (n || 0).toFixed(digits);
   }
 
   imageUrl(code: string, url?: string): string {

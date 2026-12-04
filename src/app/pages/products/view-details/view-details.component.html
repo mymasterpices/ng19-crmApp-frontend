@@ -10,14 +10,12 @@
             class="flex justify-start w-full gap-4 relative flex-col md:flex-row"
           >
             <!-- Image -->
-            <a
-              class="w-[60%] md:w-[20%] mx-auto mb-2 rounded-2xl overflow-hidden"
-            >
+            <a class="w-[60%] md:w-[20%] mx-auto mb-2 overflow-hidden">
               @if (productImageUrl()) {
                 <p-image
                   [src]="productImageUrl()"
                   [alt]="item.jewel_code"
-                  class="w-full object-contain rounded-2xl cursor-pointer"
+                  class="w-full object-contain cursor-pointer"
                   [preview]="true"
                 />
               } @else {
@@ -107,19 +105,22 @@
                   <tbody
                     class="divide-y divide-gray-100 text-gray-700 dark:text-gray-200"
                   >
-                    <!-- ═════════ A: Net weight + Making ═════════ -->
+                    <!-- ═════════ A: Metal & Making (summary first, details collapsible) ═════════ -->
                     <tr
-                      class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
+                      class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50 cursor-pointer select-none hover:bg-gray-200/70"
+                      role="button"
+                      tabindex="0"
+                      [attr.aria-expanded]="metalOpen()"
+                      (click)="metalOpen.set(!metalOpen())"
+                      (keydown.enter)="metalOpen.set(!metalOpen())"
                     >
-                      <td colspan="7" class="p-2">A · Metal &amp; Making</td>
-                    </tr>
-
-                    <!-- Net weight / metal -->
-                    <tr class="hover:bg-gray-50/50">
-                      <td
-                        class="p-2 pl-4 font-semibold text-gray-900 dark:text-gray-300"
-                      >
-                        Net wt.
+                      <td class="p-2 pl-4">
+                        <i
+                          class="pi text-xs mr-2"
+                          [class.pi-chevron-down]="metalOpen()"
+                          [class.pi-chevron-right]="!metalOpen()"
+                        ></i>
+                        Metal &amp; Making (A)
                       </td>
                       <td class="p-2 text-center">{{ item.net_weight }} Gms</td>
                       <td class="p-2 text-center">-</td>
@@ -127,46 +128,22 @@
                       <td class="p-2 text-center">
                         {{ item.metal_rate | number: "1.2-2" }}/-
                       </td>
-                      <td class="p-2 text-center font-medium">
+                      <td class="p-2 text-center">
                         {{ item.quality_code ? item.quality_code + "K" : "-" }}
                       </td>
                       <td
-                        class="p-2 text-right font-semibold text-gray-900 dark:text-gray-300"
+                        class="p-2 text-right text-gray-900 dark:text-gray-50"
                       >
-                        {{ p.metal | number: "1.2-2" }}/-
-                      </td>
-                    </tr>
-
-                    <!-- Making charge -->
-                    <tr class="hover:bg-gray-50/50">
-                      <td class="p-2 pl-4 font-semibold">Making</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">
-                        @if (p.makingType === "percent") {
-                          @if (p.makingDiscount > 0) {
-                            <del class="text-gray-400 dark:text-gray-500">
-                              {{ p.makingPercentBefore }}%
-                            </del>
-                          }
-                          {{ p.makingPercent | number: "1.2-2" }}%
-                        } @else if (p.makingType === "fixed") {
-                          Fixed
-                        } @else {
-                          -
-                        }
-                      </td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-right">
                         @if (p.makingDiscount > 0) {
                           <del
                             class="text-gray-400 dark:text-gray-500 font-normal mr-1"
                           >
-                            {{ p.makingAmountBefore | number: "1.2-2" }}
+                            {{
+                              p.metal + p.makingAmountBefore | number: "1.2-2"
+                            }}
                           </del>
                         }
-                        {{ p.makingAmount | number: "1.2-2" }}/-
+                        {{ p.metal + p.makingAmount | number: "1.2-2" }}/-
                       </td>
                     </tr>
 
@@ -174,7 +151,10 @@
                     @if (p.makingDiscount > 0) {
                       <tr class="text-emerald-700 dark:text-emerald-400">
                         <td class="p-2 pl-10">
-                          Making discount ({{ makingDiscountPercent() }}%)
+                          Making discount
+                          @if (makingMode() === "percent") {
+                            ({{ makingValue() }}%)
+                          }
                         </td>
                         <td colspan="5" class="p-2"></td>
                         <td class="p-2 text-right">
@@ -183,28 +163,69 @@
                       </tr>
                     }
 
-                    <!-- Total A -->
-                    <tr
-                      class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50"
-                    >
-                      <td class="p-2 pl-4">Total (A)</td>
-                      <td colspan="5" class="p-2"></td>
-                      <td
-                        class="p-2 text-right text-gray-900 dark:text-gray-50"
-                      >
-                        {{ p.metal + p.makingAmount | number: "1.2-2" }}/-
-                      </td>
-                    </tr>
-
-                    <!-- ═════════ B: Diamonds ═════════ -->
-                    @if (diamondRows().length > 0) {
+                    <!-- Details (collapsible) -->
+                    @if (metalOpen()) {
+                      <!-- Net weight / metal -->
                       <tr
-                        class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
+                        class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
                       >
-                        <td colspan="7" class="p-2">B · Diamonds</td>
+                        <td class="p-2 pl-10">Net wt.</td>
+                        <td class="p-2 text-center">
+                          {{ item.net_weight }} Gms
+                        </td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">
+                          {{ item.metal_rate | number: "1.2-2" }}/-
+                        </td>
+                        <td class="p-2 text-center font-medium">
+                          {{
+                            item.quality_code ? item.quality_code + "K" : "-"
+                          }}
+                        </td>
+                        <td class="p-2 text-right">
+                          {{ p.metal | number: "1.2-2" }}/-
+                        </td>
                       </tr>
 
-                      <!-- Total first (click to expand) -->
+                      <!-- Making charge -->
+                      <tr
+                        class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
+                      >
+                        <td class="p-2 pl-10">Making</td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">
+                          @if (p.makingType === "percent") {
+                            @if (p.makingDiscount > 0) {
+                              <del class="text-gray-400 dark:text-gray-500">
+                                {{ p.makingPercentBefore | number: "1.2-2" }}%
+                              </del>
+                            }
+                            {{ p.makingPercent | number: "1.2-2" }}%
+                          } @else if (p.makingType === "fixed") {
+                            Fixed
+                          } @else {
+                            -
+                          }
+                        </td>
+                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-right">
+                          @if (p.makingDiscount > 0) {
+                            <del
+                              class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                            >
+                              {{ p.makingAmountBefore | number: "1.2-2" }}
+                            </del>
+                          }
+                          {{ p.makingAmount | number: "1.2-2" }}/-
+                        </td>
+                      </tr>
+                    }
+
+                    <!-- ═════════ B: Diamonds (summary first, details collapsible) ═════════ -->
+                    @if (diamondRows().length > 0) {
                       <tr
                         class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50 cursor-pointer select-none hover:bg-gray-200/70"
                         role="button"
@@ -230,9 +251,15 @@
                         <td class="p-2 text-center">
                           {{ p.diamondWt | number: "1.2-3" }} Cts
                         </td>
+                        <td class="p-2 text-center">{{ p.diamondPcs }}</td>
                         <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">
+                          {{ p.diamondAvgRate | number: "1.2-2" }}
+                          <span
+                            class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
+                            >avg</span
+                          >
+                        </td>
                         <td class="p-2 text-center">-</td>
                         <td
                           class="p-2 text-right text-gray-900 dark:text-gray-50"
@@ -248,10 +275,15 @@
                         </td>
                       </tr>
 
-                      <!-- Diamond discount (flat) -->
+                      <!-- Diamond discount -->
                       @if (p.diamondDiscount > 0) {
                         <tr class="text-emerald-700 dark:text-emerald-400">
-                          <td class="p-2 pl-10">Diamond discount</td>
+                          <td class="p-2 pl-10">
+                            Diamond discount
+                            @if (diamondMode() === "percent") {
+                              ({{ diamondValue() }}%)
+                            }
+                          </td>
                           <td colspan="5" class="p-2"></td>
                           <td class="p-2 text-right">
                             - {{ p.diamondDiscount | number: "1.2-2" }}/-
@@ -298,15 +330,8 @@
                       }
                     }
 
-                    <!-- ═════════ C: Colour stones ═════════ -->
+                    <!-- ═════════ C: Colour stones (summary first, details collapsible) ═════════ -->
                     @if (stoneRows().length > 0) {
-                      <tr
-                        class="bg-emerald-50 dark:bg-gray-700 text-xs font-bold uppercase tracking-wide"
-                      >
-                        <td colspan="7" class="p-2">C · Colour Stones</td>
-                      </tr>
-
-                      <!-- Total first (click to expand) -->
                       <tr
                         class="bg-gray-100 dark:bg-gray-800 font-semibold text-gray-800 dark:text-gray-50 cursor-pointer select-none hover:bg-gray-200/70"
                         role="button"
@@ -332,9 +357,15 @@
                         <td class="p-2 text-center">
                           {{ p.stoneWt | number: "1.2-3" }} Cts
                         </td>
+                        <td class="p-2 text-center">{{ p.stonePcs }}</td>
                         <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
+                        <td class="p-2 text-center">
+                          {{ p.stoneAvgRate | number: "1.2-2" }}
+                          <span
+                            class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
+                            >avg</span
+                          >
+                        </td>
                         <td class="p-2 text-center">-</td>
                         <td
                           class="p-2 text-right text-gray-900 dark:text-gray-50"
@@ -350,10 +381,15 @@
                         </td>
                       </tr>
 
-                      <!-- Stone discount (flat) -->
+                      <!-- Stone discount -->
                       @if (p.stoneDiscount > 0) {
                         <tr class="text-emerald-700 dark:text-emerald-400">
-                          <td class="p-2 pl-10">Stone discount</td>
+                          <td class="p-2 pl-10">
+                            Stone discount
+                            @if (stoneMode() === "percent") {
+                              ({{ stoneValue() }}%)
+                            }
+                          </td>
                           <td colspan="5" class="p-2"></td>
                           <td class="p-2 text-right">
                             - {{ p.stoneDiscount | number: "1.2-2" }}/-
@@ -450,77 +486,213 @@
     }
   </div>
 
-  <!-- ───── Right: discount card ───── -->
-  <div class="container w-full lg:w-2/7">
+  <!-- ───── Right: search + discount + cart list ───── -->
+  <div class="container w-full lg:w-2/7 flex flex-col gap-4">
+    <!-- Search by tag number -->
+    <div class="flex gap-2">
+      <p-floatlabel variant="in" class="flex-1">
+        <input
+          pInputText
+          id="tagSearch"
+          type="text"
+          class="input input-bordered rounded-lg w-full uppercase"
+          [(ngModel)]="searchCode"
+          (keydown.enter)="searchTag()"
+          autocomplete="off"
+        />
+        <label for="tagSearch">Enter tag number</label>
+      </p-floatlabel>
+    </div>
+
+    <!-- Discount card -->
     <p-card class="max-sm:w-full bg-base-100 shadow-sm">
       <div class="card-body">
         <b>Apply Discount</b>
         <div class="price-breakup">
           <div class="flex flex-col gap-4 pt-2">
             @if (hasDiamond()) {
-              <!-- Diamond: flat ₹ amount off the diamond value -->
+              <!-- Diamond discount: ₹ or % of the diamond value -->
               <div class="flex flex-col gap-1">
-                <p-floatlabel variant="in">
-                  <input
-                    pInputText
-                    id="diamondDiscount"
-                    type="number"
-                    min="0"
-                    [max]="originalPricing()?.diamonds ?? null"
-                    class="input input-bordered rounded-lg w-full"
-                    [(ngModel)]="diamondInput"
-                    (change)="applyDiamondDiscount()"
-                  />
-                  <label for="diamondDiscount">Diamond discount ₹</label>
-                </p-floatlabel>
+                <div class="flex gap-2 items-center">
+                  <p-floatlabel variant="in" class="flex-1">
+                    <input
+                      pInputText
+                      id="diamondDiscount"
+                      type="number"
+                      min="0"
+                      [max]="maxDiamondDiscount()"
+                      class="input input-bordered rounded-lg w-full"
+                      [(ngModel)]="diamondInput"
+                      (change)="applyDiamondDiscount()"
+                    />
+                    <label for="diamondDiscount">{{
+                      diamondMode() === "percent"
+                        ? "Diamond discount %"
+                        : "Diamond discount ₹"
+                    }}</label>
+                  </p-floatlabel>
+
+                  <!-- ₹ / % toggle -->
+                  <div
+                    class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                    role="group"
+                    aria-label="Diamond discount type"
+                  >
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer"
+                      [class.bg-emerald-900]="diamondMode() === 'amount'"
+                      [class.text-white]="diamondMode() === 'amount'"
+                      (click)="setDiscountMode('diamond', 'amount')"
+                    >
+                      ₹
+                    </button>
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                      [class.bg-emerald-900]="diamondMode() === 'percent'"
+                      [class.text-white]="diamondMode() === 'percent'"
+                      (click)="setDiscountMode('diamond', 'percent')"
+                    >
+                      %
+                    </button>
+                  </div>
+                </div>
                 <small class="text-gray-500">
-                  Flat amount off the diamond value (max ₹{{
-                    originalPricing()?.diamonds | number: "1.2-2"
-                  }})
+                  @if (diamondMode() === "percent") {
+                    Percentage of the diamond value (max 100%)
+                  } @else {
+                    Flat amount off the diamond value (max ₹{{
+                      maxDiamondDiscount() | number: "1.2-2"
+                    }})
+                  }
+                  @if ((pricing()?.diamondDiscount ?? 0) > 0) {
+                    · saves ₹{{ pricing()?.diamondDiscount | number: "1.2-2" }}
+                  }
                 </small>
               </div>
             } @else {
-              <!-- No diamond: percentage discount on the making charge -->
+              <!-- No diamond: making discount, ₹ or % -->
               <div class="flex flex-col gap-1">
-                <p-floatlabel variant="in">
-                  <input
-                    pInputText
-                    id="makingDiscount"
-                    type="number"
-                    min="0"
-                    [max]="maxMakingDiscount()"
-                    class="input input-bordered rounded-lg w-full"
-                    [(ngModel)]="makingInput"
-                    (change)="applyMakingDiscount()"
-                  />
-                  <label for="makingDiscount">Making discount %</label>
-                </p-floatlabel>
+                <div class="flex gap-2 items-center">
+                  <p-floatlabel variant="in" class="flex-1">
+                    <input
+                      pInputText
+                      id="makingDiscount"
+                      type="number"
+                      min="0"
+                      [max]="maxMakingDiscount()"
+                      class="input input-bordered rounded-lg w-full"
+                      [(ngModel)]="makingInput"
+                      (change)="applyMakingDiscount()"
+                    />
+                    <label for="makingDiscount">{{
+                      makingMode() === "percent"
+                        ? "Making discount %"
+                        : "Making discount ₹"
+                    }}</label>
+                  </p-floatlabel>
+
+                  <!-- ₹ / % toggle -->
+                  <div
+                    class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                    role="group"
+                    aria-label="Making discount type"
+                  >
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer"
+                      [class.bg-emerald-900]="makingMode() === 'amount'"
+                      [class.text-white]="makingMode() === 'amount'"
+                      (click)="setDiscountMode('making', 'amount')"
+                    >
+                      ₹
+                    </button>
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                      [class.bg-emerald-900]="makingMode() === 'percent'"
+                      [class.text-white]="makingMode() === 'percent'"
+                      (click)="setDiscountMode('making', 'percent')"
+                    >
+                      %
+                    </button>
+                  </div>
+                </div>
                 <small class="text-gray-500">
-                  Reduces the making charge (max {{ maxMakingDiscount() }}%)
+                  @if (makingMode() === "percent") {
+                    Reduces the making charge (max {{ maxMakingDiscount() }}%)
+                  } @else {
+                    Flat amount off the making charge (max ₹{{
+                      maxMakingDiscount() | number: "1.2-2"
+                    }})
+                  }
+                  @if ((pricing()?.makingDiscount ?? 0) > 0) {
+                    · saves ₹{{ pricing()?.makingDiscount | number: "1.2-2" }}
+                  }
                 </small>
               </div>
             }
 
             @if (stoneRows().length > 0) {
-              <!-- Stone: flat ₹ amount off the stone value -->
+              <!-- Stone discount: ₹ or % of the stone value -->
               <div class="flex flex-col gap-1">
-                <p-floatlabel variant="in">
-                  <input
-                    pInputText
-                    id="stoneDiscount"
-                    type="number"
-                    min="0"
-                    [max]="originalPricing()?.stones ?? null"
-                    class="input input-bordered rounded-lg w-full"
-                    [(ngModel)]="stoneInput"
-                    (change)="applyStoneDiscount()"
-                  />
-                  <label for="stoneDiscount">Stone discount ₹</label>
-                </p-floatlabel>
+                <div class="flex gap-2 items-center">
+                  <p-floatlabel variant="in" class="flex-1">
+                    <input
+                      pInputText
+                      id="stoneDiscount"
+                      type="number"
+                      min="0"
+                      [max]="maxStoneDiscount()"
+                      class="input input-bordered rounded-lg w-full"
+                      [(ngModel)]="stoneInput"
+                      (change)="applyStoneDiscount()"
+                    />
+                    <label for="stoneDiscount">{{
+                      stoneMode() === "percent"
+                        ? "Stone discount %"
+                        : "Stone discount ₹"
+                    }}</label>
+                  </p-floatlabel>
+
+                  <!-- ₹ / % toggle -->
+                  <div
+                    class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                    role="group"
+                    aria-label="Stone discount type"
+                  >
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer"
+                      [class.bg-emerald-900]="stoneMode() === 'amount'"
+                      [class.text-white]="stoneMode() === 'amount'"
+                      (click)="setDiscountMode('stone', 'amount')"
+                    >
+                      ₹
+                    </button>
+                    <button
+                      type="button"
+                      class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                      [class.bg-emerald-900]="stoneMode() === 'percent'"
+                      [class.text-white]="stoneMode() === 'percent'"
+                      (click)="setDiscountMode('stone', 'percent')"
+                    >
+                      %
+                    </button>
+                  </div>
+                </div>
                 <small class="text-gray-500">
-                  Flat amount off the colour stone value (max ₹{{
-                    originalPricing()?.stones | number: "1.2-2"
-                  }})
+                  @if (stoneMode() === "percent") {
+                    Percentage of the colour stone value (max 100%)
+                  } @else {
+                    Flat amount off the colour stone value (max ₹{{
+                      maxStoneDiscount() | number: "1.2-2"
+                    }})
+                  }
+                  @if ((pricing()?.stoneDiscount ?? 0) > 0) {
+                    · saves ₹{{ pricing()?.stoneDiscount | number: "1.2-2" }}
+                  }
                 </small>
               </div>
             }
@@ -534,58 +706,167 @@
         </div>
       </div>
     </p-card>
+
+    <!-- Cart list + total + add to cart -->
+    <p-card class="max-sm:w-full bg-base-100 shadow-sm">
+      <div class="flex items-center justify-between mb-2">
+        <b>Cart</b>
+        <span class="text-xs text-gray-500 dark:text-gray-300">
+          {{ myChoiceList().length }}
+          {{ myChoiceList().length === 1 ? "item" : "items" }}
+        </span>
+      </div>
+
+      <div class="max-h-72 overflow-y-auto flex flex-col gap-2">
+        @for (fav of myChoiceList(); track fav.jewel_code) {
+          <article
+            class="flex gap-3 border rounded-xl p-2 dark:border-[#333]"
+            [class.border-emerald-500]="isCurrent(fav.jewel_code)"
+            [class.border-[#dadada]]="!isCurrent(fav.jewel_code)"
+          >
+            <img
+              [src]="favImage(fav.jewel_code)"
+              [alt]="fav.jewel_code"
+              (error)="onFavImgError(fav.jewel_code)"
+              class="w-14 h-14 object-cover rounded-lg shrink-0 cursor-pointer"
+              routerLink="/view-details/{{ fav.jewel_code }}"
+            />
+
+            <div class="flex-1 min-w-0 flex flex-col">
+              <div class="flex items-start justify-between gap-2">
+                <div
+                  class="min-w-0 cursor-pointer"
+                  routerLink="/view-details/{{ fav.jewel_code }}"
+                >
+                  <p class="text-xs text-gray-500 dark:text-gray-300">
+                    {{ fav.jewel_code }}
+                  </p>
+                  <h5 class="truncate text-xs">
+                    {{ fav.product_category | titlecase }} -
+                    {{ fav.sub_category || fav.subcategory | titlecase }}
+                  </h5>
+                </div>
+
+                <p-button
+                  type="button"
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  ariaLabel="Remove from cart"
+                  (onClick)="removeItemfromfavList(fav.jewel_code)"
+                />
+              </div>
+
+              <!-- Applied discount -->
+              <div class="text-[11px] text-gray-500 dark:text-gray-300">
+                Discount:
+                @if (fav.discount_amount > 0) {
+                  <span class="text-emerald-600 dark:text-emerald-400">
+                    ₹{{ fav.discount_amount | number: "1.0-0" : "en-IN" }}
+                  </span>
+                  @if (fav.diamond_discount_amount > 0) {
+                    <span class="ml-1"
+                      >· Dia ₹{{
+                        fav.diamond_discount_amount | number: "1.0-0" : "en-IN"
+                      }}
+                      @if (fav.diamond_discount_mode === "percent") {
+                        ({{ fav.diamond_discount_value }}%)
+                      }
+                    </span>
+                  }
+                  @if (fav.stone_discount_amount > 0) {
+                    <span class="ml-1"
+                      >· Stone ₹{{
+                        fav.stone_discount_amount | number: "1.0-0" : "en-IN"
+                      }}
+                      @if (fav.stone_discount_mode === "percent") {
+                        ({{ fav.stone_discount_value }}%)
+                      }
+                    </span>
+                  }
+                  @if (fav.making_discount_amount > 0) {
+                    <span class="ml-1"
+                      >· Making ₹{{
+                        fav.making_discount_amount | number: "1.0-0" : "en-IN"
+                      }}
+                      @if (
+                        fav.making_discount_mode === "percent" ||
+                        (!fav.making_discount_mode &&
+                          fav.making_discount_percent > 0)
+                      ) {
+                        ({{
+                          fav.making_discount_value ||
+                            fav.making_discount_percent
+                        }}%)
+                      }
+                    </span>
+                  }
+                } @else {
+                  N/a
+                }
+              </div>
+
+              <p class="text-sm font-semibold">
+                ₹{{
+                  fav.final_price || fav.grand_total | number: "1.0-0" : "en-IN"
+                }}
+              </p>
+            </div>
+          </article>
+        } @empty {
+          <p class="text-sm text-gray-500 dark:text-gray-300 text-center py-4">
+            No items in the cart yet
+          </p>
+        }
+      </div>
+
+      <!-- Total -->
+      @if (myChoiceList().length > 0) {
+        <div class="flex items-center justify-between mt-3 pt-3 border-t">
+          <span class="font-semibold">Total</span>
+          <b class="text-base"
+            >₹{{ grandTotal() | number: "1.0-0" : "en-IN" }}</b
+          >
+        </div>
+        @if (cartDiscountTotal() > 0) {
+          <p class="text-xs text-emerald-600 dark:text-emerald-400 text-right">
+            You save ₹{{ cartDiscountTotal() | number: "1.0-0" : "en-IN" }}
+          </p>
+        }
+      }
+
+      <!-- Add to cart (current product) -->
+      <div class="flex gap-2 justify-center items-center mt-3">
+        <p-button
+          (onClick)="finalize()"
+          [label]="cartLabel()"
+          [icon]="favIcon() ? 'pi pi-trash' : 'pi pi-shopping-cart'"
+          [severity]="favIcon() ? 'danger' : 'contrast'"
+          [outlined]="favIcon()"
+          [disabled]="!currentItem()"
+          class="w-full block"
+          styleClass="w-full"
+        ></p-button>
+
+        <p-button
+          (onClick)="visible = true"
+          icon="pi pi-list"
+          severity="contrast"
+          label="List"
+          [outlined]="true"
+        >
+          <div class="indicator">
+            @if (showIndicator()) {
+              <span class="indicator-item status status-success"></span>
+            }
+          </div>
+        </p-button>
+      </div>
+    </p-card>
   </div>
 </section>
-
-<!-- ═════════════ Bottom dock ═════════════ -->
-<p-card class="md:w-[70.5%] w-[93%]">
-  <div class="flex justify-between">
-    <div class="flex-1 justify-center items-start">
-      <h5>{{ currentItem()?.product_category | titlecase }}</h5>
-      @if (priceAfterDiscount() > 0) {
-        <b class="dock-label">₹ {{ priceAfterDiscount().toFixed(2) }}/-</b>
-      }
-    </div>
-
-    <div class="w-35 flex justify-between items-center">
-      <p-button
-        routerLink="/products/view-all"
-        icon="pi pi-search"
-        text="true"
-        severity="contrast"
-        pTooltip="Search"
-        tooltipPosition="top"
-        [rounded]="true"
-      >
-      </p-button>
-
-      <p-button
-        (onClick)="visible = true"
-        icon="pi pi-equals"
-        text="true"
-        severity="contrast"
-        pTooltip="Selection"
-        tooltipPosition="top"
-        [rounded]="true"
-      >
-        <div class="indicator">
-          @if (showIndicator()) {
-            <span class="indicator-item status status-success"></span>
-          }
-        </div>
-      </p-button>
-
-      <p-button
-        (onClick)="finalize()"
-        [icon]="favIcon() ? 'pi pi-heart-fill' : 'pi pi-heart'"
-        text="true"
-        pTooltip="Save"
-        tooltipPosition="top"
-        [rounded]="true"
-      ></p-button>
-    </div>
-  </div>
-</p-card>
 
 <!-- ═════════════ Favorite list drawer ═════════════ -->
 <p-drawer
