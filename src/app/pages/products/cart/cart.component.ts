@@ -3,7 +3,6 @@ import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
-// PrimeNG v19
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
@@ -14,15 +13,10 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { environment } from '../../../../environments/environment';
 
 // ─────────────────────────────────────────────
-// Constants
+// Constants & helpers
 // ─────────────────────────────────────────────
-/** Same key the product-search page saves the cart under */
-const CART_KEY = 'savedItems';
-/** The invoice page reads the draft from here */
+const CART_KEY = 'savedItems'; // same key the product-details page saves to
 const INVOICE_DRAFT_KEY = 'invoiceDraft';
-/** Route of your invoice page – change if yours is different */
-const INVOICE_ROUTE = '/invoice';
-
 const GST_RATE = 0.03;
 
 type DiscountType = 'amount' | 'percent';
@@ -30,31 +24,35 @@ type DiscountType = 'amount' | 'percent';
 const num = (v: any): number => +v || 0;
 const round2 = (v: number): number =>
   Math.round((num(v) + Number.EPSILON) * 100) / 100;
-const tc = (s: string) =>
-  (s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 const normCode = (v: any): string =>
   String(v ?? '')
     .trim()
     .toUpperCase();
+const titleCase = (s: string) =>
+  (s || '').toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+const sumOf = <T>(list: T[], pick: (r: T) => number): number =>
+  list.reduce((t, r) => t + num(pick(r)), 0);
 
 // ─────────────────────────────────────────────
 // View model of one cart piece
 // ─────────────────────────────────────────────
-interface DiamondLine {
+interface Line {
+  label: string;
   weight: number;
   pcs: number;
-  rate: number;
-  shape: string;
-  quality: string;
   amount: number;
 }
 
-interface StoneLine {
+/** Diamond or colour-stone block */
+interface Group {
+  title: string;
+  rows: Line[];
   weight: number;
   pcs: number;
-  rate: number;
-  type: string;
-  amount: number;
+  avgRate: number;
+  amount: number; // before discount
+  discount: number;
+  net: number; // after discount
 }
 
 interface CartCard {
@@ -62,14 +60,9 @@ interface CartCard {
   code: string;
   title: string;
   summary: string;
-
-  /** price before any discount (inc. GST) */
-  listPrice: number;
-  /** listPrice - amount */
-  discount: number;
-  /** payable amount of the piece (inc. GST) */
-  amount: number;
-
+  listPrice: number; // before discount, inc. GST
+  discount: number; // as saved (before GST)
+  amount: number; // payable, inc. GST
   metal: {
     karat: string;
     colour: string;
@@ -79,120 +72,109 @@ interface CartCard {
     rate: number;
     amount: number;
   };
-
   making: {
     kind: 'percent' | 'fixed' | 'none';
     percent: number;
     amount: number;
     discount: number;
   };
-
-  diamond: {
-    rows: DiamondLine[];
-    weight: number;
-    pcs: number;
-    avgRate: number;
-    amount: number;
-    discount: number;
-    net: number;
-  } | null;
-
-  stone: {
-    rows: StoneLine[];
-    weight: number;
-    pcs: number;
-    avgRate: number;
-    amount: number;
-    discount: number;
-    net: number;
-  } | null;
+  groups: Group[];
 }
 
-const sumOf = (list: any[] | undefined, pick: (r: any) => number): number =>
-  (list || []).reduce((t, r) => t + num(pick(r)), 0);
+function makeGroup(
+  title: string,
+  rows: Line[],
+  discount: number,
+): Group | null {
+  if (!rows.length) return null;
+  const weight = sumOf(rows, (r) => r.weight);
+  const amount = sumOf(rows, (r) => r.amount);
+  return {
+    title,
+    rows,
+    weight,
+    pcs: sumOf(rows, (r) => r.pcs),
+    avgRate: weight > 0 ? amount / weight : 0,
+    amount,
+    discount,
+    net: amount - discount,
+  };
+}
 
-const karatOf = (p: any): string =>
-  p.material
-    ? `${p.material}K`
-    : (p.purity ?? (p.quality_code ? `${p.quality_code}K` : ''));
-
-/** Builds everything the cart card shows from the saved product object */
 function buildCard(item: any): CartCard {
-  // ── Diamonds ──
-  const diaRows: DiamondLine[] = (item.diamonds || []).map((d: any) => ({
+  // ── Diamonds & stones ──
+  const diaRows: Line[] = (item.diamonds || []).map((d: any) => ({
+    label: [d.shape, [d.colour, d.clarity].filter(Boolean).join(' ')]
+      .filter(Boolean)
+      .join(' · '),
     weight: num(d.diamond_weight ?? d.dia_wt),
     pcs: num(d.diamond_pieces ?? d.diamond_pcs),
-    rate: num(d.diamond_rate ?? d.dia_rate),
-    shape: [d.size || d.dia_size, d.shape].filter(Boolean).join(' / '),
-    quality: [d.colour ?? d.diamond_colour, d.clarity ?? d.diamond_clarity]
-      .filter(Boolean)
-      .join(' '),
     amount: num(d.diamond_amount ?? d.dia_amt),
   }));
-
-  // ── Stones ──
-  const stoneRows: StoneLine[] = (item.stones || []).map((s: any) => ({
+  const stoneRows: Line[] = (item.stones || []).map((s: any) => ({
+    label: s.stone_type ?? s.type ?? '',
     weight: num(s.stone_weight ?? s.stone_wt),
     pcs: num(s.stone_pieces ?? s.stone_pcs),
-    rate: num(s.stone_rate ?? s.stone_sale_rate),
-    type: s.stone_type ?? s.type ?? '',
     amount: num(s.stone_amount ?? s.stone_amt ?? s.stone_sale_amount),
   }));
 
   const metalAmt = num(item.metal_amt ?? item.metal_amount);
-  const diaAmt = sumOf(diaRows, (r) => r.amount);
-  const stoneAmt = sumOf(stoneRows, (r) => r.amount);
-  const materials = metalAmt + diaAmt + stoneAmt;
+  const materials =
+    metalAmt +
+    sumOf(diaRows, (r) => r.amount) +
+    sumOf(stoneRows, (r) => r.amount);
 
   // ── Making ──
   const makingCharge = num(item.making_charge);
   const makingFixed = num(item.making_amt ?? item.making_amount);
-  let makingKind: 'percent' | 'fixed' | 'none' = 'none';
-  let makingAmt = 0;
-  if (makingCharge !== 0) {
-    makingKind = 'percent';
-    makingAmt = (materials * makingCharge) / 100;
-  } else if (makingFixed !== 0) {
-    makingKind = 'fixed';
-    makingAmt = makingFixed;
-  }
+  const kind = makingCharge ? 'percent' : makingFixed ? 'fixed' : 'none';
+  const makingAmt = makingCharge
+    ? (materials * makingCharge) / 100
+    : makingFixed;
 
-  // ── Prices ──
-  const listSubtotal = materials + makingAmt;
-  const listPrice = listSubtotal * (1 + GST_RATE);
-  // saved final price wins; older items without it fall back to the calculated price
-  const amount = num(item.final_price) || num(item.grand_total) || listPrice;
-  const discount = Math.max(0, round2(listPrice - amount));
-
-  // ── Discounts saved with the item ──
+  // ── Discounts saved with the item (before GST) ──
   const diaDisc = num(item.diamond_discount_amount);
   const stoneDisc = num(item.stone_discount_amount);
   const makingDisc = num(item.making_discount_amount);
 
+  // ── Prices ──
+  const listPrice = (materials + makingAmt) * (1 + GST_RATE);
+  const amount = num(item.final_price) || num(item.grand_total) || listPrice;
+  const savedDisc =
+    num(item.discount_amount) || diaDisc + stoneDisc + makingDisc;
+  // old items without saved discounts: remove the GST part of the price gap
+  const discount = savedDisc
+    ? round2(savedDisc)
+    : Math.max(0, round2((listPrice - amount) / (1 + GST_RATE)));
+
+  // ── Texts ──
+  const karat = item.material
+    ? `${item.material}K`
+    : item.quality_code
+      ? `${item.quality_code}K`
+      : '';
+  const netWt = num(item.net_weight ?? item.net_wt);
   const diaWt = sumOf(diaRows, (r) => r.weight);
   const stoneWt = sumOf(stoneRows, (r) => r.weight);
-
-  // ── Summary line ──
-  const parts: string[] = [];
-  const gold = [karatOf(item), item.metal].filter(Boolean).join(' ');
-  const netWt = num(item.net_weight ?? item.net_wt);
-  if (gold || netWt) parts.push(`${gold}${netWt ? ` ${netWt} g` : ''}`.trim());
-  if (diaWt) parts.push(`diamonds ${diaWt.toFixed(2)} ct`);
-  if (stoneWt) parts.push(`stones ${stoneWt.toFixed(2)} ct`);
+  const summary = [
+    `${[karat, item.metal].filter(Boolean).join(' ')}${netWt ? ` ${netWt} g` : ''}`.trim(),
+    diaWt ? `diamonds ${diaWt.toFixed(2)} ct` : '',
+    stoneWt ? `stones ${stoneWt.toFixed(2)} ct` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return {
     item,
     code: item.jewel_code,
     title:
-      `${tc(item.product_category || '')} ${tc(item.sub_category || item.subcategory || '')}`.trim(),
-    summary: parts.join(' · '),
-
+      `${titleCase(item.product_category)} ${titleCase(item.sub_category || item.subcategory)}`.trim(),
+    summary,
     listPrice: round2(listPrice),
     discount,
     amount: round2(amount),
-
     metal: {
-      karat: karatOf(item),
+      karat,
       colour: item.metal_colour || item.metal || '',
       purity: item.purity ? num(item.purity) : null,
       netWt,
@@ -200,40 +182,22 @@ function buildCard(item: any): CartCard {
       rate: num(item.metal_rate),
       amount: metalAmt,
     },
-
     making: {
-      kind: makingKind,
+      kind,
       percent: makingCharge,
       amount: makingAmt,
       discount: makingDisc,
     },
-
-    diamond: diaRows.length
-      ? {
-          rows: diaRows,
-          weight: diaWt,
-          pcs: sumOf(diaRows, (r) => r.pcs),
-          avgRate: diaWt > 0 ? diaAmt / diaWt : 0,
-          amount: diaAmt,
-          discount: diaDisc,
-          net: diaAmt - diaDisc,
-        }
-      : null,
-
-    stone: stoneRows.length
-      ? {
-          rows: stoneRows,
-          weight: stoneWt,
-          pcs: sumOf(stoneRows, (r) => r.pcs),
-          avgRate: stoneWt > 0 ? stoneAmt / stoneWt : 0,
-          amount: stoneAmt,
-          discount: stoneDisc,
-          net: stoneAmt - stoneDisc,
-        }
-      : null,
+    groups: [
+      makeGroup('Diamond', diaRows, diaDisc),
+      makeGroup('Colour stone', stoneRows, stoneDisc),
+    ].filter((g): g is Group => !!g),
   };
 }
 
+// ─────────────────────────────────────────────
+// Component
+// ─────────────────────────────────────────────
 @Component({
   selector: 'app-cart',
   imports: [
@@ -245,51 +209,22 @@ function buildCard(item: any): CartCard {
     SelectButtonModule,
     ConfirmDialogModule,
   ],
-  // ConfirmationService must be provided at the same level as <p-confirmdialog />
   providers: [ConfirmationService],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.css',
 })
 export class CartComponent {
   private router = inject(Router);
+  private location = inject(Location);
   private confirm = inject(ConfirmationService);
   private messageService = inject(MessageService);
 
-  // with the other dependencies
-  private location = inject(Location);
-
-  goBack(fallback = '/products/product-search'): void {
-    // history.length > 1 means there is a previous page in this tab
-    if (window.history.length > 1) {
-      this.location.back();
-    } else {
-      this.router.navigateByUrl(fallback);
-    }
-  }
-
-  // ── Cart items (from localStorage) ──
+  // ── State ──
   items = signal<any[]>(this.readCart());
+  cards = computed(() => this.items().map(buildCard));
   imageFailed = signal<Set<string>>(new Set());
-
-  /** One view model per piece (price, discount, amount, specification) */
-  readonly cards = computed(() => this.items().map((i) => buildCard(i)));
-
-  // ── Specification panels (all collapsed by default) ──
   openSpecs = signal<Set<string>>(new Set());
 
-  toggleSpec(code: string): void {
-    this.openSpecs.update((s) => {
-      const next = new Set(s);
-      next.has(code) ? next.delete(code) : next.add(code);
-      return next;
-    });
-  }
-
-  isSpecOpen(code: string): boolean {
-    return this.openSpecs().has(code);
-  }
-
-  // ── Discount on the whole cart ──
   readonly discountOptions = [
     { label: '₹ Amount', value: 'amount' },
     { label: '% Percent', value: 'percent' },
@@ -298,18 +233,12 @@ export class CartComponent {
   discountInput = signal<number | null>(null);
 
   // ── Totals ──
-  /** Sum of every piece's payable amount (inc. GST, after per-piece discounts) */
-  readonly subtotal = computed(() =>
-    round2(this.cards().reduce((s, c) => s + c.amount, 0)),
+  subtotal = computed(() => round2(sumOf(this.cards(), (c) => c.amount)));
+  piecesDiscount = computed(() =>
+    round2(sumOf(this.cards(), (c) => c.discount)),
   );
 
-  /** Total of the per-piece discounts (inc. GST effect) */
-  readonly piecesDiscount = computed(() =>
-    round2(this.cards().reduce((s, c) => s + c.discount, 0)),
-  );
-
-  /** Message shown under the discount box when the value is not allowed */
-  readonly discountError = computed(() => {
+  discountError = computed(() => {
     const v = num(this.discountInput());
     if (v < 0) return 'Discount cannot be negative';
     if (this.discountType() === 'percent' && v > 100)
@@ -319,23 +248,19 @@ export class CartComponent {
     return '';
   });
 
-  /** Discount in rupees (0 while the entered value is invalid) */
-  readonly discountAmount = computed(() => {
-    if (this.discountError()) return 0;
+  discountAmount = computed(() => {
     const v = num(this.discountInput());
-    if (v <= 0) return 0;
-    return this.discountType() === 'percent'
-      ? round2((this.subtotal() * v) / 100)
-      : round2(v);
+    if (this.discountError() || v <= 0) return 0;
+    return round2(
+      this.discountType() === 'percent' ? (this.subtotal() * v) / 100 : v,
+    );
   });
 
-  readonly total = computed(() =>
+  total = computed(() =>
     round2(Math.max(0, this.subtotal() - this.discountAmount())),
   );
 
-  // ─────────────────────────────────────────
-  // Cart storage
-  // ─────────────────────────────────────────
+  // ── Local storage (read from and written back to the same key) ──
   private readCart(): any[] {
     try {
       const parsed = JSON.parse(localStorage.getItem(CART_KEY) ?? '[]');
@@ -350,14 +275,20 @@ export class CartComponent {
     try {
       localStorage.setItem(CART_KEY, JSON.stringify(list));
     } catch {
-      /* storage blocked – the cart still works for this session */
+      /* storage blocked – cart still works for this session */
     }
   }
 
+  // ── Actions ──
+  goBack(fallback = '/products/product-search'): void {
+    window.history.length > 1
+      ? this.location.back()
+      : this.router.navigateByUrl(fallback);
+  }
+
   removeItem(code: string): void {
-    const target = normCode(code);
     this.writeCart(
-      this.items().filter((i) => normCode(i?.jewel_code) !== target),
+      this.items().filter((i) => normCode(i?.jewel_code) !== normCode(code)),
     );
   }
 
@@ -376,18 +307,23 @@ export class CartComponent {
     });
   }
 
-  // ─────────────────────────────────────────
-  // Discount
-  // ─────────────────────────────────────────
+  toggleSpec(code: string): void {
+    this.openSpecs.update((s) => {
+      const next = new Set(s);
+      next.has(code) ? next.delete(code) : next.add(code);
+      return next;
+    });
+  }
+
+  isSpecOpen(code: string): boolean {
+    return this.openSpecs().has(code);
+  }
+
   onDiscountTypeChange(type: DiscountType): void {
-    // % and ₹ values are not comparable, so start fresh
-    this.discountType.set(type);
+    this.discountType.set(type); // ₹ and % are not comparable, so start fresh
     this.discountInput.set(null);
   }
 
-  // ─────────────────────────────────────────
-  // Send to invoice
-  // ─────────────────────────────────────────
   sendToInvoice(): void {
     if (!this.items().length) return;
 
@@ -408,11 +344,11 @@ export class CartComponent {
         sub_category: c.item.sub_category || c.item.subcategory || '',
         net_wt: c.item.net_wt ?? c.item.net_weight ?? null,
         gross_weight: c.item.gross_weight ?? null,
-        purity: karatOf(c.item) || null,
+        purity: c.metal.karat || null,
         hsn_no: c.item.hsn_no ?? null,
-        list_price: c.listPrice, // before the piece discount, inc. GST
-        piece_discount: c.discount,
-        price: c.amount, // payable, inc. GST, before the cart discount
+        list_price: c.listPrice, // before piece discount, inc. GST
+        piece_discount: c.discount, // before GST, as saved
+        price: c.amount, // payable, inc. GST, before cart discount
       })),
       subtotal: this.subtotal(),
       discount_type: this.discountType(),
@@ -431,15 +367,10 @@ export class CartComponent {
       });
       return;
     }
-
-    // this.router.navigateByUrl(INVOICE_ROUTE);
+    // this.router.navigateByUrl('/invoice');
   }
 
-  // ─────────────────────────────────────────
-  // Helpers
-  // ─────────────────────────────────────────
-
-  /** Indian-grouped number with 2 decimals, e.g. 73,306.93 */
+  // ── Template helpers ──
   inr(n: number): string {
     return (n || 0).toLocaleString('en-IN', {
       minimumFractionDigits: 2,
@@ -447,7 +378,6 @@ export class CartComponent {
     });
   }
 
-  /** Weight with a fixed number of decimals */
   wt(n: number, digits = 3): string {
     return (n || 0).toFixed(digits);
   }

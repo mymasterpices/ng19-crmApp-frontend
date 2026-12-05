@@ -38,7 +38,7 @@ export class SaveitemsService {
     }
 
     // Save back to localStorage
-    localStorage.setItem('saveItems', JSON.stringify(saveItems));
+    localStorage.setItem('savedItems', JSON.stringify(saveItems));
   }
 
   // Explicit remove item function
@@ -52,7 +52,7 @@ export class SaveitemsService {
       console.log('❌ Product removed:', id);
 
       // Save back to localStorage
-      localStorage.setItem('saveItems', JSON.stringify(saveItems));
+      localStorage.setItem('savedItems', JSON.stringify(saveItems));
     }
   }
 }

@@ -1,14 +1,15 @@
 <section class="mt-4 mb-20">
+  <!-- Header -->
   <div class="flex items-center justify-between gap-2 mb-4">
-    <div class="flex gap-2 justify-between items-center">
+    <div class="flex gap-2 items-center">
       <p-button
         icon="pi pi-arrow-left"
+        label="Back"
         (onClick)="goBack()"
         [outlined]="true"
-        size="small"
         [rounded]="true"
+        size="small"
         severity="contrast"
-        label="Back"
       />
       <h2 class="text-lg md:text-xl font-semibold">
         Cart
@@ -51,306 +52,229 @@
   } @else {
     <div class="flex flex-col lg:flex-row gap-4 items-start">
       <!-- ───── Left: pieces ───── -->
-      <div class="w-full lg:flex-1 min-w-0">
-        <ul class="flex flex-col gap-3">
-          @for (c of cards(); track c.code) {
-            <li
-              class="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-sm"
-            >
-              <!-- ── Piece header: image, title, price / discount / amount ── -->
-              <div class="flex items-center gap-3">
-                <a
-                  [routerLink]="['/view-details', c.code]"
-                  class="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-orange-50"
-                  [attr.aria-label]="'Open ' + c.code"
-                >
-                  @if (!imageFailed().has(c.code)) {
-                    <img
-                      [src]="imageUrl(c.code, c.item.product_image_url)"
-                      [alt]="c.code"
-                      (error)="onImgError(c.code)"
-                      loading="lazy"
-                      class="w-full h-full object-cover"
-                    />
-                  } @else {
-                    <div
-                      class="w-full h-full grid place-items-center text-[10px] text-gray-400"
-                    >
-                      No image
-                    </div>
-                  }
-                </a>
-
-                <div class="flex-1 min-w-0">
-                  <span class="text-[11px] font-mono text-gray-500">{{
-                    c.code
-                  }}</span>
-                  <h3 class="text-sm md:text-base font-semibold truncate">
-                    {{ c.title }}
-                  </h3>
-                  <p class="text-xs text-gray-500 line-clamp-2">
-                    {{ c.summary }}
-                  </p>
-                </div>
-
-                <div class="flex flex-col items-end gap-0.5 shrink-0">
-                  @if (c.discount > 0) {
-                    <span
-                      class="text-xs text-gray-400 line-through tabular-nums"
-                      >₹{{ inr(c.listPrice) }}</span
-                    >
-                    <span
-                      class="text-xs text-emerald-700 dark:text-emerald-400 tabular-nums"
-                      >Discount - ₹{{ inr(c.discount) }}</span
-                    >
-                  }
-                  <span class="font-semibold tabular-nums text-sm md:text-base"
-                    >₹{{ inr(c.amount) }}</span
-                  >
-                  <span class="text-[10px] text-gray-500">Inc. GST</span>
-                  <p-button
-                    icon="pi pi-trash"
-                    severity="danger"
-                    size="small"
-                    [text]="true"
-                    [rounded]="true"
-                    ariaLabel="Remove from cart"
-                    (onClick)="removeItem(c.code)"
+      <ul class="w-full lg:flex-1 min-w-0 flex flex-col gap-3">
+        @for (c of cards(); track c.code) {
+          <li
+            class="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-sm"
+          >
+            <!-- Piece header -->
+            <div class="flex items-center gap-3">
+              <a
+                [routerLink]="['/view-details', c.code]"
+                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-orange-50"
+              >
+                @if (!imageFailed().has(c.code)) {
+                  <img
+                    [src]="imageUrl(c.code, c.item.product_image_url)"
+                    [alt]="c.code"
+                    (error)="onImgError(c.code)"
+                    loading="lazy"
+                    class="w-full h-full object-cover"
                   />
-                </div>
+                } @else {
+                  <div
+                    class="w-full h-full grid place-items-center text-[10px] text-gray-400"
+                  >
+                    No image
+                  </div>
+                }
+              </a>
+
+              <div class="flex-1 min-w-0">
+                <span class="text-[11px] font-mono text-gray-500">{{
+                  c.code
+                }}</span>
+                <h3 class="text-sm md:text-base font-semibold truncate">
+                  {{ c.title }}
+                </h3>
+                <p class="text-xs text-gray-500 line-clamp-2">
+                  {{ c.summary }}
+                </p>
               </div>
 
-              <!-- ── Specification toggle ── -->
-              <button
-                type="button"
-                class="mt-2 flex w-full items-center gap-2 border-t border-gray-100 dark:border-gray-700 pt-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 cursor-pointer"
-                [attr.aria-expanded]="isSpecOpen(c.code)"
-                [attr.aria-controls]="'spec-' + c.code"
-                (click)="toggleSpec(c.code)"
+              <div
+                class="flex flex-col items-end gap-0.5 shrink-0 tabular-nums"
               >
-                <i
-                  class="pi text-[10px]"
-                  [class.pi-chevron-down]="isSpecOpen(c.code)"
-                  [class.pi-chevron-right]="!isSpecOpen(c.code)"
-                ></i>
-                Specification
-              </button>
-
-              <!-- ── Specification panel ── -->
-              @if (isSpecOpen(c.code)) {
-                <div
-                  [id]="'spec-' + c.code"
-                  class="mt-2 grid gap-3 text-xs md:grid-cols-2"
+                @if (c.discount > 0) {
+                  <span class="text-xs text-gray-400 line-through"
+                    >₹{{ inr(c.listPrice) }}</span
+                  >
+                  <span class="text-xs text-emerald-700 dark:text-emerald-400"
+                    >Discount - ₹{{ inr(c.discount) }}</span
+                  >
+                }
+                <span class="font-semibold text-sm md:text-base"
+                  >₹{{ inr(c.amount) }}</span
                 >
-                  <!-- Metal -->
-                  <div
-                    class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
-                  >
-                    <b class="text-gray-900 dark:text-gray-50">Metal</b>
-                    @if (c.metal.karat || c.metal.colour) {
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Quality</span>
-                        <span>{{
-                          c.metal.karat && c.metal.colour
-                            ? c.metal.karat + " " + c.metal.colour
-                            : c.metal.karat || c.metal.colour
-                        }}</span>
-                      </div>
-                    }
-                    @if (c.metal.purity) {
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Purity</span>
-                        <span>{{ c.metal.purity }}%</span>
-                      </div>
-                    }
-                    <div class="flex justify-between gap-2">
-                      <span class="text-gray-500">Gross wt.</span>
-                      <span class="tabular-nums"
-                        >{{ wt(c.metal.grossWt) }} g</span
-                      >
-                    </div>
-                    <div class="flex justify-between gap-2">
-                      <span class="text-gray-500">Net wt.</span>
-                      <span class="tabular-nums"
-                        >{{ wt(c.metal.netWt) }} g</span
-                      >
-                    </div>
-                    <div class="flex justify-between gap-2">
-                      <span class="text-gray-500">Rate</span>
-                      <span class="tabular-nums"
-                        >₹{{ inr(c.metal.rate) }} / g</span
-                      >
-                    </div>
-                    <div
-                      class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
-                    >
-                      <span>Metal amount</span>
-                      <span class="tabular-nums"
-                        >₹{{ inr(c.metal.amount) }}</span
-                      >
-                    </div>
-                  </div>
+                <span class="text-[10px] text-gray-500">Inc. GST</span>
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  size="small"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Remove from cart"
+                  (onClick)="removeItem(c.code)"
+                />
+              </div>
+            </div>
 
-                  <!-- Making -->
+            <!-- Specification toggle -->
+            <button
+              type="button"
+              class="mt-2 flex w-full items-center gap-2 border-t border-gray-100 dark:border-gray-700 pt-2 text-left text-xs font-semibold text-gray-700 dark:text-gray-200 cursor-pointer"
+              [attr.aria-expanded]="isSpecOpen(c.code)"
+              (click)="toggleSpec(c.code)"
+            >
+              <i
+                class="pi text-[10px]"
+                [class.pi-chevron-down]="isSpecOpen(c.code)"
+                [class.pi-chevron-right]="!isSpecOpen(c.code)"
+              ></i>
+              Specification
+            </button>
+
+            @if (isSpecOpen(c.code)) {
+              <div class="mt-2 grid gap-3 text-xs md:grid-cols-2">
+                <!-- Metal -->
+                <div
+                  class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
+                >
+                  <b>Metal</b>
+                  @if (c.metal.karat || c.metal.colour) {
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-500">Quality</span>
+                      <span>{{ c.metal.karat }} {{ c.metal.colour }}</span>
+                    </div>
+                  }
+                  @if (c.metal.purity) {
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-500">Purity</span>
+                      <span>{{ c.metal.purity }}%</span>
+                    </div>
+                  }
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Gross wt.</span>
+                    <span class="tabular-nums"
+                      >{{ wt(c.metal.grossWt) }} g</span
+                    >
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Net wt.</span>
+                    <span class="tabular-nums">{{ wt(c.metal.netWt) }} g</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Rate</span>
+                    <span class="tabular-nums"
+                      >₹{{ inr(c.metal.rate) }} / g</span
+                    >
+                  </div>
+                  <div
+                    class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
+                  >
+                    <span>Metal amount</span>
+                    <span class="tabular-nums">₹{{ inr(c.metal.amount) }}</span>
+                  </div>
+                </div>
+
+                <!-- Making -->
+                <div
+                  class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
+                >
+                  <b>Making</b>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Type</span>
+                    <span>
+                      @if (c.making.kind === "percent") {
+                        {{ c.making.percent }}% of material
+                      } @else if (c.making.kind === "fixed") {
+                        Fixed
+                      } @else {
+                        -
+                      }
+                    </span>
+                  </div>
+                  @if (c.making.discount > 0) {
+                    <div
+                      class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
+                    >
+                      <span>Discount</span>
+                      <span class="tabular-nums"
+                        >- ₹{{ inr(c.making.discount) }}</span
+                      >
+                    </div>
+                  }
+                  <div
+                    class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
+                  >
+                    <span>Making amount</span>
+                    <span class="tabular-nums"
+                      >₹{{ inr(c.making.amount - c.making.discount) }}</span
+                    >
+                  </div>
+                </div>
+
+                <!-- Diamond / Colour stone -->
+                @for (g of c.groups; track g.title) {
                   <div
                     class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
                   >
-                    <b class="text-gray-900 dark:text-gray-50">Making</b>
+                    <b>{{ g.title }}</b>
                     <div class="flex justify-between gap-2">
-                      <span class="text-gray-500">Type</span>
-                      <span>
-                        @if (c.making.kind === "percent") {
-                          {{ c.making.percent }}% of material
-                        } @else if (c.making.kind === "fixed") {
-                          Fixed
-                        } @else {
-                          -
-                        }
-                      </span>
+                      <span class="text-gray-500">Total weight</span>
+                      <span class="tabular-nums">{{ wt(g.weight) }} ct</span>
                     </div>
-                    @if (c.making.discount > 0) {
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-500">Pieces</span>
+                      <span class="tabular-nums">{{ g.pcs }}</span>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                      <span class="text-gray-500">Avg. rate</span>
+                      <span class="tabular-nums"
+                        >₹{{ inr(g.avgRate) }} / ct</span
+                      >
+                    </div>
+
+                    @for (r of g.rows; track $index) {
+                      <div
+                        class="flex justify-between gap-2 text-[11px] text-gray-500"
+                      >
+                        <span>{{ r.label || "-" }}</span>
+                        <span class="tabular-nums"
+                          >{{ wt(r.weight) }} ct × {{ r.pcs }} pcs</span
+                        >
+                      </div>
+                    }
+
+                    @if (g.discount > 0) {
+                      <div class="flex justify-between gap-2">
+                        <span class="text-gray-500">Value</span>
+                        <span class="tabular-nums line-through text-gray-400"
+                          >₹{{ inr(g.amount) }}</span
+                        >
+                      </div>
                       <div
                         class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
                       >
                         <span>Discount</span>
                         <span class="tabular-nums"
-                          >- ₹{{ inr(c.making.discount) }}</span
+                          >- ₹{{ inr(g.discount) }}</span
                         >
                       </div>
                     }
                     <div
                       class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
                     >
-                      <span>Making amount</span>
-                      <span class="tabular-nums"
-                        >₹{{ inr(c.making.amount - c.making.discount) }}</span
-                      >
+                      <span>{{ g.title }} amount</span>
+                      <span class="tabular-nums">₹{{ inr(g.net) }}</span>
                     </div>
                   </div>
-
-                  <!-- Diamond -->
-                  @if (c.diamond; as d) {
-                    <div
-                      class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
-                    >
-                      <b class="text-gray-900 dark:text-gray-50">Diamond</b>
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Total weight</span>
-                        <span class="tabular-nums">{{ wt(d.weight) }} ct</span>
-                      </div>
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Pieces</span>
-                        <span class="tabular-nums">{{ d.pcs }}</span>
-                      </div>
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Avg. rate</span>
-                        <span class="tabular-nums"
-                          >₹{{ inr(d.avgRate) }} / ct</span
-                        >
-                      </div>
-
-                      @for (r of d.rows; track $index) {
-                        <div
-                          class="flex justify-between gap-2 text-[11px] text-gray-500"
-                        >
-                          <span
-                            >{{ r.shape || "-" }} · {{ r.quality || "-" }}</span
-                          >
-                          <span class="tabular-nums"
-                            >{{ wt(r.weight) }} ct × {{ r.pcs }} pcs</span
-                          >
-                        </div>
-                      }
-
-                      @if (d.discount > 0) {
-                        <div class="flex justify-between gap-2">
-                          <span class="text-gray-500">Value</span>
-                          <span class="tabular-nums line-through text-gray-400"
-                            >₹{{ inr(d.amount) }}</span
-                          >
-                        </div>
-                        <div
-                          class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
-                        >
-                          <span>Discount</span>
-                          <span class="tabular-nums"
-                            >- ₹{{ inr(d.discount) }}</span
-                          >
-                        </div>
-                      }
-                      <div
-                        class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
-                      >
-                        <span>Diamond amount</span>
-                        <span class="tabular-nums">₹{{ inr(d.net) }}</span>
-                      </div>
-                    </div>
-                  }
-
-                  <!-- Stone -->
-                  @if (c.stone; as s) {
-                    <div
-                      class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1"
-                    >
-                      <b class="text-gray-900 dark:text-gray-50"
-                        >Colour stone</b
-                      >
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Total weight</span>
-                        <span class="tabular-nums">{{ wt(s.weight) }} ct</span>
-                      </div>
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Pieces</span>
-                        <span class="tabular-nums">{{ s.pcs }}</span>
-                      </div>
-                      <div class="flex justify-between gap-2">
-                        <span class="text-gray-500">Avg. rate</span>
-                        <span class="tabular-nums"
-                          >₹{{ inr(s.avgRate) }} / ct</span
-                        >
-                      </div>
-
-                      @for (r of s.rows; track $index) {
-                        <div
-                          class="flex justify-between gap-2 text-[11px] text-gray-500"
-                        >
-                          <span>{{ r.type || "-" }}</span>
-                          <span class="tabular-nums"
-                            >{{ wt(r.weight) }} ct × {{ r.pcs }} pcs</span
-                          >
-                        </div>
-                      }
-
-                      @if (s.discount > 0) {
-                        <div class="flex justify-between gap-2">
-                          <span class="text-gray-500">Value</span>
-                          <span class="tabular-nums line-through text-gray-400"
-                            >₹{{ inr(s.amount) }}</span
-                          >
-                        </div>
-                        <div
-                          class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
-                        >
-                          <span>Discount</span>
-                          <span class="tabular-nums"
-                            >- ₹{{ inr(s.discount) }}</span
-                          >
-                        </div>
-                      }
-                      <div
-                        class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
-                      >
-                        <span>Stone amount</span>
-                        <span class="tabular-nums">₹{{ inr(s.net) }}</span>
-                      </div>
-                    </div>
-                  }
-                </div>
-              }
-            </li>
-          }
-        </ul>
-      </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
 
       <!-- ───── Right: discount + summary ───── -->
       <div class="w-full lg:w-[22rem] lg:sticky lg:top-4">
@@ -428,7 +352,7 @@
             severity="contrast"
             styleClass="w-full"
             class="block w-full mt-5"
-            [disabled]="items().length === 0 || !!discountError()"
+            [disabled]="!items().length || !!discountError()"
             (onClick)="sendToInvoice()"
           />
         </p-card>
@@ -437,5 +361,4 @@
   }
 </section>
 
-<!-- Clear-cart confirmation (PrimeNG) -->
 <p-confirmdialog />

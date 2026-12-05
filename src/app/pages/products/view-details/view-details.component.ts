@@ -240,8 +240,8 @@ function buildBreakup(
     Message,
     ImageModule,
     IconFieldModule,
-    InputIconModule
-],
+    InputIconModule,
+  ],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',
 })
@@ -378,13 +378,25 @@ export class ViewDetailsComponent implements OnInit {
     const o = this.originalPricing();
     if (!o) return 0;
     const v = this.makingValue();
+    if (v <= 0) return 0; // empty / 0 = no discount
+
     if (this.makingMode() === 'amount') return v;
-    // % mode: percentage points off the making rate (%-based making),
-    // or a % of the fixed making amount
-    return o.makingType === 'percent'
-      ? (o.materials * v) / 100
-      : (o.makingAmountBefore * v) / 100;
+
+    if (o.makingType === 'percent') {
+      // typed % = the rate the customer should pay (e.g. 18% → 7%)
+      const before = o.makingPercentBefore ?? 0;
+      return (o.materials * Math.max(0, before - v)) / 100;
+    }
+    // fixed making: % of the fixed amount
+    return (o.makingAmountBefore * v) / 100;
   });
+
+  /** true → typed % is the EFFECTIVE making rate (only for %-based making) */
+  makingIsEffective = computed(
+    () =>
+      this.makingMode() === 'percent' &&
+      this.originalPricing()?.makingType === 'percent',
+  );
 
   /** Price breakup including all applied discounts */
   pricing = computed<PriceBreakup | null>(() => {
@@ -654,10 +666,23 @@ export class ViewDetailsComponent implements OnInit {
       // ── making (products without diamonds) ──
       let mode: DiscountMode = 'percent';
       let raw = num(saved.making_discount_percent);
+      let isOldPoints = true; // old items stored "points off the rate"
       if (saved.making_discount_mode) {
         mode = saved.making_discount_mode === 'amount' ? 'amount' : 'percent';
         raw = num(saved.making_discount_value);
+        isOldPoints = saved.making_discount_basis !== 'effective';
       }
+
+      // convert an old "points off" value into the effective rate
+      if (
+        mode === 'percent' &&
+        isOldPoints &&
+        o.makingType === 'percent' &&
+        raw > 0
+      ) {
+        raw = Math.max(0, (o.makingPercentBefore ?? 0) - raw);
+      }
+
       const v = Math.min(raw, this.makingMaxFor(mode));
       if (v > 0) {
         this.makingMode.set(mode);
@@ -809,11 +834,13 @@ export class ViewDetailsComponent implements OnInit {
         stone_discount_value: this.stoneValue(),
         making_discount_mode: this.makingMode(),
         making_discount_value: hasDia ? 0 : this.makingValue(),
+        making_discount_basis: 'effective', // typed % is the effective rate
 
         // kept for older screens that still read these
         making_discount_percent:
-          !hasDia && this.makingMode() === 'percent' ? this.makingValue() : 0,
-        applied_making_percent: pricing.makingPercent,
+          !hasDia && this.makingIsEffective() && this.makingValue() > 0
+            ? (pricing.makingPercentBefore ?? 0) - this.makingValue()
+            : 0,
       });
     }
 

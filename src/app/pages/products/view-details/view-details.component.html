@@ -509,7 +509,7 @@
           pInputText
           id="tagSearch"
           type="text"
-          class="input  rounded-lg w-full uppercase"
+          class="input rounded-lg w-full uppercase"
           [(ngModel)]="searchCode"
           (keydown.enter)="searchTag()"
           autocomplete="off"
@@ -602,7 +602,9 @@
                     />
                     <label for="makingDiscount">{{
                       makingMode() === "percent"
-                        ? "Making discount %"
+                        ? makingIsEffective()
+                          ? "Making rate %"
+                          : "Making discount %"
                         : "Making discount ₹"
                     }}</label>
                   </p-floatlabel>
