@@ -102,6 +102,12 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
 
   readonly SORT_OPTIONS = SORT_OPTIONS;
 
+  showCatalog = signal(false);
+
+  toggleCatalog() {
+    this.showCatalog.update((v) => !v);
+  }
+
   // ---------- Search-by-tag state ----------
   searchResult = signal<any[]>([]);
   imageFailed = signal<Set<string>>(new Set());
@@ -681,5 +687,9 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     } catch {
       return null;
     }
+  }
+  /** Closes the on-screen keyboard by removing focus from the input */
+  closeKeyboard(event: Event): void {
+    (event.target as HTMLElement | null)?.blur();
   }
 }

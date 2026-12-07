@@ -78,187 +78,199 @@
       }
     }
 
+    <p-button
+      label="Show Catalogue"
+      icon="pi pi-eye"
+      [text]="true"
+      severity="secondary"
+      (onClick)="toggleCatalog()"
+      size="small"
+      [rounded]="true"
+    />
+
     <!-- Results -->
-    <section class="mt-4">
-      <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
-        <span class="text-sm text-gray-500 tabular-nums">{{
-          countText()
-        }}</span>
+    @if (showCatalog() == true) {
+      <section class="mt-4">
+        <div class="flex items-center justify-between gap-3 flex-wrap mb-3">
+          <span class="text-sm text-gray-500 tabular-nums">{{
+            countText()
+          }}</span>
 
-        <div class="flex items-center gap-2 flex-wrap">
-          @if (activeFilterCount() > 0) {
-            <p-button
-              [label]="'Clear filters (' + activeFilterCount() + ')'"
-              icon="pi pi-filter-slash"
+          <div class="flex items-center gap-2 flex-wrap">
+            @if (activeFilterCount() > 0) {
+              <p-button
+                [label]="'Clear filters (' + activeFilterCount() + ')'"
+                icon="pi pi-filter-slash"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="clearAll()"
+              />
+            }
+            <p-select
+              [options]="categories()"
+              [ngModel]="f().category || null"
+              (ngModelChange)="setCategory($event)"
+              placeholder="All categories"
+              [showClear]="true"
+              [filter]="true"
               size="small"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="clearAll()"
+              appendTo="body"
+              ariaLabel="Category"
             />
-          }
-          <p-select
-            [options]="categories()"
-            [ngModel]="f().category || null"
-            (ngModelChange)="setCategory($event)"
-            placeholder="All categories"
-            [showClear]="true"
-            [filter]="true"
-            size="small"
-            appendTo="body"
-            ariaLabel="Category"
-          />
-          <p-select
-            [options]="SORT_OPTIONS"
-            optionLabel="label"
-            optionValue="value"
-            size="small"
-            appendTo="body"
-            [ngModel]="sort()"
-            (ngModelChange)="sort.set($event)"
-            ariaLabel="Sort"
-          />
-        </div>
-      </div>
-
-      @if (loading()) {
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (s of [1, 2, 3]; track s) {
-            <div
-              class="h-64 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse"
-            ></div>
-          }
-        </div>
-      } @else if (visibleProducts().length === 0) {
-        <div
-          class="py-10 px-4 text-center text-gray-500 border border-dashed border-gray-300 dark:border-gray-700 rounded-xl"
-        >
-          Nothing matches. Remove a filter or widen the budget.
-          <div class="mt-3">
-            <p-button
-              label="Clear all filters"
+            <p-select
+              [options]="SORT_OPTIONS"
+              optionLabel="label"
+              optionValue="value"
               size="small"
-              severity="secondary"
-              (onClick)="clearAll()"
+              appendTo="body"
+              [ngModel]="sort()"
+              (ngModelChange)="sort.set($event)"
+              ariaLabel="Sort"
             />
           </div>
         </div>
-      } @else {
-        <!-- ============ GRID VIEW (photo cards) ============ -->
-        <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
-          @for (p of visibleProducts(); track p.jewel_code) {
-            <article
-              class="rounded-xl bg-white dark:bg-gray-900 border p-2 shadow-sm flex flex-col"
-              [class]="
-                isPicked(p.jewel_code)
-                  ? 'border-emerald-600 ring-2 ring-emerald-100 dark:ring-emerald-900'
-                  : 'border-gray-200 dark:border-gray-700'
-              "
-            >
-              <a
-                [routerLink]="['/view-details', p.jewel_code]"
-                class="relative block rounded-lg overflow-hidden bg-orange-50 aspect-square"
-                [attr.aria-label]="'Open ' + p.jewel_code"
+
+        @if (loading()) {
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            @for (s of [1, 2, 3]; track s) {
+              <div
+                class="h-64 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse"
+              ></div>
+            }
+          </div>
+        } @else if (visibleProducts().length === 0) {
+          <div
+            class="py-10 px-4 text-center text-gray-500 border border-dashed border-gray-300 dark:border-gray-700 rounded-xl"
+          >
+            Nothing matches. Remove a filter or widen the budget.
+            <div class="mt-3">
+              <p-button
+                label="Clear all filters"
+                size="small"
+                severity="secondary"
+                (onClick)="clearAll()"
+              />
+            </div>
+          </div>
+        } @else {
+          <!-- ============ GRID VIEW (photo cards) ============ -->
+          <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+            @for (p of visibleProducts(); track p.jewel_code) {
+              <article
+                class="rounded-xl bg-white dark:bg-gray-900 border p-2 shadow-sm flex flex-col"
+                [class]="
+                  isPicked(p.jewel_code)
+                    ? 'border-emerald-600 ring-2 ring-emerald-100 dark:ring-emerald-900'
+                    : 'border-gray-200 dark:border-gray-700'
+                "
               >
-                @if (!imageFailed().has(p.jewel_code)) {
-                  <img
-                    [src]="imageUrl(p.jewel_code, p.product_image_url)"
-                    [alt]="p.sub_category"
-                    loading="lazy"
-                    (error)="onImgError(p.jewel_code)"
-                    class="w-full h-full object-cover"
-                  />
-                } @else {
-                  <div
-                    class="w-full h-full grid place-items-center text-xs text-gray-400"
-                  >
-                    No image
-                  </div>
-                }
-                <span class="absolute top-2 left-2 flex gap-1 flex-wrap">
-                  @if (p.model_shot_url) {
-                    <p-tag
-                      value="Model shot"
-                      severity="secondary"
-                      styleClass="!text-[10px]"
+                <a
+                  [routerLink]="['/view-details', p.jewel_code]"
+                  class="relative block rounded-lg overflow-hidden bg-orange-50 aspect-square"
+                  [attr.aria-label]="'Open ' + p.jewel_code"
+                >
+                  @if (!imageFailed().has(p.jewel_code)) {
+                    <img
+                      [src]="imageUrl(p.jewel_code, p.product_image_url)"
+                      [alt]="p.sub_category"
+                      loading="lazy"
+                      (error)="onImgError(p.jewel_code)"
+                      class="w-full h-full object-cover"
                     />
+                  } @else {
+                    <div
+                      class="w-full h-full grid place-items-center text-xs text-gray-400"
+                    >
+                      No image
+                    </div>
                   }
-                  @if (statusOf(p) !== "In store") {
-                    <p-tag
-                      [value]="statusOf(p)"
-                      [severity]="statusSeverity(statusOf(p))"
-                      styleClass="!text-[10px]"
-                    />
-                  }
-                </span>
-              </a>
+                  <span class="absolute top-2 left-2 flex gap-1 flex-wrap">
+                    @if (p.model_shot_url) {
+                      <p-tag
+                        value="Model shot"
+                        severity="secondary"
+                        styleClass="!text-[10px]"
+                      />
+                    }
+                    @if (statusOf(p) !== "In store") {
+                      <p-tag
+                        [value]="statusOf(p)"
+                        [severity]="statusSeverity(statusOf(p))"
+                        styleClass="!text-[10px]"
+                      />
+                    }
+                  </span>
+                </a>
 
-              <div class="pt-2 flex flex-col gap-0.5 flex-1">
-                <span class="text-[11px] font-mono text-gray-500">{{
-                  p.jewel_code
-                }}</span>
-                <h3 class="text-sm font-semibold truncate">
-                  {{ itemTitle(p) }}
-                </h3>
-                <p class="text-xs text-gray-500 line-clamp-2">
-                  {{ specLine(p) }}
-                </p>
-              </div>
-
-              <div class="flex items-center justify-between gap-1 pt-2">
-                <span class="font-semibold tabular-nums text-sm md:text-md">{{
-                  marketPrice(p, cur().market)
-                }}</span>
-                <div class="flex items-center gap-1 justify-center">
-                  <p-button
-                    icon="pi pi-eye"
-                    severity="contrast"
-                    size="small"
-                    [text]="true"
-                    [rounded]="true"
-                    pTooltip="View"
-                    ariaLabel="View details"
-                    [routerLink]="['/view-details', p.jewel_code]"
-                  />
-                  <p-button
-                    icon="pi pi-share-alt"
-                    size="small"
-                    [rounded]="true"
-                    [text]="true"
-                    severity="contrast"
-                    pTooltip="Share PDF"
-                    ariaLabel="Share on WhatsApp"
-                    [loading]="sharingCode() === p.jewel_code"
-                    (onClick)="shareItem(p, $event)"
-                  />
-                  <p-button
-                    [icon]="
-                      isPicked(p.jewel_code) ? 'pi pi-check' : 'pi pi-plus'
-                    "
-                    size="small"
-                    [severity]="
-                      !isPicked(p.jewel_code) ? 'contrast' : 'success'
-                    "
-                    (onClick)="togglePick(p, $event)"
-                    [rounded]="true"
-                    [text]="true"
-                  />
+                <div class="pt-2 flex flex-col gap-0.5 flex-1">
+                  <span class="text-[11px] font-mono text-gray-500">{{
+                    p.jewel_code
+                  }}</span>
+                  <h3 class="text-sm font-semibold truncate">
+                    {{ itemTitle(p) }}
+                  </h3>
+                  <p class="text-xs text-gray-500 line-clamp-2">
+                    {{ specLine(p) }}
+                  </p>
                 </div>
-              </div>
-            </article>
-          }
-        </div>
-      }
 
-      @if (!loading() && total() > 0) {
-        <p-paginator
-          [first]="(page() - 1) * pageSize()"
-          [rows]="pageSize()"
-          [totalRecords]="total()"
-          (onPageChange)="onPage($event)"
-          styleClass="mt-4"
-        />
-      }
-    </section>
+                <div class="flex items-center justify-between gap-1 pt-2">
+                  <span class="font-semibold tabular-nums text-sm md:text-md">{{
+                    marketPrice(p, cur().market)
+                  }}</span>
+                  <div class="flex items-center gap-1 justify-center">
+                    <p-button
+                      icon="pi pi-eye"
+                      severity="contrast"
+                      size="small"
+                      [text]="true"
+                      [rounded]="true"
+                      pTooltip="View"
+                      ariaLabel="View details"
+                      [routerLink]="['/view-details', p.jewel_code]"
+                    />
+                    <p-button
+                      icon="pi pi-share-alt"
+                      size="small"
+                      [rounded]="true"
+                      [text]="true"
+                      severity="contrast"
+                      pTooltip="Share PDF"
+                      ariaLabel="Share on WhatsApp"
+                      [loading]="sharingCode() === p.jewel_code"
+                      (onClick)="shareItem(p, $event)"
+                    />
+                    <p-button
+                      [icon]="
+                        isPicked(p.jewel_code) ? 'pi pi-check' : 'pi pi-plus'
+                      "
+                      size="small"
+                      [severity]="
+                        !isPicked(p.jewel_code) ? 'contrast' : 'success'
+                      "
+                      (onClick)="togglePick(p, $event)"
+                      [rounded]="true"
+                      [text]="true"
+                    />
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+
+        @if (!loading() && total() > 0) {
+          <p-paginator
+            [first]="(page() - 1) * pageSize()"
+            [rows]="pageSize()"
+            [totalRecords]="total()"
+            (onPageChange)="onPage($event)"
+            styleClass="mt-4"
+          />
+        }
+      </section>
+    }
   </div>
 </div>
 

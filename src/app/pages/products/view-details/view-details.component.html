@@ -835,6 +835,14 @@
       <!-- Add to cart (current product) -->
       <div class="flex gap-2 justify-center items-center mt-3">
         <p-button
+          label="Comprare"
+          icon="pi pi-sliders-v"
+          routerLink="/products/compare"
+          class="w-full block"
+          styleClass="w-full"
+          severity="contrast"
+        />
+        <!-- <p-button
           (onClick)="finalize()"
           [label]="cartLabel()"
           [icon]="favIcon() ? 'pi pi-trash' : 'pi pi-shopping-cart'"
@@ -843,7 +851,7 @@
           [disabled]="!currentItem()"
           class="w-full block"
           styleClass="w-full"
-        ></p-button>
+        ></p-button> -->
 
         <p-button
           (onClick)="visible = true"
