@@ -310,6 +310,7 @@
               [ngModel]="discountInput()"
               (ngModelChange)="discountInput.set($event)"
               aria-label="Discount value"
+              (keydown.enter)="closeKeyboard($event)"
             />
             @if (discountError()) {
               <small class="text-red-600">{{ discountError() }}</small>

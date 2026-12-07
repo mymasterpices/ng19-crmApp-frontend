@@ -391,4 +391,8 @@ export class CartComponent {
   onImgError(code: string): void {
     this.imageFailed.update((s) => new Set(s).add(code));
   }
+  /** Closes the on-screen keyboard by removing focus from the input */
+  closeKeyboard(event: Event): void {
+    (event.target as HTMLElement | null)?.blur();
+  }
 }

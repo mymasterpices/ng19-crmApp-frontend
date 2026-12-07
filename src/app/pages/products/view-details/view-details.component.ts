@@ -443,7 +443,7 @@ export class ViewDetailsComponent implements OnInit {
   /** Label of the add-to-cart button */
   cartLabel = computed(() => {
     if (!this.savedItem()) return 'Add to cart';
-    return this.favIcon() ? 'Remove from cart' : 'Update cart';
+    return this.favIcon() ? 'Remove item' : 'Update cart';
   });
 
   // ─────────────────────────────────────────
@@ -879,5 +879,10 @@ export class ViewDetailsComponent implements OnInit {
 
   onFavImgError(code: string): void {
     this.failedImages.update((s) => new Set(s).add(code));
+  }
+
+  /** Closes the on-screen keyboard by removing focus from the input */
+  closeKeyboard(event: Event): void {
+    (event.target as HTMLElement | null)?.blur();
   }
 }
