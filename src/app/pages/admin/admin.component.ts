@@ -126,7 +126,7 @@ export class AdminComponent implements OnInit {
     try {
       return localStorage.getItem(SIDEBAR_KEY) !== 'closed';
     } catch {
-      return true;
+      return false;
     }
   }
 

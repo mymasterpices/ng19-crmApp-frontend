@@ -516,11 +516,15 @@
                   <td class="px-3 py-2 text-center">
                     {{ d.diamond_weight ? d.diamond_weight + " Cts" : "-" }}
                   </td>
-                  <td class="px-3 py-2 text-center">{{ d.pcs || "-" }}</td>
-                  <td class="px-3 py-2 text-center">{{ d.shape || "-" }}</td>
-                  <td class="px-3 py-2 text-center">{{ d.rate || "-" }}</td>
+                  <td class="px-3 py-2 text-center">
+                    {{ d.diamond_pieces || "-" }}
+                  </td>
+                  <td class="px-3 py-2 text-center">{{ d.dia_size || "-" }}</td>
+                  <td class="px-3 py-2 text-center">
+                    {{ d.diamond_rate || "-" }}
+                  </td>
                   <td class="px-3 py-2 text-center font-semibold">
-                    {{ d.quality || "-" }}
+                    {{ d.diamond_colour }}, {{ d.diamond_clarity || "-" }}
                   </td>
                   <td class="px-3 py-2 text-right">
                     {{ money(d.diamond_amount) }}/-
@@ -550,14 +554,20 @@
                   <td class="px-3 py-2 text-center">
                     {{ s.stone_weight ? s.stone_weight + " Cts" : "-" }}
                   </td>
-                  <td class="px-3 py-2 text-center">{{ s.pcs || "-" }}</td>
-                  <td class="px-3 py-2 text-center">{{ s.shape || "-" }}</td>
-                  <td class="px-3 py-2 text-center">{{ s.rate || "-" }}</td>
+                  <td class="px-3 py-2 text-center">
+                    {{ s.stone_pieces || "-" }}
+                  </td>
+                  <td class="px-3 py-2 text-center">
+                    {{ s.stone_type || "-" }}
+                  </td>
+                  <td class="px-3 py-2 text-center">
+                    {{ s.stone_rate || "-" }}
+                  </td>
                   <td class="px-3 py-2 text-center font-semibold">
                     {{ s.quality || "-" }}
                   </td>
                   <td class="px-3 py-2 text-right">
-                    {{ money(s.stone_sale_amount) }}/-
+                    {{ money(s.stone_sale_rate) }}/-
                   </td>
                 </tr>
               }

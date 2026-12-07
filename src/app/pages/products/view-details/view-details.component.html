@@ -94,11 +94,11 @@
                   <thead>
                     <tr class="bg-emerald-900 text-white font-semibold">
                       <th class="p-2 w-[25%]">Component</th>
-                      <th class="p-2 text-center w-[12%]">Wt.</th>
-                      <th class="p-2 text-center w-[12%]">Pcs.</th>
-                      <th class="p-2 text-center w-[12%]">Size/Shape</th>
-                      <th class="p-2 text-center w-[12%]">Rate</th>
-                      <th class="p-2 text-center w-[12%]">Qlty</th>
+                      <th class="p-1 text-center w-[12%]">Wt.</th>
+                      <th class="p-1 text-center w-[12%]">Pcs.</th>
+                      <th class="p-1 text-center w-[12%]">Size/Shape</th>
+                      <th class="p-1 text-center w-[12%]">Rate</th>
+                      <th class="p-1 text-center w-[12%]">Qlty</th>
                       <th class="p-2 text-right w-[15%]">Price</th>
                     </tr>
                   </thead>
@@ -115,7 +115,7 @@
                       (click)="metalOpen.set(!metalOpen())"
                       (keydown.enter)="metalOpen.set(!metalOpen())"
                     >
-                      <td class="p-2 pl-4">
+                      <td class="p-1">
                         <i
                           class="pi text-xs text-gray-300"
                           [class.pi-chevron-down]="metalOpen()"
@@ -123,17 +123,17 @@
                         ></i>
                         Metal(A)
                       </td>
-                      <td class="p-2 text-center">{{ item.net_weight }} Gms</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">
+                      <td class="p-1 text-center">{{ item.net_weight }} Gms</td>
+                      <td class="p-1 text-center">-</td>
+                      <td class="p-1 text-center">-</td>
+                      <td class="p-1 text-center">
                         {{ item.metal_rate | number: "1.2-2" }}/-
                       </td>
-                      <td class="p-2 text-center">
+                      <td class="p-1 text-center">
                         {{ item.quality_code ? item.quality_code + "K" : "-" }}
                       </td>
                       <td
-                        class="p-2 text-right text-gray-900 dark:text-gray-50"
+                        class="p-1 text-right text-gray-900 dark:text-gray-50"
                       >
                         @if (p.makingDiscount > 0) {
                           <del
@@ -151,7 +151,7 @@
                     <!-- Making discount (only for products without diamond) -->
                     @if (p.makingDiscount > 0) {
                       <tr class="text-emerald-700 dark:text-emerald-400">
-                        <td class="p-2 pl-10">
+                        <td class="p-1 pl-3">
                           Making discount
                           @if (makingMode() === "percent") {
                             ({{ makingValue() }}%)
@@ -170,16 +170,16 @@
                       <tr
                         class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
                       >
-                        <td class="p-2 pl-10">Net wt.</td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 pl-3">Net wt.</td>
+                        <td class="p-1 text-center">
                           {{ item.net_weight }} Gms
                         </td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">
                           {{ item.metal_rate | number: "1.2-2" }}/-
                         </td>
-                        <td class="p-2 text-center font-medium">
+                        <td class="p-1 text-center">
                           {{
                             item.quality_code ? item.quality_code + "K" : "-"
                           }}
@@ -193,11 +193,11 @@
                       <tr
                         class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
                       >
-                        <td class="p-2 pl-10">Making</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 pl-3">Making</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">
                           @if (p.makingType === "percent") {
                             @if (p.makingDiscount > 0) {
                               <del class="text-gray-400 dark:text-gray-500">
@@ -211,7 +211,7 @@
                             -
                           }
                         </td>
-                        <td class="p-2 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
                         <td class="p-2 text-right">
                           @if (p.makingDiscount > 0) {
                             <del
@@ -235,35 +235,29 @@
                         (click)="diamondOpen.set(!diamondOpen())"
                         (keydown.enter)="diamondOpen.set(!diamondOpen())"
                       >
-                        <td class="p-2 pl-4">
+                        <td class="p-1">
                           <i
                             class="pi text-xs text-gray-300"
                             [class.pi-chevron-down]="diamondOpen()"
                             [class.pi-chevron-right]="!diamondOpen()"
                           ></i>
                           Dia.(B)
-                          <span
-                            class="text-xs font-normal text-gray-500 dark:text-gray-300"
-                          >
-                            ({{ diamondRows().length }}
-                            {{ diamondRows().length === 1 ? "row" : "rows" }})
-                          </span>
                         </td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 text-center">
                           {{ p.diamondWt | number: "1.2-3" }} Cts
                         </td>
-                        <td class="p-2 text-center">{{ p.diamondPcs }}</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 text-center">{{ p.diamondPcs }}</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">
                           {{ p.diamondAvgRate | number: "1.2-2" }}
                           <span
                             class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
                             >avg</span
                           >
                         </td>
-                        <td class="p-2 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
                         <td
-                          class="p-2 text-right text-gray-900 dark:text-gray-50"
+                          class="p-1 text-right text-gray-900 dark:text-gray-50"
                         >
                           @if (p.diamondDiscount > 0) {
                             <del
@@ -279,7 +273,7 @@
                       <!-- Diamond discount -->
                       @if (p.diamondDiscount > 0) {
                         <tr class="text-emerald-700 dark:text-emerald-400">
-                          <td class="p-2 pl-10">
+                          <td class="p-1 pl-3">
                             Diamond discount
                             @if (diamondMode() === "percent") {
                               ({{ diamondValue() }}%)
@@ -298,8 +292,8 @@
                           <tr
                             class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
                           >
-                            <td class="p-2 pl-10">Dia {{ $index + 1 }}</td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 pl-3">Dia {{ $index + 1 }}</td>
+                            <td class="p-1 text-center">
                               {{
                                 dia.weight
                                   ? (dia.weight | number: "1.2-3")
@@ -307,16 +301,16 @@
                               }}
                               Cts
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ dia.pieces || "-" }}
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ dia.sizeShape || "-" }}
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ dia.rate || "-" }}
                             </td>
-                            <td class="p-2 text-center font-medium">
+                            <td class="p-1 text-center">
                               {{ dia.quality || "-" }}
                             </td>
                             <td class="p-2 text-right">
@@ -341,35 +335,29 @@
                         (click)="stoneOpen.set(!stoneOpen())"
                         (keydown.enter)="stoneOpen.set(!stoneOpen())"
                       >
-                        <td class="p-2 pl-4">
+                        <td class="p-1">
                           <i
                             class="pi text-xs text-gray-300"
                             [class.pi-chevron-down]="stoneOpen()"
                             [class.pi-chevron-right]="!stoneOpen()"
                           ></i>
                           Stone(C)
-                          <span
-                            class="text-xs font-normal text-gray-500 dark:text-gray-300"
-                          >
-                            ({{ stoneRows().length }}
-                            {{ stoneRows().length === 1 ? "row" : "rows" }})
-                          </span>
                         </td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 text-center">
                           {{ p.stoneWt | number: "1.2-3" }} Cts
                         </td>
-                        <td class="p-2 text-center">{{ p.stonePcs }}</td>
-                        <td class="p-2 text-center">-</td>
-                        <td class="p-2 text-center">
+                        <td class="p-1 text-center">{{ p.stonePcs }}</td>
+                        <td class="p-1 text-center">-</td>
+                        <td class="p-1 text-center">
                           {{ p.stoneAvgRate | number: "1.2-2" }}
                           <span
                             class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
                             >avg</span
                           >
                         </td>
-                        <td class="p-2 text-center">-</td>
+                        <td class="p-1 text-center">-</td>
                         <td
-                          class="p-2 text-right text-gray-900 dark:text-gray-50"
+                          class="p-1 text-right text-gray-900 dark:text-gray-50"
                         >
                           @if (p.stoneDiscount > 0) {
                             <del
@@ -385,7 +373,7 @@
                       <!-- Stone discount -->
                       @if (p.stoneDiscount > 0) {
                         <tr class="text-emerald-700 dark:text-emerald-400">
-                          <td class="p-2 pl-10">
+                          <td class="p-1 pl-3">
                             Stone discount
                             @if (stoneMode() === "percent") {
                               ({{ stoneValue() }}%)
@@ -404,8 +392,8 @@
                           <tr
                             class="hover:bg-gray-50/50 text-gray-600 dark:text-gray-300"
                           >
-                            <td class="p-2 pl-10">C.S. {{ $index + 1 }}</td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 pl-3">C.S. {{ $index + 1 }}</td>
+                            <td class="p-1 text-center">
                               {{
                                 stone.weight
                                   ? (stone.weight | number: "1.2-3")
@@ -413,16 +401,16 @@
                               }}
                               Cts
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ stone.pcs || "-" }}
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ stone.type || "-" }}
                             </td>
-                            <td class="p-2 text-center">
+                            <td class="p-1 text-center">
                               {{ stone.rate || "-" }}
                             </td>
-                            <td class="p-2 text-center">-</td>
+                            <td class="p-1 text-center">-</td>
                             <td class="p-2 text-right">
                               @if (stone.amount) {
                                 {{ stone.amount | number: "1.2-2" }}/-
@@ -449,11 +437,11 @@
                     <!-- GST -->
                     <tr class="hover:bg-gray-50/50">
                       <td class="p-2 font-semibold">GST</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">-</td>
-                      <td class="p-2 text-center">3%</td>
-                      <td class="p-2 text-center">-</td>
+                      <td class="p-1 text-center">-</td>
+                      <td class="p-1 text-center">-</td>
+                      <td class="p-1 text-center">-</td>
+                      <td class="p-1 text-center">3%</td>
+                      <td class="p-1 text-center">-</td>
                       <td class="p-2 text-right">
                         ₹{{ p.gst | number: "1.2-2" }}
                       </td>
