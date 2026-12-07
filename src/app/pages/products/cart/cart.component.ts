@@ -1,12 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
 import { CardModule } from 'primeng/card';
-import { InputTextModule } from 'primeng/inputtext';
-import { SelectButtonModule } from 'primeng/selectbutton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -17,9 +14,7 @@ import { environment } from '../../../../environments/environment';
 // ─────────────────────────────────────────────
 const CART_KEY = 'savedItems'; // same key the product-details page saves to
 const INVOICE_DRAFT_KEY = 'invoiceDraft';
-const GST_RATE = 0.03;
-
-type DiscountType = 'amount' | 'percent';
+const DEFAULT_GST_RATE = 3; // %, used only when an item has no saved gst_rate
 
 const num = (v: any): number => +v || 0;
 const round2 = (v: number): number =>
@@ -52,6 +47,7 @@ interface Group {
   avgRate: number;
   amount: number; // before discount
   discount: number;
+  discountPercent: number; // applied discount % of the value
   net: number; // after discount
 }
 
@@ -60,9 +56,17 @@ interface CartCard {
   code: string;
   title: string;
   summary: string;
+
+  // ── prices ──
   listPrice: number; // before discount, inc. GST
-  discount: number; // as saved (before GST)
+  beforeDiscount: number; // before discount, excl. GST
+  discount: number; // piece discount, before GST
+  discountPercent: number; // piece discount as % of the value before discount
+  taxable: number; // after discount, excl. GST
+  gstRate: number; // % (e.g. 3)
+  gst: number; // GST amount in ₹ (after discount)
   amount: number; // payable, inc. GST
+
   metal: {
     karat: string;
     colour: string;
@@ -74,9 +78,11 @@ interface CartCard {
   };
   making: {
     kind: 'percent' | 'fixed' | 'none';
-    percent: number;
+    percent: number; // making % before discount (e.g. 18)
+    effectivePercent: number; // making % after discount (e.g. 10)
     amount: number;
     discount: number;
+    discountPercent: number; // applied discount % (e.g. 8)
   };
   groups: Group[];
 }
@@ -85,6 +91,8 @@ function makeGroup(
   title: string,
   rows: Line[],
   discount: number,
+  savedNet?: any,
+  savedPercent?: number,
 ): Group | null {
   if (!rows.length) return null;
   const weight = sumOf(rows, (r) => r.weight);
@@ -97,7 +105,19 @@ function makeGroup(
     avgRate: weight > 0 ? amount / weight : 0,
     amount,
     discount,
-    net: amount - discount,
+    // % typed on the details page, else worked out from the ₹ discount
+    discountPercent: round2(
+      savedPercent && savedPercent > 0
+        ? savedPercent
+        : amount > 0
+          ? (discount / amount) * 100
+          : 0,
+    ),
+    // prefer the total saved by the details page, else calculate it
+    net:
+      savedNet !== undefined && savedNet !== null
+        ? num(savedNet)
+        : amount - discount,
   };
 }
 
@@ -137,15 +157,49 @@ function buildCard(item: any): CartCard {
   const stoneDisc = num(item.stone_discount_amount);
   const makingDisc = num(item.making_discount_amount);
 
-  // ── Prices ──
-  const listPrice = (materials + makingAmt) * (1 + GST_RATE);
+  // ── Applied making discount % ──
+  // %-based making: points off the rate (18% → 10% = 8%), saved as
+  // making_discount_percent; fixed making: % of the fixed amount.
+  let makingDiscPercent = 0;
+  if (makingDisc > 0) {
+    if (kind === 'percent') {
+      makingDiscPercent =
+        num(item.making_discount_percent) ||
+        (materials > 0 ? (makingDisc / materials) * 100 : 0);
+    } else if (makingAmt > 0) {
+      makingDiscPercent = (makingDisc / makingAmt) * 100;
+    }
+  }
+  const makingEffective =
+    kind === 'percent' ? Math.max(0, makingCharge - makingDiscPercent) : 0;
+
+  // saved % of diamond / stone discounts (only when typed as %)
+  const diaPercent =
+    item.diamond_discount_mode === 'percent'
+      ? num(item.diamond_discount_value)
+      : 0;
+  const stonePercent =
+    item.stone_discount_mode === 'percent' ? num(item.stone_discount_value) : 0;
+
+  // ── GST rate (saved by the details page, else default) ──
+  const gstRate = num(item.gst_rate) || DEFAULT_GST_RATE;
+  const gstFactor = 1 + gstRate / 100;
+
+  // ── Prices (saved values first, calculated values for older items) ──
+  const beforeDiscount =
+    num(item.subtotal_before_discount) || materials + makingAmt;
+  const listPrice =
+    num(item.price_before_discount) || beforeDiscount * gstFactor;
   const amount = num(item.final_price) || num(item.grand_total) || listPrice;
+
+  const taxable = num(item.subtotal) || amount / gstFactor;
+  const gst = num(item.gst_amount ?? item.gst) || amount - taxable;
+
   const savedDisc =
     num(item.discount_amount) || diaDisc + stoneDisc + makingDisc;
-  // old items without saved discounts: remove the GST part of the price gap
   const discount = savedDisc
     ? round2(savedDisc)
-    : Math.max(0, round2((listPrice - amount) / (1 + GST_RATE)));
+    : Math.max(0, round2(beforeDiscount - taxable));
 
   // ── Texts ──
   const karat = item.material
@@ -171,7 +225,14 @@ function buildCard(item: any): CartCard {
       `${titleCase(item.product_category)} ${titleCase(item.sub_category || item.subcategory)}`.trim(),
     summary,
     listPrice: round2(listPrice),
+    beforeDiscount: round2(beforeDiscount),
     discount,
+    discountPercent: round2(
+      beforeDiscount > 0 ? (discount / beforeDiscount) * 100 : 0,
+    ),
+    taxable: round2(taxable),
+    gstRate,
+    gst: round2(gst),
     amount: round2(amount),
     metal: {
       karat,
@@ -185,12 +246,26 @@ function buildCard(item: any): CartCard {
     making: {
       kind,
       percent: makingCharge,
+      effectivePercent: round2(makingEffective),
       amount: makingAmt,
       discount: makingDisc,
+      discountPercent: round2(makingDiscPercent),
     },
     groups: [
-      makeGroup('Diamond', diaRows, diaDisc),
-      makeGroup('Colour stone', stoneRows, stoneDisc),
+      makeGroup(
+        'Diamond',
+        diaRows,
+        diaDisc,
+        item.total_diamond_cost,
+        diaPercent,
+      ),
+      makeGroup(
+        'Colour stone',
+        stoneRows,
+        stoneDisc,
+        item.total_stone_cost,
+        stonePercent,
+      ),
     ].filter((g): g is Group => !!g),
   };
 }
@@ -200,15 +275,7 @@ function buildCard(item: any): CartCard {
 // ─────────────────────────────────────────────
 @Component({
   selector: 'app-cart',
-  imports: [
-    FormsModule,
-    RouterLink,
-    ButtonModule,
-    CardModule,
-    InputTextModule,
-    SelectButtonModule,
-    ConfirmDialogModule,
-  ],
+  imports: [RouterLink, ButtonModule, CardModule, ConfirmDialogModule],
   providers: [ConfirmationService],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.css',
@@ -225,40 +292,41 @@ export class CartComponent {
   imageFailed = signal<Set<string>>(new Set());
   openSpecs = signal<Set<string>>(new Set());
 
-  readonly discountOptions = [
-    { label: '₹ Amount', value: 'amount' },
-    { label: '% Percent', value: 'percent' },
-  ];
-  discountType = signal<DiscountType>('amount');
-  discountInput = signal<number | null>(null);
+  // ── Order summary ──
+  // The lines are derived so they always add up on screen:
+  //   before discount − discount = taxable value
+  //   taxable value   + GST      = total
 
-  // ── Totals ──
-  subtotal = computed(() => round2(sumOf(this.cards(), (c) => c.amount)));
-  piecesDiscount = computed(() =>
-    round2(sumOf(this.cards(), (c) => c.discount)),
+  /** Final payable of all pieces, inc. GST (sum of the piece prices shown) */
+  total = computed(() => round2(sumOf(this.cards(), (c) => c.amount)));
+
+  /** Value after discount, excl. GST */
+  taxableValue = computed(() => round2(sumOf(this.cards(), (c) => c.taxable)));
+
+  /** Cart value before any discount, excl. GST */
+  cartValueBeforeDiscount = computed(() =>
+    round2(sumOf(this.cards(), (c) => c.beforeDiscount)),
   );
 
-  discountError = computed(() => {
-    const v = num(this.discountInput());
-    if (v < 0) return 'Discount cannot be negative';
-    if (this.discountType() === 'percent' && v > 100)
-      return 'Percent cannot be more than 100';
-    if (this.discountType() === 'amount' && v > this.subtotal())
-      return `Discount cannot be more than the cart value (₹${this.inr(this.subtotal())})`;
-    return '';
-  });
-
-  discountAmount = computed(() => {
-    const v = num(this.discountInput());
-    if (this.discountError() || v <= 0) return 0;
-    return round2(
-      this.discountType() === 'percent' ? (this.subtotal() * v) / 100 : v,
-    );
-  });
-
-  total = computed(() =>
-    round2(Math.max(0, this.subtotal() - this.discountAmount())),
+  /** Total discount of all pieces (before GST) */
+  discountTotal = computed(() =>
+    round2(Math.max(0, this.cartValueBeforeDiscount() - this.taxableValue())),
   );
+
+  /** Cart discount as % of the value before discount */
+  discountPercent = computed(() => {
+    const before = this.cartValueBeforeDiscount();
+    return before > 0 ? round2((this.discountTotal() / before) * 100) : 0;
+  });
+
+  /** GST of all pieces */
+  gstTotal = computed(() => round2(this.total() - this.taxableValue()));
+
+  /** One rate when every piece uses the same rate, else null (mixed) */
+  gstRate = computed<number | null>(() => {
+    const rates = new Set(this.cards().map((c) => c.gstRate));
+    return rates.size === 1 ? [...rates][0] : null;
+  });
 
   // ── Local storage (read from and written back to the same key) ──
   private readCart(): any[] {
@@ -301,7 +369,6 @@ export class CartComponent {
       rejectLabel: 'Cancel',
       accept: () => {
         this.writeCart([]);
-        this.discountInput.set(null);
         this.openSpecs.set(new Set());
       },
     });
@@ -319,22 +386,8 @@ export class CartComponent {
     return this.openSpecs().has(code);
   }
 
-  onDiscountTypeChange(type: DiscountType): void {
-    this.discountType.set(type); // ₹ and % are not comparable, so start fresh
-    this.discountInput.set(null);
-  }
-
   sendToInvoice(): void {
     if (!this.items().length) return;
-
-    if (this.discountError()) {
-      this.messageService.add({
-        severity: 'error',
-        summary: 'Check discount',
-        detail: this.discountError(),
-      });
-      return;
-    }
 
     const draft = {
       createdAt: new Date().toISOString(),
@@ -346,14 +399,31 @@ export class CartComponent {
         gross_weight: c.item.gross_weight ?? null,
         purity: c.metal.karat || null,
         hsn_no: c.item.hsn_no ?? null,
-        list_price: c.listPrice, // before piece discount, inc. GST
-        piece_discount: c.discount, // before GST, as saved
-        price: c.amount, // payable, inc. GST, before cart discount
+        list_price: c.listPrice, // before discount, inc. GST
+        value_before_discount: c.beforeDiscount, // before discount, excl. GST
+        piece_discount: c.discount, // before GST
+        piece_discount_percent: c.discountPercent,
+        making_percent: c.making.percent, // e.g. 18
+        making_discount_percent: c.making.discountPercent, // e.g. 8
+        making_effective_percent: c.making.effectivePercent, // e.g. 10
+        diamond_discount_percent:
+          c.groups.find((g) => g.title === 'Diamond')?.discountPercent ?? 0,
+        stone_discount_percent:
+          c.groups.find((g) => g.title === 'Colour stone')?.discountPercent ??
+          0,
+        taxable_value: c.taxable, // after discount, excl. GST
+        gst_rate: c.gstRate,
+        gst_amount: c.gst,
+        total_diamond_cost: num(c.item.total_diamond_cost),
+        total_stone_cost: num(c.item.total_stone_cost),
+        price: c.amount, // payable, inc. GST
       })),
-      subtotal: this.subtotal(),
-      discount_type: this.discountType(),
-      discount_value: num(this.discountInput()),
-      discount_amount: this.discountAmount(),
+      cart_value_before_discount: this.cartValueBeforeDiscount(),
+      discount_amount: this.discountTotal(),
+      discount_percent: this.discountPercent(),
+      taxable_value: this.taxableValue(),
+      gst_rate: this.gstRate(),
+      gst_amount: this.gstTotal(),
       total: this.total(),
     };
 
@@ -390,9 +460,5 @@ export class CartComponent {
 
   onImgError(code: string): void {
     this.imageFailed.update((s) => new Set(s).add(code));
-  }
-  /** Closes the on-screen keyboard by removing focus from the input */
-  closeKeyboard(event: Event): void {
-    (event.target as HTMLElement | null)?.blur();
   }
 }

@@ -253,8 +253,6 @@ export class ViewDetailsComponent implements OnInit {
   private saveItemsService = inject(SaveitemsService);
   private messageService = inject(MessageService);
   private router = inject(Router);
-
-  // with the other dependencies
   private location = inject(Location);
 
   goBack(fallback = '/products/product-search'): void {
@@ -430,21 +428,53 @@ export class ViewDetailsComponent implements OnInit {
   });
 
   /**
-   * True only when THIS product is saved AND the saved price equals the
-   * price shown now. If the price changed (discount added / removed),
-   * it is false and the button offers "Update cart".
+   * true when the open product differs from its saved cart entry
+   * (a discount was changed, or the ERP price moved since it was saved).
    */
-  favIcon = computed(() => {
+  hasUnsavedChanges = computed(() => {
     const saved = this.savedItem();
-    if (!saved) return false;
-    return round2(saved.final_price) === round2(this.priceAfterDiscount());
+    const p = this.pricing();
+    if (!saved || !p) return false;
+
+    const same = (a: any, b: number) => round2(num(a)) === round2(b);
+    return !(
+      same(saved.final_price, p.total) &&
+      same(saved.gst_amount ?? saved.gst, p.gst) &&
+      same(saved.diamond_discount_amount, p.diamondDiscount) &&
+      same(saved.stone_discount_amount, p.stoneDiscount) &&
+      same(saved.making_discount_amount, p.makingDiscount) &&
+      // older entries saved without the new fields → offer an update
+      saved.total_diamond_cost !== undefined &&
+      saved.total_stone_cost !== undefined
+    );
   });
 
-  /** Label of the add-to-cart button */
-  cartLabel = computed(() => {
-    if (!this.savedItem()) return 'Add to cart';
-    return this.favIcon() ? 'Remove item' : 'Update cart';
+  /**
+   * Which cart button to show:
+   *  'add'    → product not in the cart
+   *  'update' → in the cart, but something changed
+   *  'added'  → in the cart and nothing changed (button disabled)
+   */
+  cartAction = computed<'add' | 'update' | 'added'>(() => {
+    if (!this.savedItem()) return 'add';
+    return this.hasUnsavedChanges() ? 'update' : 'added';
   });
+
+  cartButtonLabel = computed(
+    () =>
+      ({ add: 'Add to Cart', update: 'Update Cart', added: 'Added to Cart' })[
+        this.cartAction()
+      ],
+  );
+
+  cartButtonIcon = computed(
+    () =>
+      ({
+        add: 'pi pi-shopping-cart',
+        update: 'pi pi-refresh',
+        added: 'pi pi-check',
+      })[this.cartAction()],
+  );
 
   // ─────────────────────────────────────────
   // Lifecycle
@@ -515,11 +545,6 @@ export class ViewDetailsComponent implements OnInit {
     } catch (e) {
       console.error('Could not write saved list:', e);
     }
-  }
-
-  private isSaved(code: string): boolean {
-    const target = normCode(code);
-    return this.readSaved().some((i) => normCode(i?.jewel_code) === target);
   }
 
   /**
@@ -801,50 +826,100 @@ export class ViewDetailsComponent implements OnInit {
   // ─────────────────────────────────────────
 
   /**
-   * "Add to cart" button:
-   * - saved with the same price → remove this jewel_code
-   * - otherwise → save it, or UPDATE the price if this jewel_code is already saved
-   * final_price is always stored (grand total when no discount is added).
+   * Cart button: "Add to Cart" for a new product, "Update Cart" when the
+   * saved entry changed. Does nothing when the entry is already up to date.
+   * It never removes from the cart.
+   *
+   * Saved for the cart page:
+   *  - price_before_discount / subtotal_before_discount (undiscounted)
+   *  - subtotal, gst_amount, gst_rate, final_price (after discount)
+   *  - total_diamond_cost / total_stone_cost (after discount) + before-discount values
+   *  - metal / making amounts (before and after discount)
+   *  - discount_amount (before GST) and total_saving (incl. GST reduction)
    */
   finalize(): void {
     const item = this.currentItem();
     const pricing = this.pricing();
     if (!item || !pricing) return;
+    if (this.cartAction() === 'added') return; // nothing changed
 
-    if (this.favIcon()) {
-      this.removeSaved(item.jewel_code);
-    } else {
-      const hasDia = this.hasDiamond();
-      this.upsertSaved({
-        ...item,
-        final_price: round2(this.priceAfterDiscount()),
-        grand_total: round2(pricing.total),
-        // total discount (diamond + stone + making) – used by the lists
-        discount_amount: round2(pricing.totalDiscount),
+    const orig = this.originalPricing();
+    const hasDia = this.hasDiamond();
+    const isUpdate = this.cartAction() === 'update';
 
-        // resolved ₹ amounts
-        diamond_discount_amount: round2(pricing.diamondDiscount),
-        stone_discount_amount: round2(pricing.stoneDiscount),
-        making_discount_amount: round2(pricing.makingDiscount),
+    this.upsertSaved({
+      ...item,
 
-        // what the user typed + its mode (restored when the product is reopened)
-        diamond_discount_mode: this.diamondMode(),
-        diamond_discount_value: hasDia ? this.diamondValue() : 0,
-        stone_discount_mode: this.stoneMode(),
-        stone_discount_value: this.stoneValue(),
-        making_discount_mode: this.makingMode(),
-        making_discount_value: hasDia ? 0 : this.makingValue(),
-        making_discount_basis: 'effective', // typed % is the effective rate
+      // ── final payable (after discount, incl. GST) ──
+      final_price: round2(this.priceAfterDiscount()),
+      grand_total: round2(pricing.total),
 
-        // kept for older screens that still read these
-        making_discount_percent:
-          !hasDia && this.makingIsEffective() && this.makingValue() > 0
-            ? (pricing.makingPercentBefore ?? 0) - this.makingValue()
-            : 0,
-      });
-    }
+      // ── before discount ──
+      price_before_discount: round2(orig?.total ?? 0), // incl. GST
+      subtotal_before_discount: round2(orig?.subtotal ?? 0), // excl. GST
+
+      // ── after discount ──
+      subtotal: round2(pricing.subtotal), // A + B + C, before GST
+      gst_rate: GST_RATE * 100, // 3
+      gst_amount: round2(pricing.gst), // GST amount in ₹ (after discount)
+      gst: round2(pricing.gst), // same value, kept for older screens
+      gst_amount_before_discount: round2(orig?.gst ?? 0),
+
+      // ── metal / making ──
+      metal_value: round2(pricing.metal),
+      making_amount_before: round2(pricing.makingAmountBefore),
+      making_amount_final: round2(pricing.makingAmount),
+
+      // ── diamond ──
+      total_diamond_cost: round2(pricing.netDiamonds), // after discount
+      total_diamond_cost_before_discount: round2(pricing.diamonds),
+      diamond_amount: round2(pricing.diamonds), // before discount (older screens)
+      net_diamond_amount: round2(pricing.netDiamonds), // after discount (older screens)
+      diamond_weight_total: round2(pricing.diamondWt),
+      diamond_pieces_total: pricing.diamondPcs,
+
+      // ── stone ──
+      total_stone_cost: round2(pricing.netStones), // after discount
+      total_stone_cost_before_discount: round2(pricing.stones),
+      stone_amount: round2(pricing.stones), // before discount (older screens)
+      net_stone_amount: round2(pricing.netStones), // after discount (older screens)
+      stone_weight_total: round2(pricing.stoneWt),
+      stone_pieces_total: pricing.stonePcs,
+
+      // ── discounts ──
+      // total discount (diamond + stone + making), before GST – used by the lists
+      discount_amount: round2(pricing.totalDiscount),
+      // real saving for the customer, including the GST reduction
+      total_saving: round2((orig?.total ?? 0) - pricing.total),
+
+      // resolved ₹ amounts
+      diamond_discount_amount: round2(pricing.diamondDiscount),
+      stone_discount_amount: round2(pricing.stoneDiscount),
+      making_discount_amount: round2(pricing.makingDiscount),
+
+      // what the user typed + its mode (restored when the product is reopened)
+      diamond_discount_mode: this.diamondMode(),
+      diamond_discount_value: hasDia ? this.diamondValue() : 0,
+      stone_discount_mode: this.stoneMode(),
+      stone_discount_value: this.stoneValue(),
+      making_discount_mode: this.makingMode(),
+      making_discount_value: hasDia ? 0 : this.makingValue(),
+      making_discount_basis: 'effective', // typed % is the effective rate
+
+      // kept for older screens that still read these
+      making_discount_percent:
+        !hasDia && this.makingIsEffective() && this.makingValue() > 0
+          ? (pricing.makingPercentBefore ?? 0) - this.makingValue()
+          : 0,
+    });
 
     this.getList();
+
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Success',
+      detail: isUpdate ? 'Cart updated' : 'Added to cart',
+    });
   }
 
   /** Search box: load the product with the typed tag number */

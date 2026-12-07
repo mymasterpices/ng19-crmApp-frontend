@@ -100,13 +100,31 @@
                     >₹{{ inr(c.listPrice) }}</span
                   >
                   <span class="text-xs text-emerald-700 dark:text-emerald-400"
-                    >Discount - ₹{{ inr(c.discount) }}</span
+                    >Discount ({{ c.discountPercent }}%) - ₹{{
+                      inr(c.discount)
+                    }}</span
                   >
+                  @if (c.making.discount > 0) {
+                    <span
+                      class="text-[10px] text-emerald-700 dark:text-emerald-400"
+                      >Making {{ c.making.discountPercent }}% off</span
+                    >
+                  }
+                  @for (g of c.groups; track g.title) {
+                    @if (g.discount > 0) {
+                      <span
+                        class="text-[10px] text-emerald-700 dark:text-emerald-400"
+                        >{{ g.title }} {{ g.discountPercent }}% off</span
+                      >
+                    }
+                  }
                 }
                 <span class="font-semibold text-sm md:text-base"
                   >₹{{ inr(c.amount) }}</span
                 >
-                <span class="text-[10px] text-gray-500">Inc. GST</span>
+                <span class="text-[10px] text-gray-500"
+                  >Inc. GST {{ c.gstRate }}% · ₹{{ inr(c.gst) }}</span
+                >
                 <p-button
                   icon="pi pi-trash"
                   severity="danger"
@@ -186,7 +204,14 @@
                     <span class="text-gray-500">Type</span>
                     <span>
                       @if (c.making.kind === "percent") {
-                        {{ c.making.percent }}% of material
+                        @if (c.making.discount > 0) {
+                          <span class="line-through text-gray-400"
+                            >{{ c.making.percent }}%</span
+                          >
+                          {{ c.making.effectivePercent }}% of material
+                        } @else {
+                          {{ c.making.percent }}% of material
+                        }
                       } @else if (c.making.kind === "fixed") {
                         Fixed
                       } @else {
@@ -198,7 +223,7 @@
                     <div
                       class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
                     >
-                      <span>Discount</span>
+                      <span>Discount ({{ c.making.discountPercent }}%)</span>
                       <span class="tabular-nums"
                         >- ₹{{ inr(c.making.discount) }}</span
                       >
@@ -256,7 +281,7 @@
                       <div
                         class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
                       >
-                        <span>Discount</span>
+                        <span>Discount ({{ g.discountPercent }}%)</span>
                         <span class="tabular-nums"
                           >- ₹{{ inr(g.discount) }}</span
                         >
@@ -270,6 +295,39 @@
                     </div>
                   </div>
                 }
+
+                <!-- Price breakup -->
+                <div
+                  class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3 flex flex-col gap-1 tabular-nums"
+                >
+                  <b>Price</b>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Value before discount</span>
+                    <span>₹{{ inr(c.beforeDiscount) }}</span>
+                  </div>
+                  @if (c.discount > 0) {
+                    <div
+                      class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400"
+                    >
+                      <span>Discount ({{ c.discountPercent }}%)</span>
+                      <span>- ₹{{ inr(c.discount) }}</span>
+                    </div>
+                  }
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">Taxable value</span>
+                    <span>₹{{ inr(c.taxable) }}</span>
+                  </div>
+                  <div class="flex justify-between gap-2">
+                    <span class="text-gray-500">GST ({{ c.gstRate }}%)</span>
+                    <span>₹{{ inr(c.gst) }}</span>
+                  </div>
+                  <div
+                    class="flex justify-between gap-2 border-t border-gray-200 dark:border-gray-700 pt-1 font-semibold"
+                  >
+                    <span>Total (Inc. GST)</span>
+                    <span>₹{{ inr(c.amount) }}</span>
+                  </div>
+                </div>
               </div>
             }
           </li>
@@ -281,61 +339,43 @@
         <p-card styleClass="bg-white shadow-sm">
           <b>Order summary</b>
 
-          <!-- Discount on the cart value -->
-          <div class="flex flex-col gap-2 mt-4">
-            <span class="text-sm text-gray-600 dark:text-gray-300"
-              >Discount on cart value</span
-            >
-            <p-selectbutton
-              [options]="discountOptions"
-              optionLabel="label"
-              optionValue="value"
-              [allowEmpty]="false"
-              size="small"
-              [ngModel]="discountType()"
-              (ngModelChange)="onDiscountTypeChange($event)"
-              ariaLabel="Discount type"
-            />
-            <input
-              pInputText
-              type="number"
-              min="0"
-              [attr.max]="discountType() === 'percent' ? 100 : subtotal()"
-              class="w-full rounded-lg"
-              [placeholder]="
-                discountType() === 'percent'
-                  ? 'Discount % (0 - 100)'
-                  : 'Discount amount (₹)'
-              "
-              [ngModel]="discountInput()"
-              (ngModelChange)="discountInput.set($event)"
-              aria-label="Discount value"
-              (keydown.enter)="closeKeyboard($event)"
-            />
-            @if (discountError()) {
-              <small class="text-red-600">{{ discountError() }}</small>
-            }
-          </div>
-
           <!-- Totals -->
-          <div class="flex flex-col gap-2 mt-5 text-sm tabular-nums">
+          <div class="flex flex-col gap-2 mt-4 text-sm tabular-nums">
             <div class="flex justify-between">
-              <span>Cart value ({{ items().length }})</span>
-              <span>₹{{ inr(subtotal()) }}</span>
+              <span
+                >Cart value before discount
+                <span class="text-xs text-gray-500"
+                  >({{ items().length }}
+                  {{ items().length === 1 ? "piece" : "pieces" }})</span
+                ></span
+              >
+              <span>₹{{ inr(cartValueBeforeDiscount()) }}</span>
             </div>
-            @if (piecesDiscount() > 0) {
-              <p class="text-xs text-gray-500 -mt-1">
-                Includes piece discounts of ₹{{ inr(piecesDiscount()) }}
-              </p>
-            }
-            <div class="flex justify-between text-emerald-700">
+            <div
+              class="flex justify-between text-emerald-700 dark:text-emerald-400"
+            >
               <span
                 >Discount
-                @if (discountType() === "percent" && discountAmount() > 0) {
-                  ({{ discountInput() }}%)
+                @if (discountPercent() > 0) {
+                  ({{ discountPercent() }}%)
                 }
               </span>
-              <span>- ₹{{ inr(discountAmount()) }}</span>
+              <span>- ₹{{ inr(discountTotal()) }}</span>
+            </div>
+            <div
+              class="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-2"
+            >
+              <span>Taxable value</span>
+              <span>₹{{ inr(taxableValue()) }}</span>
+            </div>
+            <div class="flex justify-between">
+              <span
+                >GST
+                @if (gstRate() !== null) {
+                  ({{ gstRate() }}%)
+                }
+              </span>
+              <span>₹{{ inr(gstTotal()) }}</span>
             </div>
             <div
               class="flex justify-between items-center border-t border-gray-200 dark:border-gray-700 pt-3 text-base font-bold"
@@ -353,7 +393,7 @@
             severity="contrast"
             styleClass="w-full"
             class="block w-full mt-5"
-            [disabled]="!items().length || !!discountError()"
+            [disabled]="!items().length"
             (onClick)="sendToInvoice()"
           />
         </p-card>

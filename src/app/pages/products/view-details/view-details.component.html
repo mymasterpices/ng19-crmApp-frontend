@@ -832,26 +832,17 @@
         }
       }
 
-      <!-- Add to cart (current product) -->
+      <!-- Add to cart / Update cart (current product) -->
       <div class="flex gap-2 justify-center items-center mt-3">
         <p-button
-          label="Comprare"
-          icon="pi pi-sliders-v"
-          routerLink="/products/compare"
-          class="w-full block"
-          styleClass="w-full"
-          severity="contrast"
-        />
-        <!-- <p-button
           (onClick)="finalize()"
-          [label]="cartLabel()"
-          [icon]="favIcon() ? 'pi pi-trash' : 'pi pi-shopping-cart'"
-          [severity]="favIcon() ? 'danger' : 'contrast'"
-          [outlined]="favIcon()"
-          [disabled]="!currentItem()"
+          [label]="cartButtonLabel()"
+          [icon]="cartButtonIcon()"
+          [severity]="cartAction() === 'update' ? 'warn' : 'contrast'"
+          [disabled]="!currentItem() || cartAction() === 'added'"
           class="w-full block"
           styleClass="w-full"
-        ></p-button> -->
+        />
 
         <p-button
           (onClick)="visible = true"
