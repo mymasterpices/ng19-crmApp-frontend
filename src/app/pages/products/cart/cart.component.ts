@@ -8,6 +8,9 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 import { environment } from '../../../../environments/environment';
+import { ApiService } from '../../../services/api.service';
+import { jsPDF } from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 // ─────────────────────────────────────────────
 // Constants & helpers
@@ -285,6 +288,7 @@ export class CartComponent {
   private location = inject(Location);
   private confirm = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private _apiService = inject(ApiService);
 
   // ── State ──
   items = signal<any[]>(this.readCart());
@@ -355,21 +359,126 @@ export class CartComponent {
   }
 
   removeItem(code: string): void {
-    this.writeCart(
-      this.items().filter((i) => normCode(i?.jewel_code) !== normCode(code)),
-    );
+    this.confirm.confirm({
+      header: 'Remove item',
+      message: 'Remove this item from the cart?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        label: 'Cancel',
+        severity: 'contrast',
+      },
+      acceptButtonProps: {
+        label: 'Delete',
+        severity: 'danger',
+        outlined: true,
+      },
+
+      accept: () => {
+        this.writeCart(
+          this.items().filter(
+            (i) => normCode(i?.jewel_code) !== normCode(code),
+          ),
+        );
+      },
+    });
   }
 
-  clearCart(): void {
-    this.confirm.confirm({
-      header: 'Clear cart',
-      message: 'Remove all pieces from the cart?',
-      icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Clear',
-      rejectLabel: 'Cancel',
-      accept: () => {
-        this.writeCart([]);
-        this.openSpecs.set(new Set());
+  // clearCart(): void {
+  //   this.confirm.confirm({
+  //     header: 'Clear cart',
+  //     message: 'Remove all pieces from the cart?',
+  //     icon: 'pi pi-exclamation-triangle',
+  //     acceptLabel: 'Clear',
+  //     rejectLabel: 'Cancel',
+  //     accept: () => {
+  //       this.writeCart([]);
+  //       this.openSpecs.set(new Set());
+  //     },
+  //   });
+  // }
+
+  //save for later action
+
+  loading = signal(false);
+
+  saveForLater(): void {
+    // Generate the latest invoice draft from the current cart
+    this.sendToInvoice();
+    //enble loading state
+    this.loading.set(true);
+
+    const draftData = localStorage.getItem(INVOICE_DRAFT_KEY);
+
+    if (!draftData) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Warning',
+        detail: 'Unable to find the invoice draft.',
+      });
+      return;
+    }
+
+    let draft: any;
+
+    try {
+      draft = JSON.parse(draftData);
+    } catch (error) {
+      console.error('Invalid invoice draft:', error);
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'Invalid invoice draft data.',
+      });
+      return;
+    }
+
+    if (
+      !draft.items ||
+      !Array.isArray(draft.items) ||
+      draft.items.length === 0
+    ) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Empty Draft',
+        detail: 'No invoice products available to save.',
+      });
+      return;
+    }
+
+    console.log('Invoice draft being sent to Google Sheets:', draft);
+
+    // Send the COMPLETE invoice draft object, not savedItems
+    this._apiService.saveForLater(draft).subscribe({
+      next: (res: any) => {
+        if (res.success) {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Saved for later successfully!',
+          });
+
+          // Remove the draft only after successful saving
+          // localStorage.removeItem(INVOICE_DRAFT_KEY);
+        }
+
+        this.loading.set(false);
+      },
+
+      error: (err: any) => {
+        console.error('Save invoice draft API error:', err);
+        console.error('Backend response:', err.error);
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail:
+            err.error?.message ||
+            err.error?.error ||
+            'Failed to save invoice draft.',
+        });
       },
     });
   }
@@ -385,6 +494,229 @@ export class CartComponent {
   isSpecOpen(code: string): boolean {
     return this.openSpecs().has(code);
   }
+
+  // PDF GENERATION FOR SELECTIONS
+  // ── Create PDF ──
+  pdfLoading = signal(false);
+
+  async createPdf(): Promise<void> {
+    if (!this.cards().length || this.pdfLoading()) return;
+    this.pdfLoading.set(true);
+
+    try {
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const M = 14; // page margin
+      const cardW = pageW - M * 2;
+      const rs = (n: number) => `Rs. ${this.inr(n)}`;
+      const GREEN: [number, number, number] = [4, 120, 87];
+      const GREY: [number, number, number] = [107, 114, 128];
+      const DARK: [number, number, number] = [17, 24, 39];
+
+      // ── Header ──
+      doc
+        .setFont('helvetica', 'bold')
+        .setFontSize(16)
+        .setTextColor(...DARK);
+      doc.text('Cart', M, 16);
+      doc
+        .setFont('helvetica', 'normal')
+        .setFontSize(9)
+        .setTextColor(...GREY);
+      const n = this.cards().length;
+      doc.text(`${n} ${n === 1 ? 'piece' : 'pieces'}`, M + 14, 16);
+      doc.text(new Date().toLocaleDateString('en-IN'), pageW - M, 16, {
+        align: 'right',
+      });
+
+      let y = 24;
+
+      // ── One card per piece ──
+      for (const c of this.cards()) {
+        // Right-hand lines
+        const right: {
+          text: string;
+          size: number;
+          color: [number, number, number];
+          bold?: boolean;
+        }[] = [];
+
+        const diamond = c.groups.find((g) => g.title === 'Diamond');
+        const stone = c.groups.find((g) => g.title === 'Colour stone');
+
+        right.push({
+          text: `Metal amount: ${rs(c.metal.amount)}`,
+          size: 8,
+          color: GREY,
+        });
+        if (diamond) {
+          right.push({
+            text: `Total diamond amount: ${rs(diamond.net)}`,
+            size: 8,
+            color: GREY,
+          });
+        }
+        if (stone) {
+          right.push({
+            text: `Total stone amount: ${rs(stone.net)}`,
+            size: 8,
+            color: GREY,
+          });
+        }
+        right.push({ text: rs(c.amount), size: 11, color: DARK, bold: true });
+        right.push({
+          text: `Inc. GST ${c.gstRate}% · ${rs(c.gst)}`,
+          size: 7,
+          color: GREY,
+        });
+
+        const cardH = Math.max(32, 8 + right.length * 4.8);
+
+        // New page if the card does not fit
+        if (y + cardH > pageH - M) {
+          doc.addPage();
+          y = M;
+        }
+
+        // Card box
+        doc.setDrawColor(229, 231, 235).setFillColor(255, 255, 255);
+        doc.roundedRect(M, y, cardW, cardH, 2, 2, 'FD');
+
+        // Image
+        const imgSize = 24;
+        const imgX = M + 4;
+        const imgY = y + 4;
+        doc.setFillColor(255, 247, 237);
+        doc.roundedRect(imgX, imgY, imgSize, imgSize, 1.5, 1.5, 'F');
+        const img = await this.toDataUrl(
+          this.imageUrl(c.code, c.item.product_image_url),
+        );
+        if (img) {
+          try {
+            const fmt = /^data:image\/png/i.test(img) ? 'PNG' : 'JPEG';
+            doc.addImage(img, fmt, imgX, imgY, imgSize, imgSize);
+          } catch {
+            /* unsupported image – keep the empty box */
+          }
+        } else {
+          doc.setFontSize(7).setTextColor(156, 163, 175);
+          doc.text('No image', imgX + imgSize / 2, imgY + imgSize / 2, {
+            align: 'center',
+          });
+        }
+
+        // Left text: code, title, summary
+        const textX = imgX + imgSize + 4;
+        doc
+          .setFont('courier', 'normal')
+          .setFontSize(7)
+          .setTextColor(...GREY);
+        doc.text(String(c.code ?? ''), textX, y + 8);
+        doc
+          .setFont('helvetica', 'bold')
+          .setFontSize(10)
+          .setTextColor(...DARK);
+        doc.text(doc.splitTextToSize(c.title, 70).slice(0, 1), textX, y + 13);
+        doc
+          .setFont('helvetica', 'normal')
+          .setFontSize(8)
+          .setTextColor(...GREY);
+        doc.text(
+          doc.splitTextToSize(c.summary || '', 70).slice(0, 3),
+          textX,
+          y + 18,
+        );
+
+        // Right text (right aligned)
+        const rx = M + cardW - 4;
+        let ry = y + 8;
+        for (const r of right) {
+          doc
+            .setFont('helvetica', r.bold ? 'bold' : 'normal')
+            .setFontSize(r.size)
+            .setTextColor(...r.color);
+          doc.text(r.text, rx, ry, { align: 'right' });
+          ry += r.size >= 10 ? 5.5 : 4.4;
+        }
+
+        y += cardH + 4;
+      }
+
+      // ── Order summary ──
+      const rate = this.gstRate();
+      const discPct = this.discountPercent();
+      const body: any[] = [
+        [
+          `Cart value before discount (${n} ${n === 1 ? 'piece' : 'pieces'})`,
+          rs(this.cartValueBeforeDiscount()),
+        ],
+        [
+          `Discount${discPct > 0 ? ` (${discPct}%)` : ''}`,
+          `- ${rs(this.discountTotal())}`,
+        ],
+        ['Taxable value', rs(this.taxableValue())],
+        [`GST${rate !== null ? ` (${rate}%)` : ''}`, rs(this.gstTotal())],
+        ['Total (Inc. GST)', rs(this.total())],
+      ];
+
+      if (y + 50 > pageH - M) {
+        doc.addPage();
+        y = M;
+      }
+
+      autoTable(doc, {
+        startY: y + 2,
+        head: [['Order summary', '']],
+        body,
+        theme: 'plain',
+        margin: { left: M, right: M },
+        styles: { fontSize: 9, cellPadding: 2.5, textColor: DARK },
+        headStyles: { fontStyle: 'bold', fontSize: 11 },
+        columnStyles: { 1: { halign: 'right' } },
+        didParseCell: (d) => {
+          if (d.section !== 'body') return;
+          if (d.row.index === 1) d.cell.styles.textColor = GREEN;
+          if (d.row.index === body.length - 1) {
+            d.cell.styles.fontStyle = 'bold';
+            d.cell.styles.fontSize = 11;
+            d.cell.styles.fillColor = [229, 231, 235];
+          }
+        },
+      });
+
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+      doc.save(`cart-${stamp}.pdf`);
+    } catch (err) {
+      console.error('Cart PDF error:', err);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Failed',
+        detail: 'Could not create the PDF',
+      });
+    } finally {
+      this.pdfLoading.set(false);
+    }
+  }
+  /** Loads an image as a data URL; returns null on CORS/404 errors. */
+  private async toDataUrl(url: string): Promise<string | null> {
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const blob = await res.blob();
+      return await new Promise<string>((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result as string);
+        r.onerror = reject;
+        r.readAsDataURL(blob);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  // END CODE FOR PDF GENERATION
 
   sendToInvoice(): void {
     if (!this.items().length) return;

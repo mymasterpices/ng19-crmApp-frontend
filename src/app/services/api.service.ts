@@ -193,4 +193,12 @@ export class ApiService {
     const data = localStorage.getItem('saveItems');
     return data ? JSON.parse(data) : [];
   }
+
+  // SAVE FOR LATER, PRODUCT DATA FROM LOCALSTORAGE TO GOOGLE SHEET
+
+  saveForLater(draft: any) {
+    return this.http.post<any>(`${this.baseUrl}/api/products/save-for-later`, {
+      draft,
+    });
+  }
 }

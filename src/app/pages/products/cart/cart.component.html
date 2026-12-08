@@ -23,14 +23,36 @@
     </div>
 
     @if (items().length) {
-      <p-button
-        label="Clear cart"
-        icon="pi pi-trash"
-        severity="danger"
-        [text]="true"
-        size="small"
-        (onClick)="clearCart()"
-      />
+      <div class="flex gap-2">
+        <p-button
+          [label]="loading() ? 'Saving...' : 'Save for later'"
+          [loading]="loading()"
+          (onClick)="saveForLater()"
+          icon="pi pi-heart"
+          severity="info"
+          size="small"
+          [rounded]="true"
+        />
+        <p-button
+          [label]="pdfLoading() ? 'Creating...' : 'Create PDF'"
+          [loading]="pdfLoading()"
+          (onClick)="createPdf()"
+          icon="pi pi-file-pdf"
+          severity="contrast"
+          [outlined]="true"
+          size="small"
+          [rounded]="true"
+        />
+
+        <!-- <p-button
+          label="Remove all"
+          icon="pi pi-trash"
+          severity="danger"
+          size="small"
+          [rounded]="true"
+          (onClick)="clearCart()"
+        /> -->
+      </div>
     }
   </div>
 

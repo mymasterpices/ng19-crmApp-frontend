@@ -18,13 +18,14 @@ import { Drawer } from 'primeng/drawer';
 import { TooltipModule } from 'primeng/tooltip';
 import { FloatLabel } from 'primeng/floatlabel';
 import { Message } from 'primeng/message';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ImageModule } from 'primeng/image';
 import { ApiService } from '../../../services/api.service';
 import { SaveitemsService } from '../../../services/saveitems.service';
 import { environment } from '../../../../environments/environment';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 // ─────────────────────────────────────────────
 // Types & constants
@@ -241,9 +242,11 @@ function buildBreakup(
     ImageModule,
     IconFieldModule,
     InputIconModule,
+    ConfirmDialogModule,
   ],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',
+  providers: [ConfirmationService],
 })
 export class ViewDetailsComponent implements OnInit {
   // ── Dependencies ──
@@ -254,6 +257,7 @@ export class ViewDetailsComponent implements OnInit {
   private messageService = inject(MessageService);
   private router = inject(Router);
   private location = inject(Location);
+  private confirmationService = inject(ConfirmationService);
 
   goBack(fallback = '/products/product-search'): void {
     // history.length > 1 means there is a previous page in this tab
@@ -937,8 +941,28 @@ export class ViewDetailsComponent implements OnInit {
 
   /** Trash button in the lists: removes only that jewel_code */
   removeItemfromfavList(code: string): void {
-    this.removeSaved(code);
-    this.getList();
+    this.confirmationService.confirm({
+      header: 'Remove item',
+      message:
+        ' Applied discount on item will be lost too.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove',
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        label: 'Cancel',
+        severity: 'contrast',
+      },
+      acceptButtonProps: {
+        label: 'Delete',
+        severity: 'danger',
+        outlined: true,
+      },
+
+      accept: () => {
+        this.removeSaved(code);
+        this.getList();
+      },
+    });
   }
 
   /** true when the list entry is the product currently open */

@@ -441,6 +441,11 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
           this.toast('error', 'Not Found', `No product found for ${term}`);
         }
         this.searchResult.set(list);
+
+        // Close the on-screen keyboard once a product is found
+        if (list.length) {
+          (document.activeElement as HTMLElement | null)?.blur();
+        }
       },
       error: (err) => {
         console.error('Search API Error:', err);
