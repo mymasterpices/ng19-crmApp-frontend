@@ -4,7 +4,7 @@ import { Observable, of } from 'rxjs';
 import { DatePipe, DecimalPipe, formatDate } from '@angular/common';
 import { HttpParams } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ChartModule } from 'primeng/chart';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -91,6 +91,8 @@ export class OverviewComponent implements OnInit {
   private _orderService = inject(OrderServices);
   private _messageService = inject(MessageService);
 
+  private router = inject(Router);
+
   userName = this._authService.getUserName();
   userRole = this._authService.getUserRole();
   today = new Date();
@@ -165,6 +167,11 @@ export class OverviewComponent implements OnInit {
     this.loadMissedFollowups();
     this.loadTodaysFollowups();
     this.loadOrders();
+
+    //redirect to product search page if username is "Sales"
+    if (this.userName === 'Sales') {
+      this.router.navigate(['/products/product-search']);
+    }
   }
 
   /** Calls svc[method]; a wrong/missing method logs a clear error instead of throwing. */
