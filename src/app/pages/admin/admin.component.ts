@@ -71,6 +71,11 @@ export class AdminComponent implements OnInit {
 
   isDark = signal<boolean>(false);
 
+  /** Username "Sales" sees only Product Search, Videos and Image Search */
+  get isSalesUser(): boolean {
+    return (this.userName ?? '').trim().toLowerCase() === 'sales';
+  }
+
   /** Sidebar visibility; remembered across reloads. Defaults to open. */
   sidebarOpen = signal<boolean>(this.readSidebar());
 

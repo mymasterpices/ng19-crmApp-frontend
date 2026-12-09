@@ -107,85 +107,200 @@
     <div
       class="py-5 px-3 h-full overflow-y-auto backdrop:blur-sm bg-opacity-30 dark:bg-opacity-30"
     >
-      <ul class="space-y-1 pb-14 mb-6">
-        @if (userRole === "karigar") {
-          <li>
-            <a
-              (click)="drawerNavigation = false"
-              routerLink="/karigar/karigar-dashboard"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-th-large px-2"></i> Dashboard
-              </span>
-            </a>
-          </li>
-        } @else {
-          <li>
-            <a
-              (click)="drawerNavigation = false"
-              routerLink="/overview"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-th-large px-2"></i> Overview
-              </span>
-            </a>
-          </li>
-          <li>
-            <a
-              (click)="drawerNavigation = false"
-              routerLink="/customers/view-all"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-users px-2"></i> Customers
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('followup')"
-              routerLink="/followup/todays"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-replay px-2"></i>Today's FU
-              </span>
-            </a>
-          </li>
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('followup')"
-              routerLink="/followup/missed"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-exclamation-triangle px-2"></i> Missed FU
-              </span>
-            </a>
-          </li>
-
-          @if (userRole !== "user") {
+      @if (isSalesUser || userRole === "admin" || userRole === "superadmin") {
+        <ul class="space-y-1 pb-14 mb-6">
+          @if (userRole === "karigar") {
             <li>
               <a
-                (click)="drawerNavigation = false; toggleMenu('products')"
-                routerLink="/products/view-all"
+                (click)="drawerNavigation = false"
+                routerLink="/karigar/karigar-dashboard"
                 routerLinkActive="bg-zinc-200 !text-zinc-900"
                 class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
               >
                 <span class="flex-1 text-left">
-                  <i class="pi pi-box px-2"></i> Products
+                  <i class="pi pi-th-large px-2"></i> Dashboard
                 </span>
               </a>
             </li>
+          } @else {
+            <li>
+              <a
+                (click)="drawerNavigation = false"
+                routerLink="/overview"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-th-large px-2"></i> Overview
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                (click)="drawerNavigation = false"
+                routerLink="/customers/view-all"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-users px-2"></i> Customers
+                </span>
+              </a>
+            </li>
+
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('followup')"
+                routerLink="/followup/todays"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-replay px-2"></i>Today's FU
+                </span>
+              </a>
+            </li>
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('followup')"
+                routerLink="/followup/missed"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-exclamation-triangle px-2"></i> Missed FU
+                </span>
+              </a>
+            </li>
+
+            @if (userRole !== "user") {
+              <li>
+                <a
+                  (click)="drawerNavigation = false; toggleMenu('products')"
+                  routerLink="/products/view-all"
+                  routerLinkActive="bg-zinc-200 !text-zinc-900"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                >
+                  <span class="flex-1 text-left">
+                    <i class="pi pi-box px-2"></i> Products
+                  </span>
+                </a>
+              </li>
+            }
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('products')"
+                routerLink="/products/product-search"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-objects-column px-2"></i> Product Search
+                </span>
+              </a>
+            </li>
+
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('enquiries')"
+                routerLink="/enquiries"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-pen-to-square px-2"></i> Enquiries
+                </span>
+              </a>
+            </li>
+
+            <li>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('videos')"
+                routerLink="/videos/view-all"
+                routerLinkActive="bg-zinc-200 !text-zinc-900"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              >
+                <span class="flex-1 text-left">
+                  <i class="pi pi-video px-2"></i> Videos
+                </span>
+              </a>
+            </li>
+            <ul
+              class="pt-5 mt-5 space-y-2 border-t border-zinc-200 dark:border-zinc-700"
+            >
+              <li>
+                <a
+                  (click)="drawerNavigation = false; toggleMenu('soldItems')"
+                  routerLink="image-search"
+                  routerLinkActive="bg-zinc-200 !text-zinc-900"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                >
+                  <span class="flex-1 text-left">
+                    <i class="pi pi-search px-2"></i> Image Search
+                  </span>
+                </a>
+              </li>
+
+              <li>
+                <a
+                  (click)="drawerNavigation = false; toggleMenu('soldItems')"
+                  routerLink="sold-items/sold-items"
+                  routerLinkActive="bg-zinc-200 !text-zinc-900"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                >
+                  <span class="flex-1 text-left">
+                    <i class="pi pi-list-check px-2"></i> Sold List
+                  </span>
+                </a>
+              </li>
+
+              @if (userRole !== "user") {
+                <li>
+                  <a
+                    (click)="drawerNavigation = false"
+                    routerLink="manage-targets"
+                    routerLinkActive="bg-zinc-200 !text-zinc-900"
+                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  >
+                    <span class="flex-1 text-left">
+                      <i class="pi pi-bullseye px-2"></i> Manage Targets
+                    </span>
+                  </a>
+                </li>
+              }
+
+              <li>
+                <a
+                  (click)="drawerNavigation = false"
+                  routerLink="orders/order-dashboard"
+                  routerLinkActive="bg-zinc-200 !text-zinc-900"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                >
+                  <span class="flex-1 text-left">
+                    <i class="pi pi-clipboard px-2"></i> Orders
+                  </span>
+                </a>
+              </li>
+
+              @if (userRole === "superadmin") {
+                <li>
+                  <a
+                    (click)="drawerNavigation = false; toggleMenu('users')"
+                    routerLink="/all-users"
+                    routerLinkActive="bg-zinc-200 !text-zinc-900"
+                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  >
+                    <span class="flex-1 text-left">
+                      <i class="pi pi-user px-2"></i> Users
+                    </span>
+                  </a>
+                </li>
+              }
+            </ul>
           }
+        </ul>
+      } @else {
+        <ul class="space-y-1 pb-14 mb-6">
           <li>
             <a
               (click)="drawerNavigation = false; toggleMenu('products')"
@@ -195,19 +310,6 @@
             >
               <span class="flex-1 text-left">
                 <i class="pi pi-objects-column px-2"></i> Product Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('enquiries')"
-              routerLink="/enquiries"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-pen-to-square px-2"></i> Enquiries
               </span>
             </a>
           </li>
@@ -224,80 +326,8 @@
               </span>
             </a>
           </li>
-          <ul
-            class="pt-5 mt-5 space-y-2 border-t border-zinc-200 dark:border-zinc-700"
-          >
-            <li>
-              <a
-                (click)="drawerNavigation = false; toggleMenu('soldItems')"
-                routerLink="image-search"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-search px-2"></i> Image Search
-                </span>
-              </a>
-            </li>
-
-            <li>
-              <a
-                (click)="drawerNavigation = false; toggleMenu('soldItems')"
-                routerLink="sold-items/sold-items"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-list-check px-2"></i> Sold List
-                </span>
-              </a>
-            </li>
-
-            @if (userRole !== "user") {
-              <li>
-                <a
-                  (click)="drawerNavigation = false"
-                  routerLink="manage-targets"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-                >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-bullseye px-2"></i> Manage Targets
-                  </span>
-                </a>
-              </li>
-            }
-
-            <li>
-              <a
-                (click)="drawerNavigation = false"
-                routerLink="orders/order-dashboard"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-clipboard px-2"></i> Orders
-                </span>
-              </a>
-            </li>
-
-            @if (userRole === "superadmin") {
-              <li>
-                <a
-                  (click)="drawerNavigation = false; toggleMenu('users')"
-                  routerLink="/all-users"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
-                >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-user px-2"></i> Users
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-        }
-      </ul>
+        </ul>
+      }
     </div>
     <div
       class="absolute bottom-0 left-0 justify-center p-4 space-x-4 w-full lg:flex bg-white dark:bg-slate-900 z-20 border-t border-zinc-200 dark:border-zinc-700"
