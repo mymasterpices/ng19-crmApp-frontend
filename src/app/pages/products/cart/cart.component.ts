@@ -11,6 +11,18 @@ import { environment } from '../../../../environments/environment';
 import { ApiService } from '../../../services/api.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { Dialog } from 'primeng/dialog';
+
+import {
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { Textarea } from 'primeng/textarea';
+import { FloatLabelModule } from 'primeng/floatlabel';
 
 // ─────────────────────────────────────────────
 // Constants & helpers
@@ -278,7 +290,17 @@ function buildCard(item: any): CartCard {
 // ─────────────────────────────────────────────
 @Component({
   selector: 'app-cart',
-  imports: [RouterLink, ButtonModule, CardModule, ConfirmDialogModule],
+  imports: [
+    RouterLink,
+    ButtonModule,
+    CardModule,
+    ConfirmDialogModule,
+    Dialog,
+    ReactiveFormsModule,
+    InputTextModule,
+    Textarea,
+    FloatLabelModule,
+  ],
   providers: [ConfirmationService],
   templateUrl: './cart.component.html',
   styleUrl: './cart.component.css',
@@ -493,6 +515,52 @@ export class CartComponent {
 
   isSpecOpen(code: string): boolean {
     return this.openSpecs().has(code);
+  }
+
+  // ── Customer form (opens on "Send to invoice") ──
+  invoiceFormOpen = signal(false);
+  customer = signal<{
+    name: string;
+    contact_number: string;
+    address: string;
+  } | null>(null);
+
+  customerForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+    contact_number: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/^\d{10}$/)],
+    }),
+    address: new FormControl('', { nonNullable: true }), // optional
+  });
+
+  openInvoiceForm(): void {
+    if (!this.items().length) return;
+    this.invoiceFormOpen.set(true);
+  }
+
+  submitCustomerForm(): void {
+    if (this.customerForm.invalid) {
+      this.customerForm.markAllAsTouched();
+      return;
+    }
+    const v = this.customerForm.getRawValue();
+    this.customer.set({
+      name: v.name.trim(),
+      contact_number: v.contact_number.trim(),
+      address: v.address.trim(),
+    });
+
+    // Existing process: builds the draft, then makes the API call
+    this.saveForLater();
+
+    // The draft is already built, so clear it to keep "Save for later" unaffected
+    this.customer.set(null);
+    this.invoiceFormOpen.set(false);
+    this.customerForm.reset();
   }
 
   // PDF GENERATION FOR SELECTIONS
@@ -756,6 +824,7 @@ export class CartComponent {
       taxable_value: this.taxableValue(),
       gst_rate: this.gstRate(),
       gst_amount: this.gstTotal(),
+      customer: this.customer(), // null unless the form was filled
       total: this.total(),
     };
 

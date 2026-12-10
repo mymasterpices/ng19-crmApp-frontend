@@ -478,20 +478,19 @@
   <!-- ───── Right: search + discount + cart list ───── -->
   <div class="container w-full lg:w-2/7 flex flex-col gap-4">
     <!-- Search by tag number -->
-    <div class="flex gap-2">
-      <p-iconfield class="w-full">
-        <p-inputicon styleClass="pi pi-search" />
+    <div class="">
+      <p-floatlabel variant="in">
         <input
           pInputText
-          id="tagSearch"
-          type="text"
-          class="input rounded-lg w-full uppercase"
-          [(ngModel)]="searchCode"
-          (input)="searchTag()"
+          id="in_label"
           autocomplete="off"
-          placeholder="Search tag"
+          [(ngModel)]="searchCode"
+          (ngModelChange)="onCodeChange($event)"
+          class="w-full"
+          styleClass="w-full"
         />
-      </p-iconfield>
+        <label for="in_label">Search Tag: DR0001</label>
+      </p-floatlabel>
     </div>
 
     <!-- Discount card -->
@@ -833,169 +832,43 @@
       }
 
       <!-- Add to cart / Update cart (current product) -->
-      <div class="flex gap-2 justify-center items-center mt-3">
-        <p-button
-          (onClick)="finalize()"
-          [label]="cartButtonLabel()"
-          [icon]="cartButtonIcon()"
-          [severity]="cartAction() === 'update' ? 'warn' : 'contrast'"
-          [disabled]="!currentItem() || cartAction() === 'added'"
-          class="w-full block"
-          styleClass="w-full"
-        />
-
-        <p-button
-          (onClick)="visible = true"
-          icon="pi pi-list"
-          severity="contrast"
-          label="List"
-          [outlined]="true"
-        >
-          <div class="indicator">
-            @if (showIndicator()) {
-              <span class="indicator-item status status-success"></span>
-            }
-          </div>
-        </p-button>
-      </div>
-    </p-card>
-  </div>
-</section>
-
-<!-- ═════════════ Favorite list drawer ═════════════ -->
-<p-drawer
-  [(visible)]="visible"
-  position="right"
-  styleClass="!w-full md:!w-[26rem]"
->
-  <ng-template #header>
-    <div>
-      <h2 class="font-semibold">Cart</h2>
-      <p class="text-sm">
-        {{ myChoiceList().length }}
-        {{ myChoiceList().length === 1 ? "item" : "items" }}
-      </p>
-    </div>
-  </ng-template>
-
-  <!-- List -->
-  @for (fav of myChoiceList(); track fav.jewel_code) {
-    <article
-      class="flex gap-4 my-2 dark:border-[#333] border border-[#dadada] rounded-xl p-2"
-    >
-      <img
-        [src]="favImage(fav.jewel_code)"
-        [alt]="fav.jewel_code"
-        (error)="onFavImgError(fav.jewel_code)"
-        class="w-20 h-20 object-cover rounded-lg shrink-0 cursor-pointer"
-        routerLink="/view-details/{{ fav.jewel_code }}"
-      />
-
-      <div class="flex-1 min-w-0 flex flex-col">
-        <div class="flex items-start justify-between gap-3">
-          <div
-            class="min-w-0 cursor-pointer"
-            routerLink="/view-details/{{ fav.jewel_code }}"
-          >
-            <p class="text-xs text-gray-500 dark:text-gray-300">
-              {{ fav.jewel_code }}
-            </p>
-            <h5 class="truncate text-xs">
-              {{ fav.product_category | titlecase }} -
-              {{ fav.sub_category || fav.subcategory | titlecase }}
-            </h5>
-            <span class="text-sm text-gray-500 dark:text-gray-100">
-              Discount:
-              @if (fav.discount_amount > 0) {
-                <span class="text-emerald-600 dark:text-emerald-400">
-                  ₹{{ fav.discount_amount | number: "1.0-0" : "en-IN" }}
-                </span>
-              } @else {
-                N/a
-              }
-            </span>
-          </div>
+      <div class="mt-3">
+        <div class="flex gap-2">
+          <p-button
+            (onClick)="finalize()"
+            [label]="cartButtonLabel()"
+            [icon]="cartButtonIcon()"
+            [severity]="cartAction() === 'update' ? 'warn' : 'contrast'"
+            [disabled]="!currentItem() || cartAction() === 'added'"
+            class="w-full block"
+            styleClass="w-full"
+          />
 
           <p-button
-            type="button"
-            icon="pi pi-trash"
-            severity="danger"
-            [text]="true"
-            [rounded]="true"
-            size="small"
-            ariaLabel="Remove from favorites"
-            (onClick)="removeItemfromfavList(fav.jewel_code)"
-          />
+            icon="pi pi-arrow-right-arrow-left"
+            routerLink="/products/compare"
+            [disabled]="myChoiceList().length < 2"
+            label="Compare"
+            class="w-full"
+            styleClass="w-full"
+            severity="contrast"
+          >
+          </p-button>
         </div>
-
-        <!-- Final price (grand total when no discount was added) -->
-        <p class="">
-          ₹{{ fav.final_price || fav.grand_total | number: "1.0-0" : "en-IN" }}
-        </p>
-      </div>
-    </article>
-  } @empty {
-    <div
-      class="flex flex-col items-center justify-center gap-4 py-24 text-center"
-    >
-      <i class="pi pi-heart text-3xl text-[#b9a4a9]"></i>
-      <p class="text-lg">No favorites yet</p>
-      <p-button
-        routerLink="/products/product-search"
-        icon="pi pi-search"
-        label="Browse products"
-        severity="contrast"
-        [rounded]="true"
-      ></p-button>
-    </div>
-  }
-
-  @if (myChoiceList().length === 1) {
-    <div class="flex flex-col items-center gap-3 pt-8 pb-4 text-center">
-      <p-button
-        routerLink="/products/product-search"
-        icon="pi pi-search"
-        label="Search products"
-        severity="contrast"
-        [outlined]="true"
-        [rounded]="true"
-        size="small"
-      ></p-button>
-      <span class="text-sm">
-        <i class="pi pi-info-circle text-amber-600 mr-1"></i>
-        Add one more to compare
-      </span>
-    </div>
-  }
-
-  <!-- Footer -->
-  <ng-template #footer>
-    @if (myChoiceList().length > 0) {
-      <div class="grid grid-cols-[1fr_1.4fr] gap-3">
-        <p-button
-          icon="pi pi-arrow-right-arrow-left"
-          routerLink="/products/compare"
-          [disabled]="myChoiceList().length < 2"
-          label="Compare"
-          class="w-full"
-          styleClass="w-full"
-          severity="contrast"
-        >
-        </p-button>
 
         <p-button
           variant="outlined"
-          icon="pi pi-cart"
-          [label]="'Cart ₹' + (grandTotal() | number: '1.0-0' : 'en-IN')"
+          icon="pi pi-shopping-cart"
+          label="View Cart"
           class="w-full"
-          styleClass="w-full !cursor-pointer"
+          styleClass="w-full !cursor-pointer mt-2"
           severity="contrast"
           routerLink="/products/cart"
         >
         </p-button>
       </div>
-    }
-  </ng-template>
-</p-drawer>
+    </p-card>
+  </div>
+</section>
 
 <p-confirmdialog />

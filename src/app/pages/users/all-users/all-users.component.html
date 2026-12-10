@@ -1,8 +1,7 @@
 <!-- Header -->
-<div class="flex justify-between items-center">
-  <div class="wrapper flex justify-between gap-3">
-    <h2 class="text-xl font-semibold max-md:hidden">All Users</h2>
-
+<div class="">
+  <h2 class="text-xl font-semibold">All Users</h2>
+  <div class="flex justify-between items-center gap-3 mt-2">
     <p-floatlabel variant="in">
       <input
         #searchInput
@@ -12,14 +11,15 @@
       />
       <label>Search Customer</label>
     </p-floatlabel>
+    <p-button
+      icon="pi pi-plus"
+      class="right-3"
+      severity="contrast"
+      rounded="true"
+      size="small"
+      (onClick)="displayBasic = true"
+    ></p-button>
   </div>
-  <p-button
-    icon="pi pi-plus"
-    class="right-3"
-    severity="contrast"
-    rounded="true"
-    (onClick)="displayBasic = true"
-  ></p-button>
 </div>
 
 <!-- Users Table -->
@@ -32,6 +32,7 @@
       [rows]="15"
       [rowsPerPageOptions]="[15, 30, 45]"
       responsiveLayout="scroll"
+      size="small"
     >
       <ng-template pTemplate="header">
         <tr>
@@ -52,7 +53,7 @@
                 label="{{ user.username.charAt(0) || 'G' | titlecase }}"
                 shape="circle"
                 styleClass="mr-2"
-                class="!bg-emerald-500 border-1 dark:border-emerald-600 !text-white text-semibold"
+                class="!bg-slate-800 !text-white"
               />
               {{ user.username | titlecase }}
 
@@ -95,12 +96,11 @@
 </p-card>
 
 <!-- Change Password / Delete Drawer -->
-<p-drawer
+<p-dialog
   header="Change Password"
   [modal]="true"
   [(visible)]="change_password"
-  position="bottom"
-  [style]="{ height: '100%', width: '25%' }"
+  [style]="{ height: 'auto', width: '25%' }"
   styleClass="!w-full md:!w-80 lg:!w-[30rem]"
 >
   <form
@@ -132,6 +132,8 @@
         tooltipPosition="bottom"
         [rounded]="true"
         (click)="deleteCustomer(selectedUserId)"
+        rounded="true"
+        size="small"
       ></p-button>
 
       <!-- Update Button -->
@@ -142,11 +144,13 @@
           type="submit"
           icon="pi pi-check"
           [disabled]="changePasswordForm.invalid"
+          rounded="true"
+          size="small"
         ></p-button>
       </div>
     </div>
   </form>
-</p-drawer>
+</p-dialog>
 
 <!-- Add New User Drawer -->
 <p-drawer

@@ -1,25 +1,24 @@
 <!-- Floating Add Button -->
-<div class="flex justify-between items-center">
-  <div class="wrapper flex justify-between gap-3">
-    <h2 class="text-xl font-semibold max-md:hidden">Sold List</h2>
 
-    <p-floatlabel variant="in">
-      <input
-        #searchInput
-        pInputText
-        autocomplete="off"
-        (input)="getAllSoldItems(searchInput.value)"
-      />
-      <label>Find Sales Person/Tag no.</label>
-    </p-floatlabel>
-  </div>
+<h2 class="text-xl font-semibold max-md:hidden">Sold List</h2>
+<div class="flex justify-between items-center gap-3 mt-2">
+  <p-floatlabel variant="in">
+    <input
+      #searchInput
+      pInputText
+      autocomplete="off"
+      (input)="getAllSoldItems(searchInput.value)"
+    />
+    <label>Find Sales Person/Tag no.</label>
+  </p-floatlabel>
+
   <p-button
     icon="pi pi-plus"
     class="right-3"
     routerLink="/sold-items/sold-entry"
     severity="contrast"
-    size="large"
     rounded="true"
+    size="small"
   >
   </p-button>
 </div>
@@ -33,6 +32,7 @@
       [rowsPerPageOptions]="[10, 20, 30]"
       responsiveLayout="scroll"
       stripedRows
+      size="small"
     >
       <!-- Table Header -->
       <ng-template pTemplate="header">
@@ -53,7 +53,7 @@
 
       <!-- Table Body -->
       <ng-template pTemplate="body" let-item let-i="rowIndex">
-        <tr style="cursor: pointer">
+        <tr class="cursor-pointer text-sm">
           <td routerLink="/view-sold-items/{{ item._id }}">{{ i + 1 }}</td>
           <!-- Image column -->
           <td routerLink="/view-sold-items/{{ item._id }}">

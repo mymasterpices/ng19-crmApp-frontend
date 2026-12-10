@@ -76,7 +76,7 @@
   <!-- Header -->
   <div class="mb-6">
     <h1 class="text-2xl font-bold">Similarity Search</h1>
-    <p class="text-zinc-500 text-sm mt-1">
+    <p class="text-sm mt-1">
       Upload or capture a product image to find similar items or create a new
       order.
     </p>
@@ -120,6 +120,8 @@
             severity="secondary"
             styleClass="w-full"
             (onClick)="openFilePicker()"
+            rounded="true"
+            size="small"
           />
           <p-button
             label="Camera"
@@ -127,6 +129,8 @@
             severity="secondary"
             styleClass="w-full"
             (onClick)="openCamera()"
+            rounded="true"
+            size="small"
           />
         </div>
 
@@ -140,6 +144,8 @@
             [disabled]="!selectedFile() || loading()"
             [loading]="loading()"
             (onClick)="search()"
+            rounded="true"
+            size="small"
           />
           @if (selectedFile()) {
             <p-button
@@ -148,6 +154,8 @@
               [text]="true"
               pTooltip="Clear"
               (onClick)="clear()"
+              rounded="true"
+              size="small"
             />
           }
         </div>
@@ -321,7 +329,7 @@
           class="flex flex-col items-center justify-center h-64 gap-3 text-center"
         >
           <i class="pi pi-images text-5xl text-zinc-200"></i>
-          <p class="text-zinc-400 text-sm max-w-xs">
+          <p class="text-sm max-w-xs">
             Upload or take a photo of a product to find visually similar items.
           </p>
         </div>

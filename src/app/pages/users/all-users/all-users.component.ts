@@ -26,6 +26,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AvatarModule } from 'primeng/avatar';
 import { InputIconModule } from 'primeng/inputicon';
 import { IconFieldModule } from 'primeng/iconfield';
+import { DialogModule } from 'primeng/dialog';
 
 @Component({
   selector: 'app-all-users',
@@ -48,7 +49,8 @@ import { IconFieldModule } from 'primeng/iconfield';
     AvatarModule,
     InputIconModule,
     IconFieldModule,
-  ],
+    DialogModule
+],
   templateUrl: './all-users.component.html',
   styleUrl: './all-users.component.css',
 })

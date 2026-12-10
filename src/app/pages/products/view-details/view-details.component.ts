@@ -235,7 +235,6 @@ function buildBreakup(
     InputText,
     Card,
     ButtonModule,
-    Drawer,
     TooltipModule,
     FloatLabel,
     Message,
@@ -309,8 +308,6 @@ export class ViewDetailsComponent implements OnInit {
   stoneValue = signal(0);
   makingValue = signal(0);
 
-  // ── UI state ──
-  visible = false;
   placeholder = 'notfound.svg';
 
   // collapsible panels in the price table (all collapsed by default)
@@ -320,7 +317,7 @@ export class ViewDetailsComponent implements OnInit {
 
   // ── Favourite list state ──
   myChoiceList = signal<any[]>([]);
-  showIndicator = computed(() => this.myChoiceList().length > 0);
+
   private failedImages = signal<Set<string>>(new Set());
 
   /** Sum of saved final prices (falls back to grand_total for older saved items) */
@@ -466,7 +463,7 @@ export class ViewDetailsComponent implements OnInit {
 
   cartButtonLabel = computed(
     () =>
-      ({ add: 'Add to Cart', update: 'Update Cart', added: 'Added to Cart' })[
+      ({ add: 'Add to Cart', update: 'Update', added: 'Added' })[
         this.cartAction()
       ],
   );
@@ -927,9 +924,20 @@ export class ViewDetailsComponent implements OnInit {
   }
 
   /** Search box: load the product with the typed tag number */
+  //CHECK SEARCH INPUT CHARCTOR
+  onCodeChange(value: string): void {
+    this.searchCode = value ?? '';
+
+    // Only search once at least 5 characters are typed
+    if (this.searchCode.trim().length >= 7) {
+      //MAKE API CALL TO FIND THE DATA
+      this.searchTag();
+    }
+  }
+
   searchTag(): void {
     const code = normCode(this.searchCode);
-    this.searchCode = '';
+
     if (!code) return;
 
     // already open → nothing to do
@@ -943,8 +951,7 @@ export class ViewDetailsComponent implements OnInit {
   removeItemfromfavList(code: string): void {
     this.confirmationService.confirm({
       header: 'Remove item',
-      message:
-        ' Applied discount on item will be lost too.',
+      message: ' Applied discount on item will be lost too.',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Remove',
       rejectLabel: 'Cancel',

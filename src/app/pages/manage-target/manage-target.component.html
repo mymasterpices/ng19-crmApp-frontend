@@ -3,17 +3,15 @@
 <div class="mx-auto pb-6">
   <div class="flex items-center gap-4 mb-6">
     <div
-      class="w-12 h-12 rounded-4xl bg-gray-900 dark:bg-gray-800 text-white flex items-center justify-center shadow-lg"
+      class="w-12 h-12 rounded-4xl bg-slate-900 dark:bg-slate-700 text-white flex items-center justify-center"
     >
-      <i class="pi pi-plus text-xl"></i>
+      <i class="pi pi-wave-pulse text-xl"></i>
     </div>
     <div>
       <h2 class="text-2xl font-bold dark:text-gray-100 text-gray-900 m-0">
         Set Store-Wide Target
       </h2>
-      <p class="text-sm text-gray-400 m-0">
-        Set monthly goals for the entire store
-      </p>
+      <p class="text-sm m-0">Set monthly goals for the entire store</p>
     </div>
   </div>
 
@@ -147,6 +145,8 @@
           severity="secondary"
           variant="text"
           (onClick)="targetForm.reset()"
+          rounded="true"
+          size="small"
         >
         </p-button>
         <p-button
@@ -156,6 +156,8 @@
           [loading]="isSaving"
           severity="contrast"
           styleClass="rounded-xl px-8"
+          rounded="true"
+          size="small"
         >
         </p-button>
       </div>

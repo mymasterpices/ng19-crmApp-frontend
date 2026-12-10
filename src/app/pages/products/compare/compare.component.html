@@ -9,13 +9,21 @@
       severity="contrast"
       label="Back"
     />
-    <h2 class="text-xl font-semibold">Comparision</h2>
+    <h2 class="text-lg md:text-xl font-semibold">
+      Comparison
+      @if (SavedItems().length) {
+        <span class="text-sm font-normal text-gray-500"
+          >({{ SavedItems().length }})</span
+        >
+      }
+    </h2>
   </div>
   <p-button
     icon="pi pi-plus"
     severity="contrast"
     rounded="true"
     routerLink="/products/product-search"
+    size="small"
   >
   </p-button>
 </div>
@@ -25,32 +33,54 @@
     class="overflow-x-auto shadow-md rounded-md bg-white dark:bg-gray-900 my-3"
   >
     <div class="min-w-max">
-      <table class="w-full table-auto border border-gray-200">
-        <!-- Header -->
+      <table
+        class="w-full table-auto border-collapse text-xs md:text-sm border border-gray-200 dark:border-gray-700"
+      >
+        <!-- ═════════ Header ═════════ -->
         <thead class="text-center">
           <tr>
-            <!-- Sticky left column -->
             <th
-              class="text-left p-3 border border-gray-200 sticky left-0 z-10 w-40 dark:bg-gray-800"
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 w-28 md:w-40 bg-gray-50 dark:bg-gray-800"
             >
               #
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <th class="p-3 border border-gray-200 align-top bg-white">
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <th
+                class="p-3 border border-gray-200 dark:border-gray-700 align-top bg-white dark:bg-gray-900 min-w-44"
+              >
                 <div class="flex flex-col items-center relative">
-                  <img
-                    [src]="item.product_image_url || placeholder"
-                    alt="Product Image"
-                    class="w-24 h-24 object-cover rounded mb-2"
-                    loading="lazy"
-                  />
+                  <a [routerLink]="['/view-details', item.jewel_code]">
+                    <img
+                      [src]="item.product_image_url || placeholder"
+                      alt="Product Image"
+                      class="w-24 h-24 object-cover rounded mb-2"
+                      loading="lazy"
+                    />
+                  </a>
                   <span class="font-semibold text-sm text-center">
-                    {{ item.product_category | titlecase }} <br />
-                    <!-- {{ item.sub_category | titlecase }} -->
+                    {{ item.product_category | titlecase }}
+                    @if (item.sub_category) {
+                      <br />
+                      <span class="font-normal text-xs text-gray-500">{{
+                        item.sub_category | titlecase
+                      }}</span>
+                    }
                   </span>
-                  <span class="text-xs text-gray-500 mt-1">{{
+                  <span class="text-xs text-gray-500 mt-1 font-mono">{{
                     item.jewel_code
                   }}</span>
+
+                  @if (item.item_status || item.status) {
+                    <p-tag
+                      class="mt-1"
+                      [value]="item.item_status || item.status"
+                      [severity]="
+                        (item.item_status || item.status) === 'In store'
+                          ? 'success'
+                          : 'warn'
+                      "
+                    />
+                  }
 
                   <p-button
                     type="button"
@@ -70,67 +100,173 @@
           </tr>
         </thead>
 
-        <!-- Body -->
-        <tbody class="text-sm">
-          <!-- Gross Wt -->
+        <tbody>
+          <!-- ═════════ Metal ═════════ -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
+            <th
+              [attr.colspan]="SavedItems().length + 1"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+            >
+              Metal
+            </th>
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Quality
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.quality_code || item.material) {
+                  {{ item.quality_code || item.material }}K
+                  {{ item.metal_colour || item.metal }}
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Purity
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.purity) {
+                  {{ item.purity }}%
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
               Gross wt.
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                {{ item.gross_wt }} gms
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                {{ item.gross_wt ?? item.gross_weight ?? "—" }} gms
               </td>
             }
           </tr>
-
-          <!-- Net Wt -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
               Net wt.
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                {{ item.net_wt }} gms
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                {{ item.net_wt ?? item.net_weight ?? "—" }} gms
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Metal rate
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.metal_rate) {
+                  ₹{{ item.metal_rate | number: "1.2-2" }}/g
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Metal amount
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top font-medium"
+              >
+                ₹{{ item.metal_amt ?? item.metal_amount | number: "1.2-2" }}
               </td>
             }
           </tr>
 
+          <!-- ═════════ Diamonds ═════════ -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
+            <th
+              [attr.colspan]="SavedItems().length + 1"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+            >
               Diamonds
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                @if (item.diamonds?.length > 0) {
-                  <ul class="text-xs">
-                    @for (d of item.diamonds; track d._id) {
-                      <li>
-                        {{ d.weight }} ct ({{
-                          d.diamond_colour || d.quality_code
-                        }}) – ₹{{ d.amount }}
-                      </li>
-                    }
-                  </ul>
-                } @else {
-                  —
-                }
-              </td>
-            }
           </tr>
-
-          <!-- Stones -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
-              Stones
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Total weight
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                @if (item.stones?.length > 0) {
-                  <ul class="text-xs">
-                    @for (s of item.stones; track s._id) {
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.diamonds?.length > 0) {
+                  {{ item.diamond_weight_total | number: "1.2-2" }} ct
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Pieces
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                {{ item.diamond_pieces_total || "—" }}
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Details
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.diamonds?.length > 0) {
+                  <ul class="text-xs text-gray-600 dark:text-gray-300">
+                    @for (d of item.diamonds; track $index) {
                       <li>
-                        {{ s.colour_stone_wt }} ct – ₹{{ s.colour_stone_amt }}
+                        {{ d.diamond_weight ?? d.dia_wt }} ct ·
+                        {{ d.shape || d.dia_size }} ·
+                        {{ d.colour || d.diamond_colour }}
+                        {{ d.clarity || d.diamond_clarity }}
                       </li>
                     }
                   </ul>
@@ -140,68 +276,254 @@
               </td>
             }
           </tr>
-
-          <!-- making calc -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Diamond amount
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.diamonds?.length > 0) {
+                  @if (item.diamond_discount_amount > 0) {
+                    <div class="text-xs text-gray-400 line-through">
+                      ₹{{
+                        item.total_diamond_cost_before_discount
+                          | number: "1.2-2"
+                      }}
+                    </div>
+                  }
+                  <div class="font-medium">
+                    ₹{{
+                      item.net_diamond_amount ?? item.total_diamond_cost
+                        | number: "1.2-2"
+                    }}
+                  </div>
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+
+          <!-- ═════════ Colour stones ═════════ -->
+          <tr>
+            <th
+              [attr.colspan]="SavedItems().length + 1"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+            >
+              Colour stones
+            </th>
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Total weight
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.stones?.length > 0) {
+                  {{ item.stone_weight_total | number: "1.2-2" }} ct
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Details
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.stones?.length > 0) {
+                  <ul class="text-xs text-gray-600 dark:text-gray-300">
+                    @for (s of item.stones; track $index) {
+                      <li>
+                        {{ s.stone_type || "Stone" }} ·
+                        {{ s.stone_weight ?? s.stone_wt }} ct
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Stone amount
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.stones?.length > 0) {
+                  @if (item.stone_discount_amount > 0) {
+                    <div class="text-xs text-gray-400 line-through">
+                      ₹{{
+                        item.total_stone_cost_before_discount | number: "1.2-2"
+                      }}
+                    </div>
+                  }
+                  <div class="font-medium">
+                    ₹{{
+                      item.net_stone_amount ?? item.total_stone_cost
+                        | number: "1.2-2"
+                    }}
+                  </div>
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+
+          <!-- ═════════ Making ═════════ -->
+          <tr>
+            <th
+              [attr.colspan]="SavedItems().length + 1"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+            >
               Making
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                <div class="flex-1 text-gray-600">
-                  @if (item.making_charge && item.making_charge !== 0) {
-                    {{ item.making_charge }}%
-                  } @else if (item.making_amt && item.making_amt !== 0) {
-                    Fixed
-                  } @else {
-                    -
-                  }
-                </div>
-
-                <div class="flex-none font-medium">
-                  @if (getMakingChargeAmount(item) > 0) {
-                    {{ getMakingChargeAmount(item) | number: "1.2-2" }}/-
-                  } @else {
-                    -
-                  }
-                </div>
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Type
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.making_charge && item.making_charge !== 0) {
+                  {{ item.making_charge }}% of material
+                } @else if (item.making_amt && item.making_amt !== 0) {
+                  Fixed
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Making amount
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top font-medium"
+              >
+                @if (
+                  (item.making_amount_final ?? getMakingChargeAmount(item)) > 0
+                ) {
+                  ₹{{
+                    item.making_amount_final ?? getMakingChargeAmount(item)
+                      | number: "1.2-2"
+                  }}
+                } @else {
+                  —
+                }
               </td>
             }
           </tr>
 
-          <!-- making calc -->
+          <!-- ═════════ Price ═════════ -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
-              GST
+            <th
+              [attr.colspan]="SavedItems().length + 1"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+            >
+              Price
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                {{ calculateGST(item) | number: "1.2-2" }}/-
-              </td>
-            }
           </tr>
-
-          <!-- rkj price -->
           <tr>
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
-              RKJ Price
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              Value before discount
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                ₹{{ getGrandTotal(item) | number: "1.2-2" }}/-
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                ₹{{
+                  item.subtotal_before_discount ??
+                    getGrandTotal(item) - calculateGST(item) | number: "1.2-2"
+                }}
               </td>
             }
           </tr>
 
           <!-- Discount -->
           <tr class="bg-blue-100 dark:bg-blue-900">
-            <th class="text-left p-3 border border-gray-200 sticky left-0">
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-blue-100 dark:bg-blue-900 font-medium"
+            >
               Discount
             </th>
-            @for (item of SavedItems(); track item._id) {
-              <td class="text-center p-3 border border-gray-200">
-                @if (item.discount_amount && item.discount_amount !== "0") {
-                  ₹{{ item.discount_amount }}
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                @if (item.discount_amount > 0) {
+                  <div class="font-medium">
+                    ₹{{ item.discount_amount | number: "1.2-2" }}
+                    @if (item.subtotal_before_discount) {
+                      <span class="text-xs font-normal"
+                        >({{
+                          (item.discount_amount /
+                            item.subtotal_before_discount) *
+                            100 | number: "1.0-2"
+                        }}%)</span
+                      >
+                    }
+                  </div>
+                  <div class="text-[11px] text-gray-600 dark:text-gray-300">
+                    @if (item.diamond_discount_amount > 0) {
+                      <div>
+                        Diamond
+                        @if (item.diamond_discount_mode === "percent") {
+                          {{ item.diamond_discount_value }}%
+                        }
+                        - ₹{{ item.diamond_discount_amount | number: "1.2-2" }}
+                      </div>
+                    }
+                    @if (item.stone_discount_amount > 0) {
+                      <div>
+                        Stone
+                        @if (item.stone_discount_mode === "percent") {
+                          {{ item.stone_discount_value }}%
+                        }
+                        - ₹{{ item.stone_discount_amount | number: "1.2-2" }}
+                      </div>
+                    }
+                    @if (item.making_discount_amount > 0) {
+                      <div>
+                        Making
+                        @if (item.making_discount_percent > 0) {
+                          {{ item.making_discount_percent }}%
+                        }
+                        - ₹{{ item.making_discount_amount | number: "1.2-2" }}
+                      </div>
+                    }
+                  </div>
                 } @else {
                   —
                 }
@@ -209,18 +531,85 @@
             }
           </tr>
 
-          <!-- Final Price -->
           <tr>
             <th
-              class="text-left p-3 border border-gray-200 sticky left-0 font-semibold"
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
             >
-              Final Price
+              Taxable value
             </th>
-            @for (item of SavedItems(); track item._id) {
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
               <td
-                class="text-center p-3 border border-gray-200 font-semibold text-green-700"
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
               >
-                ₹{{ item.final_price | number: "1.2-2" }}
+                ₹{{
+                  item.subtotal ?? getGrandTotal(item) - calculateGST(item)
+                    | number: "1.2-2"
+                }}
+              </td>
+            }
+          </tr>
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              GST ({{ SavedItems()[0].gst_rate ?? 3 }}%)
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top"
+              >
+                ₹{{ item.gst_amount ?? calculateGST(item) | number: "1.2-2" }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-gray-50 dark:bg-gray-800 font-medium"
+            >
+              You save
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top text-emerald-700 dark:text-emerald-400"
+              >
+                @if (item.total_saving > 0) {
+                  ₹{{ item.total_saving | number: "1.2-2" }}
+                } @else {
+                  —
+                }
+              </td>
+            }
+          </tr>
+
+          <!-- Final price -->
+          <tr class="bg-green-50 dark:bg-green-950">
+            <th
+              class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-green-50 dark:bg-green-950 font-semibold"
+            >
+              Final price
+              <span class="block text-[10px] font-normal text-gray-500"
+                >Inc. GST</span
+              >
+            </th>
+            @for (item of SavedItems(); track item._id ?? item.jewel_code) {
+              <td
+                class="text-center p-3 border border-gray-200 dark:border-gray-700 align-top font-semibold text-green-700 dark:text-green-400"
+              >
+                @if (
+                  item.price_before_discount &&
+                  item.price_before_discount !== priceOf(item)
+                ) {
+                  <div class="text-xs font-normal text-gray-400 line-through">
+                    ₹{{ item.price_before_discount | number: "1.2-2" }}
+                  </div>
+                }
+                <div class="text-sm md:text-base">
+                  ₹{{ priceOf(item) | number: "1.2-2" }}
+                </div>
+                @if (lowestPrice() === priceOf(item)) {
+                  <p-tag class="mt-1" value="Lowest" severity="success" />
+                }
               </td>
             }
           </tr>
@@ -238,6 +627,8 @@
       routerLink="/products/product-search"
       icon="pi pi-plus"
       severity="contrast"
+      rounded="true"
+      size="small"
     ></p-button>
   </p-card>
 }

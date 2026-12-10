@@ -49,13 +49,13 @@
           @if (userRole === "superadmin") {
             <p-button
               icon="pi pi-sparkles"
-              text="true"
+              [text]="true"
               pTooltip="AI Assistant"
               tooltipPosition="top"
               (onClick)="chatDrawer = true"
               severity="contrast"
               [rounded]="true"
-              class="bg-linear-to-r from-indigo-500 via-purple-500 to-pink-500 rounded-full"
+              styleClass="!bg-slate-900 !text-white hover:!bg-slate-600 dark:!bg-slate-600 !border-0"
             />
           }
 
@@ -115,8 +115,8 @@
               <a
                 (click)="drawerNavigation = false"
                 routerLink="/karigar/karigar-dashboard"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-th-large px-2"></i> Dashboard
@@ -128,8 +128,8 @@
               <a
                 (click)="drawerNavigation = false"
                 routerLink="/overview"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-th-large px-2"></i> Overview
@@ -140,8 +140,8 @@
               <a
                 (click)="drawerNavigation = false"
                 routerLink="/customers/view-all"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-users px-2"></i> Customers
@@ -153,8 +153,8 @@
               <a
                 (click)="drawerNavigation = false; toggleMenu('followup')"
                 routerLink="/followup/todays"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-replay px-2"></i>Today's FU
@@ -165,8 +165,8 @@
               <a
                 (click)="drawerNavigation = false; toggleMenu('followup')"
                 routerLink="/followup/missed"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-exclamation-triangle px-2"></i> Missed FU
@@ -179,8 +179,8 @@
                 <a
                   (click)="drawerNavigation = false; toggleMenu('products')"
                   routerLink="/products/view-all"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                 >
                   <span class="flex-1 text-left">
                     <i class="pi pi-box px-2"></i> Products
@@ -192,8 +192,8 @@
               <a
                 (click)="drawerNavigation = false; toggleMenu('products')"
                 routerLink="/products/product-search"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-objects-column px-2"></i> Product Search
@@ -205,8 +205,8 @@
               <a
                 (click)="drawerNavigation = false; toggleMenu('enquiries')"
                 routerLink="/enquiries"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-pen-to-square px-2"></i> Enquiries
@@ -218,8 +218,8 @@
               <a
                 (click)="drawerNavigation = false; toggleMenu('videos')"
                 routerLink="/videos/view-all"
-                routerLinkActive="bg-zinc-200 !text-zinc-900"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
               >
                 <span class="flex-1 text-left">
                   <i class="pi pi-video px-2"></i> Videos
@@ -233,8 +233,8 @@
                 <a
                   (click)="drawerNavigation = false; toggleMenu('soldItems')"
                   routerLink="image-search"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                 >
                   <span class="flex-1 text-left">
                     <i class="pi pi-search px-2"></i> Image Search
@@ -246,8 +246,8 @@
                 <a
                   (click)="drawerNavigation = false; toggleMenu('soldItems')"
                   routerLink="sold-items/sold-items"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                 >
                   <span class="flex-1 text-left">
                     <i class="pi pi-list-check px-2"></i> Sold List
@@ -260,8 +260,8 @@
                   <a
                     (click)="drawerNavigation = false"
                     routerLink="manage-targets"
-                    routerLinkActive="bg-zinc-200 !text-zinc-900"
-                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                    routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                   >
                     <span class="flex-1 text-left">
                       <i class="pi pi-bullseye px-2"></i> Manage Targets
@@ -274,8 +274,8 @@
                 <a
                   (click)="drawerNavigation = false"
                   routerLink="orders/order-dashboard"
-                  routerLinkActive="bg-zinc-200 !text-zinc-900"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                 >
                   <span class="flex-1 text-left">
                     <i class="pi pi-clipboard px-2"></i> Orders
@@ -288,8 +288,8 @@
                   <a
                     (click)="drawerNavigation = false; toggleMenu('users')"
                     routerLink="/all-users"
-                    routerLinkActive="bg-zinc-200 !text-zinc-900"
-                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+                    routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
                   >
                     <span class="flex-1 text-left">
                       <i class="pi pi-user px-2"></i> Users
@@ -307,8 +307,8 @@
             <a
               (click)="drawerNavigation = false; toggleMenu('products')"
               routerLink="/products/product-search"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
             >
               <span class="flex-1 text-left">
                 <i class="pi pi-objects-column px-2"></i> Product Search
@@ -320,8 +320,8 @@
             <a
               (click)="drawerNavigation = false; toggleMenu('soldItems')"
               routerLink="image-search"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
             >
               <span class="flex-1 text-left">
                 <i class="pi pi-search px-2"></i> Image Search
@@ -333,8 +333,8 @@
             <a
               (click)="drawerNavigation = false; toggleMenu('videos')"
               routerLink="/videos/view-all"
-              routerLinkActive="bg-zinc-200 !text-zinc-900"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-md dark:hover:text-zinc-900 hover:bg-zinc-200 hover:!text-zinc-900 dark:hover:bg-zinc-200 group w-full"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
             >
               <span class="flex-1 text-left">
                 <i class="pi pi-video px-2"></i> Videos
@@ -379,7 +379,7 @@
   </aside>
 
   <main
-    class="p-4 min-h-screen pt-20 max-sm:pb-20 bg-zinc-200 dark:bg-slate-900 transition-[margin]"
+    class="p-4 min-h-screen pt-20 max-sm:pb-20 bg-[#dae6fa] dark:bg-slate-900 transition-[margin]"
     [ngClass]="sidebarOpen() ? 'md:ml-64' : 'md:ml-0'"
   >
     <router-outlet></router-outlet>

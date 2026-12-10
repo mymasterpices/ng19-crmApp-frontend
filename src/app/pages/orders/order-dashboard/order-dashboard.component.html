@@ -1,4 +1,4 @@
-<section class="flex justify-between align-center mb-4">
+<section class="flex justify-between items-center mb-4">
   <h1 class="text-xl font-semibold">Order Dashboard</h1>
   <p-button
     icon="pi pi-plus"
@@ -6,6 +6,7 @@
     severity="contrast"
     (click)="drawerVisible = true"
     rounded="true"
+    size="small"
   />
 </section>
 
@@ -28,6 +29,8 @@
             [routerLink]="'/orders/all-orders/' + tag.name.toLowerCase()"
             [label]="tag.name | titlecase"
             class="px-3 py-2"
+            rounded="true"
+            size="small"
           >
           </p-button>
         </div>
@@ -63,12 +66,16 @@
       label="Orders"
       severity="contrast"
       routerLink="/orders/all-orders"
+      rounded="true"
+      size="small"
     />
     <p-button
       icon="pi pi-qrcode"
       label="Change Status"
       severity="info"
       routerLink="/orders/change-status"
+      rounded="true"
+      size="small"
     />
     @if (userRole === "superadmin") {
       <p-button
@@ -76,6 +83,8 @@
         label="Masters"
         severity="secondary"
         (onClick)="masterdrawerVisible = true"
+        rounded="true"
+        size="small"
       />
     }
   </div>

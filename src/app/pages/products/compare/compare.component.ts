@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { DecimalPipe, TitleCasePipe, Location } from '@angular/common';
 import { SaveitemsService } from '../../../services/saveitems.service';
 import { TableModule } from 'primeng/table';
@@ -6,6 +6,7 @@ import { environment } from '../../../../environments/environment';
 import { ImageModule } from 'primeng/image';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
+import { TagModule } from 'primeng/tag';
 import { Router, RouterLink } from '@angular/router';
 
 @Component({
@@ -16,6 +17,7 @@ import { Router, RouterLink } from '@angular/router';
     CardModule,
     TableModule,
     ButtonModule,
+    TagModule,
     RouterLink,
     DecimalPipe,
   ],
@@ -42,6 +44,19 @@ export class CompareComponent implements OnInit {
   SavedItems = signal<any[]>([]);
   placeholder = 'public/imagenotfound.png';
 
+  /** Payable price of a piece: saved final price, else calculated */
+  priceOf(item: any): number {
+    return item.final_price ?? this.getGrandTotal(item);
+  }
+
+  /** Lowest payable price (only when 2+ pieces are compared) */
+  lowestPrice = computed<number | null>(() => {
+    const list = this.SavedItems();
+    return list.length > 1
+      ? Math.min(...list.map((i) => this.priceOf(i)))
+      : null;
+  });
+
   ngOnInit(): void {
     this.getSavedProductsList();
   }
@@ -58,12 +73,20 @@ export class CompareComponent implements OnInit {
 
   getTotalDiamondAmount(diamonds: any[]) {
     if (!diamonds) return 0;
-    return diamonds.reduce((total, d) => total + (d.amount || 0), 0);
+    return diamonds.reduce(
+      (total, d) => total + (d.diamond_amount ?? d.dia_amt ?? d.amount ?? 0),
+      0,
+    );
   }
 
   getTotalStoneAmount(stones: any[]) {
     if (!stones) return 0;
-    return stones.reduce((total, s) => total + (s.amount || 0), 0);
+    return stones.reduce(
+      (total, s) =>
+        total +
+        (s.stone_amount ?? s.stone_amt ?? s.stone_sale_amount ?? s.amount ?? 0),
+      0,
+    );
   }
 
   getMakingChargeAmount(item: any): number {
