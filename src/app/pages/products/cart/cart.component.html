@@ -43,6 +43,16 @@
           size="small"
           [rounded]="true"
         />
+        <p-button
+          label="Share on WhatsApp"
+          icon="pi pi-whatsapp"
+          severity="success"
+          [outlined]="true"
+          size="small"
+          [rounded]="true"
+          [loading]="loading()"
+          (onClick)="openWhatsappForm()"
+        />
 
         <!-- <p-button
           label="Remove all"
@@ -425,11 +435,11 @@
   }
 </section>
 <p-dialog
-  header="Customer details"
+  header="Customer Details"
   [(visible)]="invoiceFormOpen"
   [modal]="true"
   [draggable]="false"
-  [style]="{ width: '26rem' }"
+  [style]="{ width: '35rem' }"
   [breakpoints]="{ '640px': '92vw' }"
 >
   <form
@@ -457,23 +467,51 @@
       }
     </div>
 
-    <!-- Contact number -->
+    <!-- Country code + Contact number -->
     <div class="flex flex-col gap-1">
-      <p-floatlabel variant="in">
-        <input
-          id="cust-phone"
-          type="tel"
-          inputmode="numeric"
-          maxlength="10"
-          pInputText
-          formControlName="contact_number"
-          autocomplete="tel"
-          class="w-full"
-        />
-        <label for="cust-phone" class="text-sm font-semibold"
-          >Contact number *</label
-        >
-      </p-floatlabel>
+      <div class="flex items-start gap-2">
+        <p-floatlabel variant="in" class="min-w-0">
+          <p-select
+            formControlName="country"
+            [options]="countries"
+            optionLabel="name"
+            optionValue="iso"
+            [filter]="true"
+            filterBy="name,dial,iso"
+            filterPlaceholder="Search country or code"
+            appendTo="body"
+            styleClass="w-28 sm:w-32 shrink-0"
+            ariaLabel="Country code"
+            id="country_code"
+            (onChange)="onCountryChange()"
+          >
+            <!-- Closed box: short ISO + dial code -->
+            <ng-template #selectedItem>
+              <span>{{ selectedCountry.iso }} {{ selectedCountry.dial }}</span>
+            </ng-template>
+            <!-- Dropdown list -->
+            <ng-template #item let-c>
+              <span>{{ c.name }} ({{ c.dial }})</span>
+            </ng-template>
+          </p-select>
+          <label for="country_code">Country</label>
+        </p-floatlabel>
+        <p-floatlabel variant="in" class="flex-1 min-w-0">
+          <input
+            id="cust-phone"
+            type="tel"
+            inputmode="numeric"
+            [attr.maxlength]="phoneMaxLength"
+            pInputText
+            formControlName="contact_number"
+            autocomplete="tel-national"
+            class="w-full"
+          />
+          <label for="cust-phone" class="text-sm font-semibold"
+            >Contact number *</label
+          >
+        </p-floatlabel>
+      </div>
       @if (
         customerForm.controls.contact_number.touched &&
         customerForm.controls.contact_number.invalid
@@ -482,30 +520,98 @@
           {{
             customerForm.controls.contact_number.hasError("required")
               ? "Contact number is required"
-              : "Enter a valid 10-digit number"
+              : isIndia
+                ? "Enter a valid 10-digit mobile number"
+                : "Enter a valid phone number (4 to 15 digits)"
           }}
         </small>
       }
     </div>
 
-    <!-- Address (optional) -->
+    <!-- Date of birth + Anniversary -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="flex flex-col gap-1">
+        <p-floatlabel variant="in">
+          <p-datepicker
+            inputId="cust-dob"
+            formControlName="dob"
+            dateFormat="dd/mm/yy"
+            [maxDate]="today"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            appendTo="body"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+          <label for="cust-dob" class="text-sm font-semibold">
+            Date of birth
+            <span class="font-normal text-gray-500">(optional)</span>
+          </label>
+        </p-floatlabel>
+      </div>
+
+      <div class="flex flex-col gap-1">
+        <p-floatlabel variant="in">
+          <p-datepicker
+            inputId="cust-anniversary"
+            formControlName="anniversary"
+            dateFormat="dd/mm/yy"
+            [maxDate]="today"
+            [showIcon]="true"
+            [showButtonBar]="true"
+            appendTo="body"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+          <label for="cust-anniversary" class="text-sm font-semibold">
+            Anniversary
+            <span class="font-normal text-gray-500">(optional)</span>
+          </label>
+        </p-floatlabel>
+      </div>
+    </div>
+
+    <!-- PAN -->
+    <div class="flex flex-col gap-1">
+      <p-floatlabel variant="in">
+        <input
+          id="cust-pan"
+          type="text"
+          pInputText
+          formControlName="pan"
+          maxlength="10"
+          autocomplete="off"
+          class="w-full uppercase"
+        />
+        <label for="cust-pan" class="text-sm font-semibold">
+          PAN <span class="font-normal text-gray-500">(optional)</span>
+        </label>
+      </p-floatlabel>
+      @if (
+        customerForm.controls.pan.touched && customerForm.controls.pan.invalid
+      ) {
+        <small class="text-red-600">PAN must look like ABCDE1234F</small>
+      }
+    </div>
+
+    <!-- Address -->
     <div class="flex flex-col gap-1">
       <p-floatlabel variant="in">
         <textarea
           id="cust-address"
           pTextarea
-          rows="3"
+          rows="2"
           formControlName="address"
           autocomplete="street-address"
           class="w-full"
         ></textarea>
-        <label for="cust-address" class="text-sm font-semibold"
-          >Address
-          <span class="font-normal text-gray-500">(optional)</span></label
-        >
+        <label for="cust-address" class="text-sm font-semibold">
+          Address <span class="font-normal text-gray-500">(optional)</span>
+        </label>
       </p-floatlabel>
     </div>
 
+    <!-- Action buttons -->
     <div class="flex justify-end gap-2 mt-2">
       <p-button
         type="button"

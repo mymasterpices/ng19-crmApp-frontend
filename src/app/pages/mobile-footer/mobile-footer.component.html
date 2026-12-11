@@ -1,59 +1,102 @@
-<div class="card hidden max-sm:block">
-  <p-toolbar
-    [style]="{
-      'border-radius': '3rem',
-      padding: '.8rem',
-      backdropFilter: 'blur(10px)',
-      background: 'rgba(254,254,254,0.02)',
-    }"
-    class="fixed bottom-2 left-1/2 -translate-x-1/2 w-11/12 z-30"
-  >
-    <div class="flex items-center justify-between w-full gap-0">
-      <p-button
-        icon="pi pi-video"
-        text
-        routerLink="videos/view-all"
-        routerLinkActive=""
-        severity="contrast"
-        [rounded]="true"
-      />
+<div class="card hidden max-md:block">
+  @if (!isSalesUser) {
+    <p-toolbar
+      [style]="{
+        'border-radius': '3rem',
+        padding: '.8rem',
+        backdropFilter: 'blur(10px)',
+        background: 'rgba(254,254,254,0.02)',
+      }"
+      class="fixed bottom-2 left-1/2 -translate-x-1/2 w-11/12 z-30"
+    >
+      <div class="flex items-center justify-between w-full gap-0">
+        <p-button
+          icon="pi pi-video"
+          text
+          routerLink="videos/view-all"
+          routerLinkActive=""
+          severity="contrast"
+          [rounded]="true"
+        />
 
-      <p-button
-        icon="pi pi-refresh"
-        text
-        routerLink="followup/todays"
-        routerLinkActive=""
-        iconPos="top"
-        severity="contrast"
-        [rounded]="true"
-      />
+        <p-button
+          icon="pi pi-refresh"
+          text
+          routerLink="followup/todays"
+          routerLinkActive=""
+          iconPos="top"
+          severity="contrast"
+          [rounded]="true"
+        />
 
-      <p-button
-        icon="pi pi-home"
-        text
-        routerLink="overview"
-        routerLinkActive=""
-        severity="contrast"
-        [rounded]="true"
-      />
+        <p-button
+          icon="pi pi-home"
+          text
+          routerLink="overview"
+          routerLinkActive=""
+          severity="contrast"
+          [rounded]="true"
+        />
 
-      <p-button
-        icon="pi pi-database"
-        text
-        routerLink="products/product-search"
-        routerLinkActive=""
-        severity="contrast"
-        [rounded]="true"
-      />
+        <p-button
+          icon="pi pi-database"
+          text
+          routerLink="products/product-search"
+          routerLinkActive=""
+          severity="contrast"
+          [rounded]="true"
+        />
 
-      <p-button
-        icon="pi pi-user-plus"
-        text
-        routerLink="customers/view-all"
-        routerLinkActive="active"
-        severity="contrast"
-        [rounded]="true"
-      />
+        <p-button
+          icon="pi pi-user-plus"
+          text
+          routerLink="customers/view-all"
+          routerLinkActive="active"
+          severity="contrast"
+          [rounded]="true"
+        />
+      </div>
+    </p-toolbar>
+  } @else {
+    <div class="flex justify-between gap-2">
+      <p-toolbar
+        [style]="{
+          'border-radius': '3rem',
+          padding: '.8rem',
+          backdropFilter: 'blur(10px)',
+          background: 'rgba(254,254,254,0.02)',
+        }"
+        class="fixed bottom-2 left-1/2 -translate-x-1/2 w-11/12 z-30 w-"
+      >
+        <div class="flex items-center justify-center w-full gap-5">
+          <p-button
+            icon="pi pi-image"
+            text
+            routerLink="image-search"
+            routerLinkActive=""
+            severity="contrast"
+            [rounded]="true"
+          />
+
+          <p-button
+            icon="pi pi-home"
+            text
+            routerLink="overview"
+            routerLinkActive=""
+            severity="contrast"
+            [rounded]="true"
+          />
+
+          <p-button
+            icon="pi pi-list-check"
+            text
+            routerLink="products/cart"
+            routerLinkActive="active"
+            severity="contrast"
+            [rounded]="true"
+          />
+        </div>
+      </p-toolbar>
     </div>
-  </p-toolbar>
+  }
 </div>

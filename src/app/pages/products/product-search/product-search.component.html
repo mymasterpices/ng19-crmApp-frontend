@@ -230,17 +230,7 @@
                       ariaLabel="View details"
                       [routerLink]="['/view-details', p.jewel_code]"
                     />
-                    <p-button
-                      icon="pi pi-share-alt"
-                      size="small"
-                      [rounded]="true"
-                      [text]="true"
-                      severity="contrast"
-                      pTooltip="Share PDF"
-                      ariaLabel="Share on WhatsApp"
-                      [loading]="sharingCode() === p.jewel_code"
-                      (onClick)="shareItem(p, $event)"
-                    />
+
                     <p-button
                       [icon]="
                         isPicked(p.jewel_code) ? 'pi pi-check' : 'pi pi-plus'
@@ -440,17 +430,7 @@
               size="small"
               ariaLabel="Add to cart"
             />
-            <p-button
-              icon="pi pi-share-alt"
-              [rounded]="true"
-              [text]="true"
-              severity="contrast"
-              size="small"
-              pTooltip="Share PDF"
-              ariaLabel="Share on WhatsApp"
-              [loading]="sharingCode() === item.jewel_code"
-              (onClick)="shareItem(item, $event)"
-            />
+
             <b class="text-sm md:text-base">{{ item.jewel_code }}</b>
           </div>
         </div>
@@ -521,78 +501,50 @@
                 </td>
               </tr>
 
-              <!-- Diamonds -->
-              @for (d of item.diamonds; track $index) {
-                <tr>
-                  <td class="px-3 py-2 pl-5">Dia {{ $index + 1 }}</td>
-                  <td class="px-3 py-2 text-center">
-                    {{ d.diamond_weight ? d.diamond_weight + " Cts" : "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center">
-                    {{ d.diamond_pieces || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center">{{ d.dia_size || "-" }}</td>
-                  <td class="px-3 py-2 text-center">
-                    {{ d.diamond_rate || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center font-semibold">
-                    {{ d.diamond_colour }}, {{ d.diamond_clarity || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-right">
-                    {{ money(d.diamond_amount) }}/-
-                  </td>
-                </tr>
-              }
+              <!-- Diamonds: total only (individual diamonds are on the details page) -->
               @if (item.diamonds?.length) {
                 <tr class="bg-gray-100 dark:bg-gray-800 font-semibold">
-                  <td class="px-3 py-2 pl-5">Total Dia. (B)</td>
+                  <td class="px-3 py-2">Total Dia. (B)</td>
                   <td class="px-3 py-2 text-center">
                     {{ getTotaldiamondWeight(item.diamonds).toFixed(2) }} Cts
                   </td>
+                  <td class="px-3 py-2 text-center">
+                    {{ getTotalDiamondPieces(item.diamonds) || "-" }}
+                  </td>
                   <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
+                  <td class="px-3 py-2 text-center">
+                    {{
+                      getAvgDiamondRate(item.diamonds)
+                        ? money(getAvgDiamondRate(item.diamonds)) + "/-"
+                        : "-"
+                    }}
+                  </td>
+                  <td class="px-3 py-2 text-center"></td>
                   <td class="px-3 py-2 text-right">
                     {{ money(getTotalDiamondAmount(item.diamonds)) }}/-
                   </td>
                 </tr>
               }
 
-              <!-- Stones -->
-              @for (s of item.stones; track $index) {
-                <tr>
-                  <td class="px-3 py-2 pl-5">Stone {{ $index + 1 }}</td>
-                  <td class="px-3 py-2 text-center">
-                    {{ s.stone_weight ? s.stone_weight + " Cts" : "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center">
-                    {{ s.stone_pieces || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center">
-                    {{ s.stone_type || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center">
-                    {{ s.stone_rate || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-center font-semibold">
-                    {{ s.quality || "-" }}
-                  </td>
-                  <td class="px-3 py-2 text-right">
-                    {{ money(s.stone_sale_rate) }}/-
-                  </td>
-                </tr>
-              }
+              <!-- Stones: total only (individual stones are on the details page) -->
               @if (item.stones?.length) {
                 <tr class="bg-gray-100 dark:bg-gray-800 font-semibold">
-                  <td class="px-3 py-2 pl-5">Total Stone (B)</td>
+                  <td class="px-3 py-2">Total Stone (B)</td>
                   <td class="px-3 py-2 text-center">
                     {{ getTotalStoneWeight(item.stones).toFixed(2) }} Cts
                   </td>
+                  <td class="px-3 py-2 text-center">
+                    {{ getTotalStonePieces(item.stones) || "-" }}
+                  </td>
                   <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
-                  <td class="px-3 py-2 text-center">-</td>
+                  <td class="px-3 py-2 text-center">
+                    {{
+                      getAvgStoneRate(item.stones)
+                        ? money(getAvgStoneRate(item.stones)) + "/-"
+                        : "-"
+                    }}
+                  </td>
+                  <td class="px-3 py-2 text-center"></td>
                   <td class="px-3 py-2 text-right">
                     {{ money(getTotalStoneAmount(item.stones)) }}/-
                   </td>

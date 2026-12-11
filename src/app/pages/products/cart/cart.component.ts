@@ -7,8 +7,11 @@ import { CardModule } from 'primeng/card';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
+import { firstValueFrom } from 'rxjs';
+
 import { environment } from '../../../../environments/environment';
 import { ApiService } from '../../../services/api.service';
+import { WhatsappService } from '../../../services/whatsapp.service';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { Dialog } from 'primeng/dialog';
@@ -23,6 +26,13 @@ import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Textarea } from 'primeng/textarea';
 import { FloatLabelModule } from 'primeng/floatlabel';
+import { DatePickerModule } from 'primeng/datepicker';
+import { SelectModule } from 'primeng/select';
+import {
+  COUNTRIES,
+  Country,
+  DEFAULT_COUNTRY_ISO,
+} from '../../feedback/countries';
 
 // ─────────────────────────────────────────────
 // Constants & helpers
@@ -101,6 +111,34 @@ interface CartCard {
   };
   groups: Group[];
 }
+
+// ── Customer form rules ──
+const MOBILE_REGEX = /^[6-9]\d{9}$/; // India: 10 digits, starts with 6-9
+const OTHER_PHONE_REGEX = /^\d{4,15}$/; // other countries: 4 to 15 digits
+const PAN_REGEX = /^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/; // uppercased on submit
+const INDIA_ISO = 'IN';
+
+/** Phone validators depend on the selected country */
+const phoneValidators = (iso: string) => [
+  Validators.required,
+  Validators.pattern(iso === INDIA_ISO ? MOBILE_REGEX : OTHER_PHONE_REGEX),
+];
+
+export interface CustomerDetails {
+  name: string;
+  country_code: string; // dial code, e.g. "+91"
+  contact_number: string; // national number only, digits
+  address: string;
+  dob: string; // "YYYY-MM-DD" or ""
+  anniversary: string; // "YYYY-MM-DD" or ""
+  pan: string;
+}
+
+/** Local date -> "YYYY-MM-DD" (avoids the one-day shift that toISOString() can cause) */
+const toIsoDate = (d: Date | null): string =>
+  d
+    ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    : '';
 
 function makeGroup(
   title: string,
@@ -300,6 +338,8 @@ function buildCard(item: any): CartCard {
     InputTextModule,
     Textarea,
     FloatLabelModule,
+    DatePickerModule,
+    SelectModule, // <p-select> country code
   ],
   providers: [ConfirmationService],
   templateUrl: './cart.component.html',
@@ -311,6 +351,7 @@ export class CartComponent {
   private confirm = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private _apiService = inject(ApiService);
+  private _whatsapp = inject(WhatsappService);
 
   // ── State ──
   items = signal<any[]>(this.readCart());
@@ -407,29 +448,17 @@ export class CartComponent {
     });
   }
 
-  // clearCart(): void {
-  //   this.confirm.confirm({
-  //     header: 'Clear cart',
-  //     message: 'Remove all pieces from the cart?',
-  //     icon: 'pi pi-exclamation-triangle',
-  //     acceptLabel: 'Clear',
-  //     rejectLabel: 'Cancel',
-  //     accept: () => {
-  //       this.writeCart([]);
-  //       this.openSpecs.set(new Set());
-  //     },
-  //   });
-  // }
-
-  //save for later action
-
   loading = signal(false);
 
-  saveForLater(): void {
+  /**
+   * Builds the invoice draft and saves it.
+   * Returns true when the API confirmed the save (so the form can close).
+   * The draft (incl. the customer, if any) is built synchronously before the
+   * first await, so clearing `customer` afterwards is safe.
+   */
+  async saveForLater(): Promise<boolean> {
     // Generate the latest invoice draft from the current cart
     this.sendToInvoice();
-    //enble loading state
-    this.loading.set(true);
 
     const draftData = localStorage.getItem(INVOICE_DRAFT_KEY);
 
@@ -439,7 +468,7 @@ export class CartComponent {
         summary: 'Warning',
         detail: 'Unable to find the invoice draft.',
       });
-      return;
+      return false;
     }
 
     let draft: any;
@@ -454,7 +483,7 @@ export class CartComponent {
         summary: 'Error',
         detail: 'Invalid invoice draft data.',
       });
-      return;
+      return false;
     }
 
     if (
@@ -467,42 +496,48 @@ export class CartComponent {
         summary: 'Empty Draft',
         detail: 'No invoice products available to save.',
       });
-      return;
+      return false;
     }
 
     console.log('Invoice draft being sent to Google Sheets:', draft);
 
+    // enable loading state
+    this.loading.set(true);
+
     // Send the COMPLETE invoice draft object, not savedItems
-    this._apiService.saveForLater(draft).subscribe({
-      next: (res: any) => {
-        if (res.success) {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Success',
-            detail: 'Saved for later successfully!',
-          });
+    try {
+      const res: any = await firstValueFrom(
+        this._apiService.saveForLater(draft),
+      );
 
-          // Remove the draft only after successful saving
-          // localStorage.removeItem(INVOICE_DRAFT_KEY);
-        }
-
-        this.loading.set(false);
-      },
-
-      error: (err: any) => {
-        console.error('Save invoice draft API error:', err);
-        console.error('Backend response:', err.error);
-
+      if (res?.success) {
         this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail:
-            err.error?.message ||
-            err.error?.error ||
-            'Failed to save invoice draft.',
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Saved for later successfully!',
         });
-      },
-    });
+
+        // Remove the draft only after successful saving
+        // localStorage.removeItem(INVOICE_DRAFT_KEY);
+        return true;
+      }
+      return false;
+    } catch (err: any) {
+      console.error('Save invoice draft API error:', err);
+      console.error('Backend response:', err?.error);
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail:
+          err?.error?.message ||
+          err?.error?.error ||
+          'Failed to save invoice draft.',
+      });
+      return false;
+    } finally {
+      this.loading.set(false);
+    }
   }
 
   toggleSpec(code: string): void {
@@ -519,59 +554,188 @@ export class CartComponent {
 
   // ── Customer form (opens on "Send to invoice") ──
   invoiceFormOpen = signal(false);
-  customer = signal<{
-    name: string;
-    contact_number: string;
-    address: string;
-  } | null>(null);
+  customer = signal<CustomerDetails | null>(null);
+  readonly today = new Date(); // max date for DOB / anniversary
+
+  /** Country list for the code dropdown */
+  readonly countries: Country[] = COUNTRIES;
 
   customerForm = new FormGroup({
+    country: new FormControl<string>(DEFAULT_COUNTRY_ISO, {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     name: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.maxLength(100)],
     }),
     contact_number: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.pattern(/^\d{10}$/)],
+      validators: phoneValidators(DEFAULT_COUNTRY_ISO),
     }),
-    address: new FormControl('', { nonNullable: true }), // optional
+    address: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(500)],
+    }),
+    dob: new FormControl<Date | null>(null),
+    anniversary: new FormControl<Date | null>(null),
+    pan: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.pattern(PAN_REGEX)], // empty is allowed
+    }),
+    // WhatsApp only: employee confirms the customer agreed to receive messages
+    whatsapp_optin: new FormControl(false, { nonNullable: true }),
   });
 
-  openInvoiceForm(): void {
-    if (!this.items().length) return;
-    this.invoiceFormOpen.set(true);
+  /** Currently selected country (falls back to the default / first one) */
+  get selectedCountry(): Country {
+    const iso = this.customerForm.controls.country.value;
+    return (
+      this.countries.find((c) => c.iso === iso) ??
+      this.countries.find((c) => c.iso === DEFAULT_COUNTRY_ISO) ??
+      this.countries[0]
+    );
   }
 
-  submitCustomerForm(): void {
+  get isIndia(): boolean {
+    return this.selectedCountry?.iso === INDIA_ISO;
+  }
+
+  /** India: exactly 10 digits; other countries: up to 15 digits */
+  get phoneMaxLength(): number {
+    return this.isIndia ? 10 : 15;
+  }
+
+  /** Country changed: swap the phone rule and re-check the number */
+  onCountryChange(): void {
+    const phone = this.customerForm.controls.contact_number;
+    phone.setValidators(phoneValidators(this.selectedCountry.iso));
+    // keep digits only and cut to the new maximum length
+    phone.setValue(
+      phone.value.replace(/\D/g, '').slice(0, this.phoneMaxLength),
+    );
+    phone.updateValueAndValidity();
+  }
+
+  async submitCustomerForm(): Promise<void> {
     if (this.customerForm.invalid) {
       this.customerForm.markAllAsTouched();
       return;
     }
     const v = this.customerForm.getRawValue();
+
+    // "Share on WhatsApp" uses the same form but sends the PDF instead of saving the draft
+    if (this.formMode() === 'whatsapp') {
+      const sent = await this.shareOnWhatsApp(v);
+      if (sent) {
+        this.invoiceFormOpen.set(false);
+        this.customerForm.reset({ country: DEFAULT_COUNTRY_ISO });
+        this.onCountryChange();
+      }
+      return;
+    }
+
     this.customer.set({
       name: v.name.trim(),
+      country_code: this.selectedCountry.dial,
       contact_number: v.contact_number.trim(),
       address: v.address.trim(),
+      dob: toIsoDate(v.dob),
+      anniversary: toIsoDate(v.anniversary),
+      pan: v.pan.trim().toUpperCase(),
     });
 
-    // Existing process: builds the draft, then makes the API call
-    this.saveForLater();
+    try {
+      const saved = await this.saveForLater(); // reads this.customer() before its first await
+      if (saved) {
+        this.invoiceFormOpen.set(false);
+        // back to the default country and its phone rule
+        this.customerForm.reset({ country: DEFAULT_COUNTRY_ISO });
+        this.onCountryChange();
+      }
+    } finally {
+      this.customer.set(null); // keeps plain "Save for later" free of customer data
+    }
+  }
 
-    // The draft is already built, so clear it to keep "Save for later" unaffected
-    this.customer.set(null);
-    this.invoiceFormOpen.set(false);
-    this.customerForm.reset();
+  /** Same dialog, two purposes */
+  formMode = signal<'save' | 'whatsapp'>('save');
+
+  openInvoiceForm(): void {
+    if (!this.items().length) return;
+    this.formMode.set('save');
+    this.invoiceFormOpen.set(true);
+  }
+
+  openWhatsappForm(): void {
+    if (!this.items().length) return;
+    this.formMode.set('whatsapp');
+    this.invoiceFormOpen.set(true);
+  }
+
+  // ── WhatsApp sharing ──
+  /** Builds the existing cart PDF, converts it to a Blob and sends it through the backend. */
+  private async shareOnWhatsApp(v: {
+    name: string;
+    contact_number: string;
+    whatsapp_optin: boolean;
+  }): Promise<boolean> {
+    // country dial code (digits only) + national number, e.g. "91" + "9876543210"
+    const to =
+      this.selectedCountry.dial.replace(/\D/g, '') + v.contact_number.trim();
+    const name = v.name.trim();
+
+    this.loading.set(true);
+    try {
+      const doc = await this.buildCartPdf(); // same jsPDF drawing code as "Create PDF"
+      const pdf = doc.output('blob');
+
+      const res = await firstValueFrom(
+        this._whatsapp.sendPdf({
+          pdf,
+          to,
+          fileName: `cart-${this.dateStamp()}.pdf`,
+          optIn: true,
+          customerName: name,
+          documentRef: this.cards()
+            .map((c) => c.code)
+            .join(', '),
+          caption: `Hello ${name}, please find your selected jewellery details attached.`,
+        }),
+      );
+
+      // "accepted" is not "delivered": the status is updated later by the webhook
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Sent to WhatsApp',
+        detail: res.message,
+      });
+      return true;
+    } catch (err: any) {
+      console.error('WhatsApp share error:', err);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'WhatsApp failed',
+        detail: err?.error?.message || 'Could not send the PDF on WhatsApp.',
+      });
+      return false;
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  private dateStamp(): string {
+    const d = new Date();
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
   }
 
   // PDF GENERATION FOR SELECTIONS
   // ── Create PDF ──
   pdfLoading = signal(false);
 
-  async createPdf(): Promise<void> {
-    if (!this.cards().length || this.pdfLoading()) return;
-    this.pdfLoading.set(true);
-
-    try {
+  /** Draws the cart PDF and returns the jsPDF instance (drawing code unchanged). */
+  private async buildCartPdf(): Promise<jsPDF> {
+    {
       const doc = new jsPDF({ unit: 'mm', format: 'a4' });
       const pageW = doc.internal.pageSize.getWidth();
       const pageH = doc.internal.pageSize.getHeight();
@@ -753,9 +917,18 @@ export class CartComponent {
         },
       });
 
-      const d = new Date();
-      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-      doc.save(`cart-${stamp}.pdf`);
+      return doc;
+    }
+  }
+
+  /** Download button: same behaviour as before. */
+  async createPdf(): Promise<void> {
+    if (!this.cards().length || this.pdfLoading()) return;
+    this.pdfLoading.set(true);
+
+    try {
+      const doc = await this.buildCartPdf();
+      doc.save(`cart-${this.dateStamp()}.pdf`);
     } catch (err) {
       console.error('Cart PDF error:', err);
       this.messageService.add({

@@ -111,7 +111,6 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   // ---------- Search-by-tag state ----------
   searchResult = signal<any[]>([]);
   imageFailed = signal<Set<string>>(new Set());
-  sharingCode = signal<string | null>(null);
 
   searchFrom = new FormGroup({
     jewel_code: new FormControl('', [Validators.required]),
@@ -476,11 +475,29 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   getTotaldiamondWeight(diamonds: any[]): number {
     return (diamonds || []).reduce((t, d) => t + (d.diamond_weight || 0), 0);
   }
+  /** Total number of diamond pieces across all diamond rows */
+  getTotalDiamondPieces(diamonds: any[]): number {
+    return (diamonds || []).reduce((t, d) => t + (+d.diamond_pieces || 0), 0);
+  }
+  /** Average diamond rate = total diamond amount / total diamond weight (per carat) */
+  getAvgDiamondRate(diamonds: any[]): number {
+    const wt = this.getTotaldiamondWeight(diamonds);
+    return wt > 0 ? this.getTotalDiamondAmount(diamonds) / wt : 0;
+  }
   getTotalStoneWeight(stones: any[]): number {
     return (stones || []).reduce((t, s) => t + (s.stone_weight || 0), 0);
   }
   getTotalStoneAmount(stones: any[]): number {
     return (stones || []).reduce((t, s) => t + (s.stone_sale_amount || 0), 0);
+  }
+  /** Total number of stone pieces across all stone rows */
+  getTotalStonePieces(stones: any[]): number {
+    return (stones || []).reduce((t, s) => t + (+s.stone_pieces || 0), 0);
+  }
+  /** Average stone rate = total stone amount / total stone weight (per carat) */
+  getAvgStoneRate(stones: any[]): number {
+    const wt = this.getTotalStoneWeight(stones);
+    return wt > 0 ? this.getTotalStoneAmount(stones) / wt : 0;
   }
 
   getMakingChargeAmount(item: any): number {
@@ -516,50 +533,6 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
 
   private toast(severity: string, summary: string, detail: string) {
     this._messageService.add({ severity, summary, detail });
-  }
-
-  // ---------- Share as PDF (WhatsApp) ----------
-  async shareItem(item: any, ev?: Event) {
-    ev?.stopPropagation();
-    if (this.sharingCode()) return;
-    this.sharingCode.set(item.jewel_code);
-
-    try {
-      const blob = await this.buildItemPdf(item);
-      const fileName = `${item.jewel_code}.pdf`;
-      const file = new File([blob], fileName, { type: 'application/pdf' });
-      const text = `${item.product_category} - ${item.sub_category} (${item.jewel_code})\nRKJ Price: Rs. ${Math.round(this.getGrandTotal(item))} (Inc. GST)`;
-
-      // Mobile (and some desktops): native share sheet with the PDF attached
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: item.jewel_code, text });
-      } else {
-        // Fallback: download the PDF and open WhatsApp so it can be attached manually
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(url);
-        window.open(
-          `https://wa.me/?text=${encodeURIComponent(text)}`,
-          '_blank',
-        );
-        this.toast(
-          'info',
-          'PDF downloaded',
-          'Attach the downloaded PDF in WhatsApp.',
-        );
-      }
-    } catch (err: any) {
-      if (err?.name !== 'AbortError') {
-        // AbortError = user closed the share sheet
-        console.error('Share error:', err);
-        this.toast('error', 'Failed', 'Could not create the PDF');
-      }
-    } finally {
-      this.sharingCode.set(null);
-    }
   }
 
   private async buildItemPdf(item: any): Promise<Blob> {

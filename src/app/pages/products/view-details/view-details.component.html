@@ -87,7 +87,7 @@
               </div>
 
               <!-- Price table -->
-              <div class="rounded-lg overflow-x-auto">
+              <div class="rounded-md overflow-x-auto">
                 <table
                   class="w-full text-left text-xs md:text-sm border-collapse min-w-[500px]"
                 >
@@ -449,9 +449,11 @@
 
                     <!-- Grand total -->
                     <tr
-                      class="bg-gray-200 text-dark font-semibold text-sm md:text-base rounded-b-xl"
+                      class="bg-gray-200 text-dark font-semibold text-sm md:text-base rounded-b-md"
                     >
-                      <td class="p-3 rounded-bl-lg dark:text-gray-950">
+                      <td
+                        class="p-3 rounded-bl-lg dark:text-gray-950 col-end-3"
+                      >
                         RKJ Price
                         <span
                           class="text-xs font-normal text-emerald-800 dark:text-gray-600"
@@ -702,7 +704,7 @@
     </p-card>
 
     <!-- Cart list + total + add to cart -->
-    <p-card class="max-sm:w-full bg-base-100 shadow-sm">
+    <p-card class="max-sm:w-full shadow-sm">
       <div class="flex items-center justify-between mb-2">
         <b>Cart</b>
         <span class="text-xs text-gray-500 dark:text-gray-300">
@@ -842,6 +844,7 @@
             [disabled]="!currentItem() || cartAction() === 'added'"
             class="w-full block"
             styleClass="w-full"
+            rounded="true"
           />
 
           <p-button
@@ -852,18 +855,20 @@
             class="w-full"
             styleClass="w-full"
             severity="contrast"
+            [outlined]="true"
+            rounded="true"
           >
           </p-button>
         </div>
 
         <p-button
-          variant="outlined"
           icon="pi pi-shopping-cart"
           label="View Cart"
           class="w-full"
           styleClass="w-full !cursor-pointer mt-2"
           severity="contrast"
           routerLink="/products/cart"
+          rounded="true"
         >
         </p-button>
       </div>

@@ -462,10 +462,7 @@ export class ViewDetailsComponent implements OnInit {
   });
 
   cartButtonLabel = computed(
-    () =>
-      ({ add: 'Add to Cart', update: 'Update', added: 'Added' })[
-        this.cartAction()
-      ],
+    () => ({ add: 'Add', update: 'Update', added: 'Added' })[this.cartAction()],
   );
 
   cartButtonIcon = computed(

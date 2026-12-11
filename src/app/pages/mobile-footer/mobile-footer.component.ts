@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, OnInit } from '@angular/core';
 import { Toolbar } from 'primeng/toolbar';
 import { ButtonModule } from 'primeng/button';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
@@ -13,6 +13,12 @@ import { AuthService } from '../../services/auth.service';
 export class MobileFooterComponent {
   private router = inject(Router);
   private authService = inject(AuthService);
+
+  userName = this.authService.getUserName();
+
+  get isSalesUser(): boolean {
+    return (this.userName ?? '').trim().toLowerCase() === 'sales';
+  }
 
   logOut() {
     this.authService.logout();
