@@ -112,6 +112,12 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   searchResult = signal<any[]>([]);
   imageFailed = signal<Set<string>>(new Set());
 
+  /** Tag search state: loading while the API answers, notFound when it returns nothing */
+  searchState = signal<'idle' | 'loading' | 'notFound'>('idle');
+  /** The tag number that was searched (shown in the loading / not-found message) */
+  searchedTerm = signal('');
+  private searchSub?: Subscription;
+
   searchFrom = new FormGroup({
     jewel_code: new FormControl('', [Validators.required]),
   });
@@ -235,6 +241,7 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearTimeout(this.loadTimer);
     this.productsSub?.unsubscribe();
+    this.searchSub?.unsubscribe();
   }
 
   // =====================================================================
@@ -432,14 +439,25 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
       return;
     }
     const term = searchValue.toUpperCase().trim();
+    if (!term) {
+      this.searchFrom.controls.jewel_code.markAsTouched();
+      return;
+    }
 
-    this._apiService.getGatiProduct(term).subscribe({
+    // Show "Loading product..." until the API answers (a newer search cancels an older one)
+    this.searchSub?.unsubscribe();
+    this.searchedTerm.set(term);
+    this.searchResult.set([]);
+    this.searchState.set('loading');
+
+    this.searchSub = this._apiService.getGatiProduct(term).subscribe({
       next: (res: any) => {
         const list: any[] = res?.data ?? [];
         if (!list.length) {
           this.toast('error', 'Not Found', `No product found for ${term}`);
         }
         this.searchResult.set(list);
+        this.searchState.set(list.length ? 'idle' : 'notFound');
 
         // Close the on-screen keyboard once a product is found
         if (list.length) {
@@ -448,13 +466,17 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         console.error('Search API Error:', err);
+        this.searchState.set('idle');
         this.toast('error', 'Failed', 'Could not search for that tag');
       },
     });
   }
 
   clearSearch() {
+    this.searchSub?.unsubscribe();
     this.searchResult.set([]);
+    this.searchState.set('idle');
+    this.searchedTerm.set('');
     this.searchFrom.reset({ jewel_code: '' });
   }
 

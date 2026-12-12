@@ -25,7 +25,7 @@
     @if (items().length) {
       <div class="flex gap-2">
         <p-button
-          [label]="loading() ? 'Saving...' : 'Save for later'"
+          [label]="loading() ? 'Saving...' : 'Save For Later'"
           [loading]="loading()"
           (onClick)="openInvoiceForm()"
           icon="pi pi-heart"
@@ -34,20 +34,19 @@
           [rounded]="true"
         />
         <p-button
-          [label]="pdfLoading() ? 'Creating...' : 'Create PDF'"
+          [label]="pdfLoading() ? 'Downloading...' : 'Get PDF'"
           [loading]="pdfLoading()"
           (onClick)="createPdf()"
-          icon="pi pi-file-pdf"
+          icon="pi pi-download"
           severity="contrast"
           [outlined]="true"
           size="small"
           [rounded]="true"
         />
         <p-button
-          label="Share on WhatsApp"
+          label="WhatsApp"
           icon="pi pi-whatsapp"
           severity="success"
-          [outlined]="true"
           size="small"
           [rounded]="true"
           [loading]="loading()"
@@ -524,6 +523,17 @@
                 ? "Enter a valid 10-digit mobile number"
                 : "Enter a valid phone number (4 to 15 digits)"
           }}
+        </small>
+      }
+      @if (customerLookup() === "searching") {
+        <small class="text-gray-500">
+          <i class="pi pi-spin pi-spinner text-[10px]"></i> Looking up
+          customer...
+        </small>
+      } @else if (customerLookup() === "found") {
+        <small class="text-emerald-700 dark:text-emerald-400">
+          <i class="pi pi-check-circle text-[10px]"></i> Existing customer -
+          saved details filled in
         </small>
       }
     </div>

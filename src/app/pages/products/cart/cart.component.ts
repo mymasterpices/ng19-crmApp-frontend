@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 
 import { ButtonModule } from 'primeng/button';
@@ -7,7 +8,15 @@ import { CardModule } from 'primeng/card';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  switchMap,
+  tap,
+} from 'rxjs/operators';
 
 import { environment } from '../../../../environments/environment';
 import { ApiService } from '../../../services/api.service';
@@ -138,6 +147,22 @@ export interface CustomerDetails {
   anniversary: string; // "YYYY-MM-DD" or ""
   pan: string;
 }
+
+/** Form fields that the mobile-number lookup can fill in */
+type AutoField = 'name' | 'address' | 'pan' | 'dob' | 'anniversary';
+const AUTO_FIELDS: AutoField[] = [
+  'name',
+  'address',
+  'pan',
+  'dob',
+  'anniversary',
+];
+
+/** "YYYY-MM-DD" -> local Date (no time-zone shift); anything else -> null */
+const fromIsoDate = (v: any): Date | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v ?? ''));
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+};
 
 /** Local date -> "YYYY-MM-DD" (avoids the one-day shift that toISOString() can cause) */
 const toIsoDate = (d: Date | null): string =>
@@ -592,6 +617,77 @@ export class CartComponent {
     whatsapp_optin: new FormControl(false, { nonNullable: true }),
   });
 
+  // ── Customer lookup by mobile number ──
+  /** idle | searching | found (details filled in) | new (no saved customer) */
+  customerLookup = signal<'idle' | 'searching' | 'found' | 'new'>('idle');
+  /** Values the lookup filled in last time (so a later lookup may replace them) */
+  private autoFilled: Partial<Record<AutoField, any>> = {};
+
+  constructor() {
+    // A valid mobile number -> look the customer up and fill the empty fields
+    this.customerForm.controls.contact_number.valueChanges
+      .pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        tap(() => this.customerLookup.set('idle')),
+        filter(() => this.customerForm.controls.contact_number.valid),
+        tap(() => this.customerLookup.set('searching')),
+        switchMap(
+          (mobile) =>
+            this._apiService
+              .getSavedCustomerByMobile(mobile)
+              .pipe(catchError(() => of(null))), // lookup failure never blocks the form
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((res) => this.applyCustomer(res?.customer ?? null));
+  }
+
+  /**
+   * Fills the form from a saved customer.
+   * Only empty fields, or fields still holding the previous lookup's value, are
+   * changed: anything the salesperson typed is kept. When the number belongs to
+   * nobody, the previous lookup's values are cleared (no wrong customer data).
+   */
+  private applyCustomer(c: any | null): void {
+    const found: Partial<Record<AutoField, any>> = c
+      ? {
+          name: c.name || '',
+          address: c.address || '',
+          pan: c.pan || '',
+          dob: fromIsoDate(c.dob),
+          anniversary: fromIsoDate(c.anniversary),
+        }
+      : {};
+
+    const same = (a: any, b: any) =>
+      a instanceof Date && b instanceof Date
+        ? a.getTime() === b.getTime()
+        : a === b;
+
+    for (const k of AUTO_FIELDS) {
+      const ctrl = this.customerForm.get(k)!;
+      const current = ctrl.value;
+      const empty = current === '' || current === null;
+      const fromLastLookup =
+        k in this.autoFilled && same(current, this.autoFilled[k]);
+      if (!empty && !fromLastLookup) continue; // typed by the salesperson: keep
+      const isDate = k === 'dob' || k === 'anniversary';
+      ctrl.setValue(found[k] ?? (isDate ? null : ''));
+    }
+
+    this.autoFilled = found;
+    this.customerLookup.set(c ? 'found' : 'new');
+  }
+
+  /** Back to an empty form with the default country (after a successful submit) */
+  private resetCustomerForm(): void {
+    this.customerForm.reset({ country: DEFAULT_COUNTRY_ISO });
+    this.onCountryChange();
+    this.autoFilled = {};
+    this.customerLookup.set('idle');
+  }
+
   /** Currently selected country (falls back to the default / first one) */
   get selectedCountry(): Country {
     const iso = this.customerForm.controls.country.value;
@@ -634,8 +730,7 @@ export class CartComponent {
       const sent = await this.shareOnWhatsApp(v);
       if (sent) {
         this.invoiceFormOpen.set(false);
-        this.customerForm.reset({ country: DEFAULT_COUNTRY_ISO });
-        this.onCountryChange();
+        this.resetCustomerForm();
       }
       return;
     }
@@ -655,8 +750,7 @@ export class CartComponent {
       if (saved) {
         this.invoiceFormOpen.set(false);
         // back to the default country and its phone rule
-        this.customerForm.reset({ country: DEFAULT_COUNTRY_ISO });
-        this.onCountryChange();
+        this.resetCustomerForm();
       }
     } finally {
       this.customer.set(null); // keeps plain "Save for later" free of customer data

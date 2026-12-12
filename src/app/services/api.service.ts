@@ -159,7 +159,6 @@ export class ApiService {
     return this.http.post(`${this.baseUrl}/api/products/upload-csv`, formData);
   }
 
-  
   getGatiProducts(params: Record<string, string | number>) {
     return this.http.get<any>(`${environment.API_URL}/api/products/gati`, {
       params,
@@ -187,5 +186,12 @@ export class ApiService {
     return this.http.post<any>(`${this.baseUrl}/api/products/save-for-later`, {
       draft,
     });
+  }
+
+  // Saved customer details for a mobile number (auto-fill in the cart form)
+  getSavedCustomerByMobile(mobile: string) {
+    return this.http.get<{ success: boolean; customer: any }>(
+      `${this.baseUrl}/api/products/save-for-later/customer/${encodeURIComponent(mobile)}`,
+    );
   }
 }
