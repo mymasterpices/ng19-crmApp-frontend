@@ -159,20 +159,7 @@ export class ApiService {
     return this.http.post(`${this.baseUrl}/api/products/upload-csv`, formData);
   }
 
-  // get all product data
-  // getProductAll(params: Record<string, string | number> = {}) {
-  //   return this.http.get<{
-  //     data: any[];
-  //     total: number;
-  //     page: number;
-  //     pages: number;
-  //   }>(`${this.appUrl}/api/products/gati`, { params });
-  // }
-
-  // getProductFilters() {
-  //   return this.http.get<any>(`${this.appUrl}/api/products/filters`);
-  // }
-
+  
   getGatiProducts(params: Record<string, string | number>) {
     return this.http.get<any>(`${environment.API_URL}/api/products/gati`, {
       params,

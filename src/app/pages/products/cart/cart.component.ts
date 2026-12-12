@@ -41,6 +41,11 @@ const CART_KEY = 'savedItems'; // same key the product-details page saves to
 const INVOICE_DRAFT_KEY = 'invoiceDraft';
 const DEFAULT_GST_RATE = 3; // %, used only when an item has no saved gst_rate
 
+/** Brand logo for the PDF (file in /public, served from the app root) */
+const PDF_LOGO_PATH = 'rkj-logo-c.png';
+const PDF_LOGO_MAX_H = 14; // mm
+const PDF_LOGO_MAX_W = 50; // mm
+
 const num = (v: any): number => +v || 0;
 const round2 = (v: number): number =>
   Math.round((num(v) + Number.EPSILON) * 100) / 100;
@@ -746,23 +751,55 @@ export class CartComponent {
       const GREY: [number, number, number] = [107, 114, 128];
       const DARK: [number, number, number] = [17, 24, 39];
 
-      // ── Header ──
+      // ── Header: brand logo + title + date ──
+      const logoTop = 10;
+      let titleX = M;
+      let titleY = 16;
+      let headerBottom = 20;
+
+      const logo = await this.loadLogo();
+      if (logo) {
+        try {
+          // keep the logo's own proportions inside the max box
+          const { width, height } = doc.getImageProperties(logo);
+          const ratio = width / height || 1;
+          let logoH = PDF_LOGO_MAX_H;
+          let logoW = logoH * ratio;
+          if (logoW > PDF_LOGO_MAX_W) {
+            logoW = PDF_LOGO_MAX_W;
+            logoH = logoW / ratio;
+          }
+          const fmt = /^data:image\/png/i.test(logo) ? 'PNG' : 'JPEG';
+          doc.addImage(logo, fmt, M, logoTop, logoW, logoH);
+
+          titleX = M + logoW + 5;
+          titleY = logoTop + logoH / 2 + 2; // title centred on the logo
+          headerBottom = logoTop + logoH + 2;
+        } catch {
+          /* unsupported image – header without logo */
+        }
+      }
+
       doc
         .setFont('helvetica', 'bold')
         .setFontSize(16)
         .setTextColor(...DARK);
-      doc.text('Cart', M, 16);
+      doc.text('Cart', titleX, titleY);
       doc
         .setFont('helvetica', 'normal')
         .setFontSize(9)
         .setTextColor(...GREY);
       const n = this.cards().length;
-      doc.text(`${n} ${n === 1 ? 'piece' : 'pieces'}`, M + 14, 16);
-      doc.text(new Date().toLocaleDateString('en-IN'), pageW - M, 16, {
+      doc.text(`${n} ${n === 1 ? 'piece' : 'pieces'}`, titleX + 14, titleY);
+      doc.text(new Date().toLocaleDateString('en-IN'), pageW - M, titleY, {
         align: 'right',
       });
 
-      let y = 24;
+      // thin line under the header
+      doc.setDrawColor(229, 231, 235).setLineWidth(0.3);
+      doc.line(M, headerBottom + 1, pageW - M, headerBottom + 1);
+
+      let y = headerBottom + 5;
 
       // ── One card per piece ──
       for (const c of this.cards()) {
@@ -940,6 +977,17 @@ export class CartComponent {
       this.pdfLoading.set(false);
     }
   }
+  /** Brand logo as a data URL (loaded once, then reused) */
+  private logoDataUrl: string | null = null;
+
+  private async loadLogo(): Promise<string | null> {
+    if (this.logoDataUrl) return this.logoDataUrl;
+    // resolve against <base href> so it also works when the app is in a sub-folder
+    const url = new URL(PDF_LOGO_PATH, document.baseURI).href;
+    this.logoDataUrl = await this.toDataUrl(url);
+    return this.logoDataUrl;
+  }
+
   /** Loads an image as a data URL; returns null on CORS/404 errors. */
   private async toDataUrl(url: string): Promise<string | null> {
     try {

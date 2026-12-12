@@ -2,9 +2,11 @@ import {
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
   OnInit,
   signal,
+  ViewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -26,11 +28,34 @@ import { environment } from '../../../../environments/environment';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { Subject, of } from 'rxjs';
+import {
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  filter,
+  map,
+  switchMap,
+  tap,
+} from 'rxjs/operators';
 
 // ─────────────────────────────────────────────
 // Types & constants
 // ─────────────────────────────────────────────
 const GST_RATE = 0.03;
+
+/**
+ * Maximum discount allowed, as a % of the value it applies to.
+ * Kept separate so each can be changed on its own.
+ * The cap applies in both modes: in ₹ mode the limit is this % of the value.
+ */
+const MAX_DIAMOND_DISCOUNT_PCT = 35;
+const MAX_STONE_DISCOUNT_PCT = 35;
+
+/** Search box: minimum tag length before an automatic search is made */
+const MIN_TAG_LENGTH = 6;
+/** Search box: wait this long after the last keystroke before searching */
+const SEARCH_DEBOUNCE_MS = 600;
 
 /**
  * localStorage key of the saved (favourite) list.
@@ -80,6 +105,8 @@ interface PriceBreakup {
   stonePcs: number; // total stone pieces
   diamondAvgRate: number; // diamond value (before discount) / total carats
   stoneAvgRate: number; // stone value (before discount) / total carats
+  diamondAvgRateNet: number; // diamond value (after discount) / total carats
+  stoneAvgRateNet: number; // stone value (after discount) / total carats
   materials: number; // metal + diamonds + stones (before discount, base for making %)
   makingType: MakingType;
   makingPercentBefore: number | null; // making % before discount
@@ -211,6 +238,8 @@ function buildBreakup(
     stonePcs: sum(stones, 'pcs'),
     diamondAvgRate: diamondWt > 0 ? diamondAmt / diamondWt : 0,
     stoneAvgRate: stoneWt > 0 ? stoneAmt / stoneWt : 0,
+    diamondAvgRateNet: diamondWt > 0 ? netDiamonds / diamondWt : 0,
+    stoneAvgRateNet: stoneWt > 0 ? netStones / stoneWt : 0,
     materials,
     makingType,
     makingPercentBefore,
@@ -270,6 +299,17 @@ export class ViewDetailsComponent implements OnInit {
   // tag number typed in the search box
   searchCode = '';
 
+  /** the search box, so the keyboard can be closed once a product is found */
+  @ViewChild('searchInput') private searchInput?: ElementRef<HTMLInputElement>;
+
+  /** true while a product request is in flight */
+  loading = signal(false);
+
+  /** every product load goes through here (switchMap cancels stale requests) */
+  private load$ = new Subject<string>();
+  /** raw keystrokes of the search box (debounced) */
+  private search$ = new Subject<string>();
+
   // ── Product state ──
   searchResult = signal<any[]>([]);
   currentItem = computed(() => this.searchResult()[0] ?? null);
@@ -299,8 +339,8 @@ export class ViewDetailsComponent implements OnInit {
   makingInput: string | number = '';
 
   /** ₹ / % toggle of each discount */
-  diamondMode = signal<DiscountMode>('amount');
-  stoneMode = signal<DiscountMode>('amount');
+  diamondMode = signal<DiscountMode>('percent');
+  stoneMode = signal<DiscountMode>('percent');
   makingMode = signal<DiscountMode>('percent');
 
   /** applied values, in the unit of the matching mode (₹ or %) */
@@ -309,6 +349,10 @@ export class ViewDetailsComponent implements OnInit {
   makingValue = signal(0);
 
   placeholder = 'notfound.svg';
+
+  /** discount caps, exposed for the hint texts */
+  readonly maxDiamondPct = MAX_DIAMOND_DISCOUNT_PCT;
+  readonly maxStonePct = MAX_STONE_DISCOUNT_PCT;
 
   // collapsible panels in the price table (all collapsed by default)
   metalOpen = signal(false);
@@ -346,16 +390,8 @@ export class ViewDetailsComponent implements OnInit {
   });
 
   /** Max allowed value of each discount in its current mode */
-  maxDiamondDiscount = computed(() =>
-    this.diamondMode() === 'percent'
-      ? 100
-      : (this.originalPricing()?.diamonds ?? 0),
-  );
-  maxStoneDiscount = computed(() =>
-    this.stoneMode() === 'percent'
-      ? 100
-      : (this.originalPricing()?.stones ?? 0),
-  );
+  maxDiamondDiscount = computed(() => this.diamondMaxFor(this.diamondMode()));
+  maxStoneDiscount = computed(() => this.stoneMaxFor(this.stoneMode()));
   maxMakingDiscount = computed(() => this.makingMaxFor(this.makingMode()));
 
   /** Typed values converted to ₹ amounts */
@@ -481,13 +517,43 @@ export class ViewDetailsComponent implements OnInit {
     this.detectStorageKey();
     this.getList();
 
+    // ── product loading: only the LATEST request's answer is used ──
+    this.load$
+      .pipe(
+        map(normCode),
+        filter((code) => !!code),
+        tap((code) => this.prepareLoad(code)),
+        switchMap((code) =>
+          this.apiService.getGatiProduct(code).pipe(
+            map((res: any) => ({ code, res, error: null as any })),
+            catchError((error) => of({ code, res: null as any, error })),
+          ),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(({ code, res, error }) =>
+        this.handleProductResponse(code, res, error),
+      );
+
+    // ── route → load ──
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
         const jewel_code = params.get('jewel_code');
         if (!jewel_code) return;
-        this.loadProduct(jewel_code);
+        this.load$.next(jewel_code);
       });
+
+    // ── search box: wait until the user stops typing ──
+    this.search$
+      .pipe(
+        map(normCode),
+        debounceTime(SEARCH_DEBOUNCE_MS),
+        distinctUntilChanged(),
+        filter((code) => code.length >= MIN_TAG_LENGTH),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((code) => this.searchTag(code));
   }
 
   // ─────────────────────────────────────────
@@ -579,43 +645,57 @@ export class ViewDetailsComponent implements OnInit {
   // ─────────────────────────────────────────
   // Product loading (ERP via /api/products/gati/:code)
   // ─────────────────────────────────────────
-  private loadProduct(jewel_code: string): void {
+  /** Resets the screen before a new product request */
+  private prepareLoad(code: string): void {
+    this.loading.set(true);
+    // clear the old product right away → the "Searching product..." box shows
+    this.searchResult.set([]);
     this.resetDiscount();
     this.metalOpen.set(false);
     this.diamondOpen.set(false);
     this.stoneOpen.set(false);
-    this.handleImageLookup(jewel_code);
+    this.handleImageLookup(code);
+  }
 
-    this.apiService.getGatiProduct(jewel_code.toUpperCase().trim()).subscribe({
-      next: (res: any) => {
-        // Server answers { status, data: [product] }
-        const list: any[] = Array.isArray(res?.data) ? res.data : [];
+  private handleProductResponse(code: string, res: any, error: any): void {
+    this.loading.set(false);
 
-        if (!list.length) {
-          this.searchResult.set([]);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: `No product found for ${jewel_code}`,
-          });
-          return;
-        }
+    if (error) {
+      console.error('Product load error:', error);
+      this.searchResult.set([]);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Failed',
+        detail: error?.error?.message || `Could not load the product ${code}`,
+      });
+      return;
+    }
 
-        this.searchResult.set(list);
-        this.getList();
-        // product already in the list → bring back its saved discounts
-        this.restoreSavedDiscount(jewel_code);
-      },
-      error: (error: any) => {
-        console.error('Product load error:', error);
-        this.searchResult.set([]);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Failed',
-          detail: 'Could not load the product',
-        });
-      },
-    });
+    // Server answers { status, data: [product] } (or a single object / array)
+    const list: any[] = Array.isArray(res?.data)
+      ? res.data
+      : Array.isArray(res)
+        ? res
+        : res?.data
+          ? [res.data]
+          : [];
+
+    if (!list.length) {
+      this.searchResult.set([]);
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: `No product found for ${code}`,
+      });
+      return;
+    }
+
+    this.searchResult.set(list);
+    this.getList();
+    // product found → close the on-screen keyboard
+    this.searchInput?.nativeElement.blur();
+    // product already in the list → bring back its saved discounts
+    this.restoreSavedDiscount(code);
   }
 
   private handleImageLookup(code: string): void {
@@ -635,6 +715,23 @@ export class ViewDetailsComponent implements OnInit {
   //  - making (products without diamonds): ₹ or %
   // ─────────────────────────────────────────
 
+  /**
+   * Max diamond / stone discount for a given mode:
+   *  - % mode → MAX_..._PCT
+   *  - ₹ mode → MAX_..._PCT of the undiscounted value (rounded down to paise)
+   */
+  private diamondMaxFor(mode: DiscountMode): number {
+    if (mode === 'percent') return MAX_DIAMOND_DISCOUNT_PCT;
+    const value = this.originalPricing()?.diamonds ?? 0;
+    return Math.floor(value * MAX_DIAMOND_DISCOUNT_PCT) / 100;
+  }
+
+  private stoneMaxFor(mode: DiscountMode): number {
+    if (mode === 'percent') return MAX_STONE_DISCOUNT_PCT;
+    const value = this.originalPricing()?.stones ?? 0;
+    return Math.floor(value * MAX_STONE_DISCOUNT_PCT) / 100;
+  }
+
   /** Max making discount for a given mode (uses the undiscounted price) */
   private makingMaxFor(mode: DiscountMode): number {
     const o = this.originalPricing();
@@ -647,8 +744,8 @@ export class ViewDetailsComponent implements OnInit {
     this.diamondInput = '';
     this.stoneInput = '';
     this.makingInput = '';
-    this.diamondMode.set('amount');
-    this.stoneMode.set('amount');
+    this.diamondMode.set('percent');
+    this.stoneMode.set('percent');
     this.makingMode.set('percent');
     this.diamondValue.set(0);
     this.stoneValue.set(0);
@@ -679,7 +776,7 @@ export class ViewDetailsComponent implements OnInit {
         saved.diamond_discount_value !== undefined
           ? num(saved.diamond_discount_value)
           : num(saved.diamond_discount_amount);
-      const v = Math.min(raw, mode === 'percent' ? 100 : o.diamonds);
+      const v = Math.min(raw, this.diamondMaxFor(mode));
       if (v > 0) {
         this.diamondMode.set(mode);
         this.diamondValue.set(v);
@@ -722,7 +819,7 @@ export class ViewDetailsComponent implements OnInit {
         saved.stone_discount_value !== undefined
           ? num(saved.stone_discount_value)
           : num(saved.stone_discount_amount);
-      const v = Math.min(raw, mode === 'percent' ? 100 : o.stones);
+      const v = Math.min(raw, this.stoneMaxFor(mode));
       if (v > 0) {
         this.stoneMode.set(mode);
         this.stoneValue.set(v);
@@ -874,6 +971,8 @@ export class ViewDetailsComponent implements OnInit {
       diamond_amount: round2(pricing.diamonds), // before discount (older screens)
       net_diamond_amount: round2(pricing.netDiamonds), // after discount (older screens)
       diamond_weight_total: round2(pricing.diamondWt),
+      diamond_avg_rate_before_discount: round2(pricing.diamondAvgRate),
+      diamond_avg_rate: round2(pricing.diamondAvgRateNet), // after discount
       diamond_pieces_total: pricing.diamondPcs,
 
       // ── stone ──
@@ -882,6 +981,8 @@ export class ViewDetailsComponent implements OnInit {
       stone_amount: round2(pricing.stones), // before discount (older screens)
       net_stone_amount: round2(pricing.netStones), // after discount (older screens)
       stone_weight_total: round2(pricing.stoneWt),
+      stone_avg_rate_before_discount: round2(pricing.stoneAvgRate),
+      stone_avg_rate: round2(pricing.stoneAvgRateNet), // after discount
       stone_pieces_total: pricing.stonePcs,
 
       // ── discounts ──
@@ -920,27 +1021,34 @@ export class ViewDetailsComponent implements OnInit {
     });
   }
 
-  /** Search box: load the product with the typed tag number */
-  //CHECK SEARCH INPUT CHARCTOR
+  /** Search box keystrokes → debounced search (see ngOnInit) */
   onCodeChange(value: string): void {
     this.searchCode = value ?? '';
-
-    // Only search once at least 5 characters are typed
-    if (this.searchCode.trim().length >= 7) {
-      //MAKE API CALL TO FIND THE DATA
-      this.searchTag();
-    }
+    this.search$.next(this.searchCode);
   }
 
-  searchTag(): void {
-    const code = normCode(this.searchCode);
+  /** Enter key in the search box → search right away, any length */
+  searchNow(event?: Event): void {
+    this.searchTag(this.searchCode);
+    if (event) this.closeKeyboard(event);
+  }
 
+  searchTag(value: string = this.searchCode): void {
+    const code = normCode(value);
     if (!code) return;
 
-    // already open → nothing to do
+    // already open and loaded → nothing to do
     if (code === normCode(this.currentItem()?.jewel_code)) return;
 
-    // the route change triggers loadProduct() through the paramMap subscription
+    // same URL (e.g. the last try failed) → the router would not fire again,
+    // so reload directly
+    const routeCode = normCode(this.route.snapshot.paramMap.get('jewel_code'));
+    if (code === routeCode) {
+      this.load$.next(code);
+      return;
+    }
+
+    // the route change triggers the load through the paramMap subscription
     this.router.navigate(['/view-details', code]);
   }
 
@@ -954,12 +1062,12 @@ export class ViewDetailsComponent implements OnInit {
       rejectLabel: 'Cancel',
       rejectButtonProps: {
         label: 'Cancel',
-        severity: 'contrast',
+        outlined: true,
+        severity: 'secondary',
       },
       acceptButtonProps: {
         label: 'Delete',
         severity: 'danger',
-        outlined: true,
       },
 
       accept: () => {

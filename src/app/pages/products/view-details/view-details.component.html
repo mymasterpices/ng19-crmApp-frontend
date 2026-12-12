@@ -8,7 +8,6 @@
     severity="contrast"
     label="Back"
   />
-  <!-- <h5 class="font-semibold ">Details :: {{ currentItem()?.jewel_code }}</h5> -->
 </div>
 
 <!-- ═════════════ Product details + discount ═════════════ -->
@@ -249,7 +248,14 @@
                         <td class="p-1 text-center">{{ p.diamondPcs }}</td>
                         <td class="p-1 text-center">-</td>
                         <td class="p-1 text-center">
-                          {{ p.diamondAvgRate | number: "1.2-2" }}
+                          @if (p.diamondDiscount > 0) {
+                            <del
+                              class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                            >
+                              {{ p.diamondAvgRate | number: "1.2-2" }}
+                            </del>
+                          }
+                          {{ p.diamondAvgRateNet | number: "1.2-2" }}
                           <span
                             class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
                             >avg</span
@@ -349,7 +355,14 @@
                         <td class="p-1 text-center">{{ p.stonePcs }}</td>
                         <td class="p-1 text-center">-</td>
                         <td class="p-1 text-center">
-                          {{ p.stoneAvgRate | number: "1.2-2" }}
+                          @if (p.stoneDiscount > 0) {
+                            <del
+                              class="text-gray-400 dark:text-gray-500 font-normal mr-1"
+                            >
+                              {{ p.stoneAvgRate | number: "1.2-2" }}
+                            </del>
+                          }
+                          {{ p.stoneAvgRateNet | number: "1.2-2" }}
                           <span
                             class="text-[10px] font-normal text-gray-500 dark:text-gray-300"
                             >avg</span
@@ -474,6 +487,18 @@
           </div>
         </p-card>
       }
+    } @else {
+      <div
+        class="flex justify-center items-center p-5 border-1 border-slate-300 dark:border-slate-700 rounded-xl"
+      >
+        @if (loading()) {
+          <p class="flex items-center gap-2">
+            <i class="pi pi-spin pi-spinner"></i> Searching product...
+          </p>
+        } @else {
+          <p class="text-gray-500">Search a tag number to see the product.</p>
+        }
+      </div>
     }
   </div>
 
@@ -483,16 +508,21 @@
     <div class="">
       <p-floatlabel variant="in">
         <input
+          #searchInput
           pInputText
           id="in_label"
           autocomplete="off"
           [(ngModel)]="searchCode"
           (ngModelChange)="onCodeChange($event)"
+          (keydown.enter)="searchNow($event)"
           class="w-full"
           styleClass="w-full"
         />
         <label for="in_label">Search Tag: DR0001</label>
       </p-floatlabel>
+      @if (loading()) {
+        <small class="text-gray-500">Searching…</small>
+      }
     </div>
 
     <!-- Discount card -->
@@ -552,11 +582,12 @@
                 </div>
                 <small class="text-gray-500">
                   @if (diamondMode() === "percent") {
-                    Percentage of the diamond value (max 100%)
+                    Percentage of the diamond value (max
+                    {{ maxDiamondDiscount() }}%)
                   } @else {
                     Flat amount off the diamond value (max ₹{{
                       maxDiamondDiscount() | number: "1.2-2"
-                    }})
+                    }}, i.e. {{ maxDiamondPct }}%)
                   }
                   @if ((pricing()?.diamondDiscount ?? 0) > 0) {
                     · saves ₹{{ pricing()?.diamondDiscount | number: "1.2-2" }}
@@ -680,11 +711,12 @@
                 </div>
                 <small class="text-gray-500">
                   @if (stoneMode() === "percent") {
-                    Percentage of the colour stone value (max 100%)
+                    Percentage of the colour stone value (max
+                    {{ maxStoneDiscount() }}%)
                   } @else {
                     Flat amount off the colour stone value (max ₹{{
                       maxStoneDiscount() | number: "1.2-2"
-                    }})
+                    }}, i.e. {{ maxStonePct }}%)
                   }
                   @if ((pricing()?.stoneDiscount ?? 0) > 0) {
                     · saves ₹{{ pricing()?.stoneDiscount | number: "1.2-2" }}
