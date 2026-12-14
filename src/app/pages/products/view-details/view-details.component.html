@@ -486,6 +486,47 @@
             </div>
           </div>
         </p-card>
+
+        <!-- ═════════════ Matching products ═════════════ -->
+        @if (relatedLoading() || relatedProducts().length > 0) {
+          <p-card styleClass="mb-4 bg-white shadow-sm">
+            <b class="block mb-2">Matching products</b>
+
+            @if (relatedLoading()) {
+              <p class="flex items-center gap-2 text-sm text-gray-500">
+                <i class="pi pi-spin pi-spinner"></i> Looking for matching
+                items…
+              </p>
+            } @else {
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                @for (rel of relatedProducts(); track rel.code) {
+                  <button
+                    type="button"
+                    (click)="openRelated(rel.code)"
+                    class="flex flex-col text-left border border-[#dadada] dark:border-[#333] rounded-xl p-2 cursor-pointer hover:border-emerald-500"
+                    [attr.aria-label]="'Open ' + rel.code"
+                  >
+                    <img
+                      [src]="favImage(rel.code)"
+                      [alt]="rel.code"
+                      (error)="onFavImgError(rel.code)"
+                      class="w-full aspect-square object-contain rounded-lg mb-2"
+                    />
+                    <span class="text-xs text-gray-500 dark:text-gray-300">{{
+                      rel.code
+                    }}</span>
+                    <span class="text-xs truncate">{{
+                      rel.category | titlecase
+                    }}</span>
+                    <span class="text-sm font-semibold">
+                      ₹{{ rel.total | number: "1.0-0" : "en-IN" }}
+                    </span>
+                  </button>
+                }
+              </div>
+            }
+          </p-card>
+        }
       }
     } @else {
       <div

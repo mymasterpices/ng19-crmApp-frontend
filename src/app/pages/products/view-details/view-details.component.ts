@@ -28,7 +28,8 @@ import { environment } from '../../../../environments/environment';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { Subject, of } from 'rxjs';
+import { Observable, Subject, forkJoin, of } from 'rxjs';
+
 import {
   catchError,
   debounceTime,
@@ -36,6 +37,7 @@ import {
   filter,
   map,
   switchMap,
+  take,
   tap,
 } from 'rxjs/operators';
 
@@ -64,6 +66,23 @@ const SEARCH_DEBOUNCE_MS = 600;
  * this value is only the fallback (e.g. when the list is still empty).
  */
 const SAVED_ITEMS_KEY = 'savedItems';
+
+/**
+ * Related-product rules: letter prefix of the open product → prefixes of its set items.
+ * Digits are kept as they are: DN00651 → DNE00651.
+ * Add more families here (e.g. ring / bangle / pendant) without touching anything else.
+ */
+const RELATED_PREFIXES: Record<string, string[]> = {
+  DN: ['DNE'], // diamond necklace → diamond earring
+  DNE: ['DN'], // diamond earring  → diamond necklace
+};
+
+/** Related-product card data */
+interface RelatedProduct {
+  code: string;
+  category: string;
+  total: number; // RKJ price inc. GST, no discount
+}
 
 type MakingType = 'percent' | 'fixed' | 'none';
 
@@ -158,6 +177,26 @@ function normalizeStones(list: any[] | undefined): StoneRow[] {
     rate: num(s.stone_rate),
     amount: num(s.stone_amount ?? s.stone_amt),
   }));
+}
+
+/** DN00651 → ['DNE00651'] ; codes that don't match LETTERS+DIGITS → [] */
+function relatedCodes(code: string): string[] {
+  const match = normCode(code).match(/^([A-Z]+)(\d+)$/);
+  if (!match) return [];
+  const [, prefix, digits] = match;
+  return (RELATED_PREFIXES[prefix] ?? []).map((p) => p + digits);
+}
+
+/** Same response shapes handleProductResponse accepts → first product or null */
+function firstProduct(res: any): any | null {
+  const list: any[] = Array.isArray(res?.data)
+    ? res.data
+    : Array.isArray(res)
+      ? res
+      : res?.data
+        ? [res.data]
+        : [];
+  return list[0] ?? null;
 }
 
 /**
@@ -362,6 +401,12 @@ export class ViewDetailsComponent implements OnInit {
   // ── Favourite list state ──
   myChoiceList = signal<any[]>([]);
 
+  // ── Related products ──
+  relatedProducts = signal<RelatedProduct[]>([]);
+  relatedLoading = signal(false);
+  /** every related lookup goes through here (switchMap drops stale results) */
+  private related$ = new Subject<string>();
+
   private failedImages = signal<Set<string>>(new Set());
 
   /** Sum of saved final prices (falls back to grand_total for older saved items) */
@@ -517,6 +562,29 @@ export class ViewDetailsComponent implements OnInit {
     this.detectStorageKey();
     this.getList();
 
+    // ── related products: only the LATEST product's lookup is used ──
+    // IMPORTANT: this must be subscribed BEFORE route.paramMap below.
+    // paramMap fires immediately on subscribe → load$ → prepareLoad →
+    // related$.next(); a plain Subject drops values sent before anyone listens.
+    this.related$
+      .pipe(
+        map(relatedCodes),
+        tap((codes) => {
+          this.relatedProducts.set([]);
+          this.relatedLoading.set(codes.length > 0);
+        }),
+        switchMap((codes) =>
+          codes.length
+            ? forkJoin(codes.map((c) => this.fetchRelated(c)))
+            : of([] as (RelatedProduct | null)[]),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((list) => {
+        this.relatedProducts.set(list.filter((r): r is RelatedProduct => !!r));
+        this.relatedLoading.set(false);
+      });
+
     // ── product loading: only the LATEST request's answer is used ──
     this.load$
       .pipe(
@@ -655,6 +723,8 @@ export class ViewDetailsComponent implements OnInit {
     this.diamondOpen.set(false);
     this.stoneOpen.set(false);
     this.handleImageLookup(code);
+    // look up the matching set items (runs alongside the main request)
+    this.related$.next(code);
   }
 
   private handleProductResponse(code: string, res: any, error: any): void {
@@ -1050,6 +1120,44 @@ export class ViewDetailsComponent implements OnInit {
 
     // the route change triggers the load through the paramMap subscription
     this.router.navigate(['/view-details', code]);
+  }
+
+  // ─────────────────────────────────────────
+  // Related products
+  // ─────────────────────────────────────────
+
+  /** Loads one related product; a missing code or an error → null (skipped) */
+  private fetchRelated(code: string): Observable<RelatedProduct | null> {
+    return this.apiService.getGatiProduct(code).pipe(
+      take(1), // forkJoin needs each request to complete
+      map((res: any) => {
+        const item = firstProduct(res);
+        if (!item) return null;
+        const p = buildBreakup(
+          item,
+          normalizeDiamonds(item.diamonds),
+          normalizeStones(item.stones),
+        );
+        return {
+          code: normCode(item.jewel_code ?? code),
+          category: [
+            item.product_category,
+            item.sub_category || item.subcategory,
+          ]
+            .filter(Boolean)
+            .join(' - '),
+          total: p.total,
+        };
+      }),
+      catchError(() => of(null)),
+    );
+  }
+
+  /** Click on a related card → open it on this same page */
+  openRelated(code: string): void {
+    this.searchCode = code; // show it in the search box too
+    this.searchTag(code); // same path as a normal search
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   /** Trash button in the lists: removes only that jewel_code */
