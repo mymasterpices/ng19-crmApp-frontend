@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
   ViewChild,
+  viewChildren,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -16,7 +17,6 @@ import { FormsModule } from '@angular/forms';
 import { InputText } from 'primeng/inputtext';
 import { Card } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
-import { Drawer } from 'primeng/drawer';
 import { TooltipModule } from 'primeng/tooltip';
 import { FloatLabel } from 'primeng/floatlabel';
 import { Message } from 'primeng/message';
@@ -29,6 +29,12 @@ import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Observable, Subject, forkJoin, of } from 'rxjs';
+import { CarouselModule, CarouselPageEvent } from 'primeng/carousel';
+
+import {
+  MediaItem,
+  ProductMediaService,
+} from '../../../services/product-media.service';
 
 import {
   catchError,
@@ -310,6 +316,7 @@ function buildBreakup(
     IconFieldModule,
     InputIconModule,
     ConfirmDialogModule,
+    CarouselModule,
   ],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',
@@ -353,6 +360,33 @@ export class ViewDetailsComponent implements OnInit {
   searchResult = signal<any[]>([]);
   currentItem = computed(() => this.searchResult()[0] ?? null);
   productImageUrl = signal('');
+
+  // ── Nextcloud videos + carousel ──
+  private productMediaService = inject(ProductMediaService);
+  private videos$ = new Subject<string>();
+  productVideos = signal<MediaItem[]>([]);
+  private mediaVideos =
+    viewChildren<ElementRef<HTMLVideoElement>>('mediaVideo');
+
+  /** carousel slides: your SyncDrive image first, then Nextcloud videos */
+  media = computed<MediaItem[]>(() => {
+    const img = this.productImageUrl();
+    return [
+      ...(img
+        ? [
+            {
+              type: 'image' as const,
+              url: img,
+              title: this.currentItem()?.jewel_code ?? '',
+            },
+          ]
+        : []),
+      ...this.productVideos(),
+    ];
+  });
+
+  /** index of the slide on screen (drives arrows, thumbnails and dots) */
+  mediaPage = signal(0);
 
   /** Normalised rows used by the template */
   diamondRows = computed<DiamondRow[]>(() =>
@@ -603,6 +637,19 @@ export class ViewDetailsComponent implements OnInit {
         this.handleProductResponse(code, res, error),
       );
 
+    // ── Nextcloud videos: only the LATEST product's lookup is used ──
+    this.videos$
+      .pipe(
+        tap(() => this.productVideos.set([])),
+        switchMap((code) =>
+          this.productMediaService
+            .getVideos(code)
+            .pipe(catchError(() => of([] as MediaItem[]))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((videos) => this.productVideos.set(videos));
+
     // ── route → load ──
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -723,6 +770,9 @@ export class ViewDetailsComponent implements OnInit {
     this.diamondOpen.set(false);
     this.stoneOpen.set(false);
     this.handleImageLookup(code);
+
+    this.videos$.next(code);
+    this.mediaPage.set(0);
     // look up the matching set items (runs alongside the main request)
     this.related$.next(code);
   }
@@ -1203,5 +1253,23 @@ export class ViewDetailsComponent implements OnInit {
   /** Closes the on-screen keyboard by removing focus from the input */
   closeKeyboard(event: Event): void {
     (event.target as HTMLElement | null)?.blur();
+  }
+
+  /** carousel swipe / page change */
+  onMediaPage(e: CarouselPageEvent): void {
+    this.pauseVideos();
+    this.mediaPage.set(e.page ?? 0);
+  }
+
+  /** arrows, thumbnails and dots (wraps around at both ends) */
+  goToMedia(index: number): void {
+    const count = this.media().length;
+    if (!count) return;
+    this.pauseVideos();
+    this.mediaPage.set((index + count) % count);
+  }
+
+  private pauseVideos(): void {
+    this.mediaVideos().forEach((v) => v.nativeElement.pause());
   }
 }
