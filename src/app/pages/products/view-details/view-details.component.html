@@ -46,8 +46,8 @@
                           <p-image
                             [src]="m.url"
                             [alt]="item.jewel_code"
-                            [preview]="true
-                             appendTo="body"
+                            [preview]="true"
+                            appendTo="body"
                             styleClass="block h-full w-full"
                             imageClass="h-full w-full object-contain cursor-zoom-in"
                           />
@@ -71,25 +71,6 @@
                       </div>
                     </ng-template>
                   </p-carousel>
-
-                  @if (media().length > 1) {
-                    <button
-                      type="button"
-                      aria-label="Previous"
-                      (click)="goToMedia(mediaPage() - 1)"
-                      class="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-gray-800 shadow-md hover:bg-white dark:bg-gray-800/90 dark:text-gray-100"
-                    >
-                      <i class="pi pi-chevron-left !text-sm"></i>
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Next"
-                      (click)="goToMedia(mediaPage() + 1)"
-                      class="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-gray-800 shadow-md hover:bg-white dark:bg-gray-800/90 dark:text-gray-100"
-                    >
-                      <i class="pi pi-chevron-right !text-sm"></i>
-                    </button>
-                  }
                 </div>
 
                 @if (media().length > 1) {
@@ -99,7 +80,7 @@
                       type="button"
                       aria-label="Previous"
                       (click)="goToMedia(mediaPage() - 1)"
-                      class="hidden sm:flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+                      class="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
                     >
                       <i class="pi pi-chevron-left text-xs"></i>
                     </button>
@@ -173,10 +154,10 @@
 
           <!-- ═════════ Product card ═════════ -->
           <p-card class="h-full" styleClass="h-full bg-white shadow-sm">
-            <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
               <!-- Title + tag -->
               <div class="flex items-start justify-between gap-3">
-                <h3 class="text-lg md:text-xl font-semibold leading-snug">
+                <h3 class="font-semibold leading-snug">
                   <span class="text-gray-900 dark:text-emerald-500"
                     >{{ item.product_category | titlecase
                     }}{{ subCategory() ? " -" : "" }}</span
@@ -778,42 +759,25 @@
         <i
           class="pi pi-tag !text-xl text-emerald-800 dark:text-emerald-500"
         ></i>
-        <b class="text-base">Apply Discount</b>
+        <b class="text-base md:text-lg">Discount</b>
       </div>
 
       <div class="flex flex-col gap-4">
         @if (hasDiamond()) {
-          <!-- Diamond discount: ₹ or % of the diamond value -->
-          <div class="flex flex-col gap-1">
-            <div class="flex gap-2 items-center">
-              <p-floatlabel variant="in" class="flex-1">
-                <input
-                  pInputText
-                  id="diamondDiscount"
-                  type="number"
-                  min="0"
-                  [max]="maxDiamondDiscount()"
-                  class="input input-bordered rounded-lg w-full"
-                  [(ngModel)]="diamondInput"
-                  (change)="applyDiamondDiscount()"
-                  (keydown.enter)="closeKeyboard($event)"
-                />
-                <label for="diamondDiscount">{{
-                  diamondMode() === "percent"
-                    ? "Diamond discount %"
-                    : "Diamond discount ₹"
-                }}</label>
-              </p-floatlabel>
-
-              <!-- ₹ / % toggle -->
+          <!-- Diamond: ₹ or % of the diamond value -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="diamondDiscount" class="text-sm font-medium"
+                >Diamond</label
+              >
               <div
-                class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                class="inline-flex shrink-0 overflow-hidden rounded-lg border border-gray-300 text-xs dark:border-gray-600"
                 role="group"
                 aria-label="Diamond discount type"
               >
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer"
+                  class="cursor-pointer px-3 py-1"
                   [class.bg-emerald-900]="diamondMode() === 'amount'"
                   [class.text-white]="diamondMode() === 'amount'"
                   (click)="setDiscountMode('diamond', 'amount')"
@@ -822,7 +786,7 @@
                 </button>
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                  class="cursor-pointer border-l border-gray-300 px-3 py-1 dark:border-gray-600"
                   [class.bg-emerald-900]="diamondMode() === 'percent'"
                   [class.text-white]="diamondMode() === 'percent'"
                   (click)="setDiscountMode('diamond', 'percent')"
@@ -831,54 +795,48 @@
                 </button>
               </div>
             </div>
+            <input
+              pInputText
+              id="diamondDiscount"
+              type="number"
+              min="0"
+              [max]="maxDiamondDiscount()"
+              [placeholder]="
+                diamondMode() === 'percent' ? 'Enter %' : 'Enter ₹'
+              "
+              class="w-full rounded-lg"
+              [(ngModel)]="diamondInput"
+              (change)="applyDiamondDiscount()"
+              (keydown.enter)="closeKeyboard($event)"
+            />
             <small class="text-gray-500">
               @if (diamondMode() === "percent") {
-                Percentage of the diamond value (max
-                {{ maxDiamondDiscount() }}%)
+                Max {{ maxDiamondDiscount() }}%
               } @else {
-                Flat amount off the diamond value (max ₹{{
-                  maxDiamondDiscount() | number: "1.2-2"
-                }}, i.e. {{ maxDiamondPct }}%)
+                Max ₹{{ maxDiamondDiscount() | number: "1.2-2" }}
               }
               @if ((pricing()?.diamondDiscount ?? 0) > 0) {
-                · saves ₹{{ pricing()?.diamondDiscount | number: "1.2-2" }}
+                <span class="text-emerald-700 dark:text-emerald-400">
+                  · Saves ₹{{ pricing()?.diamondDiscount | number: "1.2-2" }}
+                </span>
               }
             </small>
           </div>
         } @else {
-          <!-- No diamond: making discount, ₹ or % -->
-          <div class="flex flex-col gap-1">
-            <div class="flex gap-2 items-center">
-              <p-floatlabel variant="in" class="flex-1">
-                <input
-                  pInputText
-                  id="makingDiscount"
-                  type="number"
-                  min="0"
-                  [max]="maxMakingDiscount()"
-                  class="input input-bordered rounded-lg w-full"
-                  [(ngModel)]="makingInput"
-                  (change)="applyMakingDiscount()"
-                  (keydown.enter)="closeKeyboard($event)"
-                />
-                <label for="makingDiscount">{{
-                  makingMode() === "percent"
-                    ? makingIsEffective()
-                      ? "Making rate %"
-                      : "Making discount %"
-                    : "Making discount ₹"
-                }}</label>
-              </p-floatlabel>
-
-              <!-- ₹ / % toggle -->
+          <!-- Making (no diamond): ₹ or % -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="makingDiscount" class="text-sm font-medium">{{
+                makingIsEffective() ? "Making rate" : "Making"
+              }}</label>
               <div
-                class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                class="inline-flex shrink-0 overflow-hidden rounded-lg border border-gray-300 text-xs dark:border-gray-600"
                 role="group"
                 aria-label="Making discount type"
               >
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer"
+                  class="cursor-pointer px-3 py-1"
                   [class.bg-emerald-900]="makingMode() === 'amount'"
                   [class.text-white]="makingMode() === 'amount'"
                   (click)="setDiscountMode('making', 'amount')"
@@ -887,7 +845,7 @@
                 </button>
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                  class="cursor-pointer border-l border-gray-300 px-3 py-1 dark:border-gray-600"
                   [class.bg-emerald-900]="makingMode() === 'percent'"
                   [class.text-white]="makingMode() === 'percent'"
                   (click)="setDiscountMode('making', 'percent')"
@@ -896,53 +854,48 @@
                 </button>
               </div>
             </div>
+            <input
+              pInputText
+              id="makingDiscount"
+              type="number"
+              min="0"
+              [max]="maxMakingDiscount()"
+              [placeholder]="makingMode() === 'percent' ? 'Enter %' : 'Enter ₹'"
+              class="w-full rounded-lg"
+              [(ngModel)]="makingInput"
+              (change)="applyMakingDiscount()"
+              (keydown.enter)="closeKeyboard($event)"
+            />
             <small class="text-gray-500">
               @if (makingMode() === "percent") {
-                Reduces the making charge (max {{ maxMakingDiscount() }}%)
+                Max {{ maxMakingDiscount() }}%
               } @else {
-                Flat amount off the making charge (max ₹{{
-                  maxMakingDiscount() | number: "1.2-2"
-                }})
+                Max ₹{{ maxMakingDiscount() | number: "1.2-2" }}
               }
               @if ((pricing()?.makingDiscount ?? 0) > 0) {
-                · saves ₹{{ pricing()?.makingDiscount | number: "1.2-2" }}
+                <span class="text-emerald-700 dark:text-emerald-400">
+                  · Saves ₹{{ pricing()?.makingDiscount | number: "1.2-2" }}
+                </span>
               }
             </small>
           </div>
         }
 
         @if (stoneRows().length > 0) {
-          <!-- Stone discount: ₹ or % of the stone value -->
-          <div class="flex flex-col gap-1">
-            <div class="flex gap-2 items-center">
-              <p-floatlabel variant="in" class="flex-1">
-                <input
-                  pInputText
-                  id="stoneDiscount"
-                  type="number"
-                  min="0"
-                  [max]="maxStoneDiscount()"
-                  class="input input-bordered rounded-lg w-full"
-                  [(ngModel)]="stoneInput"
-                  (change)="applyStoneDiscount()"
-                  (keydown.enter)="closeKeyboard($event)"
-                />
-                <label for="stoneDiscount">{{
-                  stoneMode() === "percent"
-                    ? "Stone discount %"
-                    : "Stone discount ₹"
-                }}</label>
-              </p-floatlabel>
-
-              <!-- ₹ / % toggle -->
+          <!-- Stone: ₹ or % of the stone value -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <label for="stoneDiscount" class="text-sm font-medium"
+                >Stone</label
+              >
               <div
-                class="inline-flex shrink-0 rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden text-sm"
+                class="inline-flex shrink-0 overflow-hidden rounded-lg border border-gray-300 text-xs dark:border-gray-600"
                 role="group"
                 aria-label="Stone discount type"
               >
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer"
+                  class="cursor-pointer px-3 py-1"
                   [class.bg-emerald-900]="stoneMode() === 'amount'"
                   [class.text-white]="stoneMode() === 'amount'"
                   (click)="setDiscountMode('stone', 'amount')"
@@ -951,7 +904,7 @@
                 </button>
                 <button
                   type="button"
-                  class="px-3 py-2 cursor-pointer border-l border-gray-300 dark:border-gray-600"
+                  class="cursor-pointer border-l border-gray-300 px-3 py-1 dark:border-gray-600"
                   [class.bg-emerald-900]="stoneMode() === 'percent'"
                   [class.text-white]="stoneMode() === 'percent'"
                   (click)="setDiscountMode('stone', 'percent')"
@@ -960,17 +913,28 @@
                 </button>
               </div>
             </div>
+            <input
+              pInputText
+              id="stoneDiscount"
+              type="number"
+              min="0"
+              [max]="maxStoneDiscount()"
+              [placeholder]="stoneMode() === 'percent' ? 'Enter %' : 'Enter ₹'"
+              class="w-full rounded-lg"
+              [(ngModel)]="stoneInput"
+              (change)="applyStoneDiscount()"
+              (keydown.enter)="closeKeyboard($event)"
+            />
             <small class="text-gray-500">
               @if (stoneMode() === "percent") {
-                Percentage of the colour stone value (max
-                {{ maxStoneDiscount() }}%)
+                Max {{ maxStoneDiscount() }}%
               } @else {
-                Flat amount off the colour stone value (max ₹{{
-                  maxStoneDiscount() | number: "1.2-2"
-                }}, i.e. {{ maxStonePct }}%)
+                Max ₹{{ maxStoneDiscount() | number: "1.2-2" }}
               }
               @if ((pricing()?.stoneDiscount ?? 0) > 0) {
-                · saves ₹{{ pricing()?.stoneDiscount | number: "1.2-2" }}
+                <span class="text-emerald-700 dark:text-emerald-400">
+                  · Saves ₹{{ pricing()?.stoneDiscount | number: "1.2-2" }}
+                </span>
               }
             </small>
           </div>
@@ -979,7 +943,7 @@
         @if (hasDiamond()) {
           <small class="flex items-center gap-1.5 text-gray-500">
             <i class="pi pi-info-circle text-xs"></i>
-            Metal and making are not discounted.
+            Metal &amp; making not discounted
           </small>
         }
       </div>

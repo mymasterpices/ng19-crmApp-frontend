@@ -310,7 +310,6 @@ function buildBreakup(
     Card,
     ButtonModule,
     TooltipModule,
-    FloatLabel,
     Message,
     ImageModule,
     IconFieldModule,
