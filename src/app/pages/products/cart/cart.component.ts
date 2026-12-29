@@ -31,7 +31,6 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { Textarea } from 'primeng/textarea';
 import { FloatLabelModule } from 'primeng/floatlabel';
@@ -42,6 +41,8 @@ import {
   Country,
   DEFAULT_COUNTRY_ISO,
 } from '../../feedback/countries';
+import { AuthService } from '../../../services/auth.service';
+import { CustomerCartService } from '../../../services/customercart/customerCart.service';
 
 // ─────────────────────────────────────────────
 // Constants & helpers
@@ -382,6 +383,7 @@ export class CartComponent {
   private messageService = inject(MessageService);
   private _apiService = inject(ApiService);
   private _whatsapp = inject(WhatsappService);
+  private _authService = inject(AuthService);
 
   // ── State ──
   items = signal<any[]>(this.readCart());
@@ -393,6 +395,10 @@ export class CartComponent {
   // The lines are derived so they always add up on screen:
   //   before discount − discount = taxable value
   //   taxable value   + GST      = total
+
+  get userRole(): string {
+    return this._authService.getUserRole();
+  }
 
   /** Final payable of all pieces, inc. GST (sum of the piece prices shown) */
   total = computed(() => round2(sumOf(this.cards(), (c) => c.amount)));
@@ -435,7 +441,10 @@ export class CartComponent {
     }
   }
 
+  private customerCart = inject(CustomerCartService);
+
   private writeCart(list: any[]): void {
+    this.customerCart.sync(list);
     this.items.set(list);
     try {
       localStorage.setItem(CART_KEY, JSON.stringify(list));

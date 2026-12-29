@@ -25,7 +25,6 @@ export class AuthService {
   setToken(token: string): void {
     localStorage.removeItem('RkJewellersUser'); // clear old first
     localStorage.setItem('RkJewellersUser', token);
-    this.router.navigate(['/overview']);
   }
 
   getToken(): string | null {

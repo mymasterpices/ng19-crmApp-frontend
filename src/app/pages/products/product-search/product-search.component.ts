@@ -46,6 +46,7 @@ import {
   SORT_OPTIONS,
   TagSeverity,
 } from '../../../models/desk.models';
+import { CustomerCartService } from '../../../services/customercart/customerCart.service';
 
 type SortKey = (typeof SORT_OPTIONS)[number]['value'];
 
@@ -288,7 +289,10 @@ export class ProductSearchComponent implements OnInit, OnDestroy {
     return Math.round((this.getGrandTotal(item) + Number.EPSILON) * 100) / 100;
   }
 
+  private customerCart = inject(CustomerCartService);
+
   private setSavedItems(items: any[]) {
+    this.customerCart.sync(items);
     this.savedItems.set(items);
     try {
       localStorage.setItem(SAVED_ITEMS_KEY, JSON.stringify(items));

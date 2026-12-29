@@ -1,15 +1,16 @@
 <div class="antialiased bg-zinc-50 dark:bg-slate-900">
   <nav
-    class="border-b px-1 md:px-4 py-2.5 dark:border-zinc-700 fixed left-0 right-0 top-0 z-50 backdrop-blur-sm bg-opacity-30 dark:bg-opacity-30 m-2 border-1 border-slate-200 rounded-full"
+    class="border-b px-1 md:px-3 py-2 dark:border-slate-700 fixed left-0 right-0 top-0 z-50 backdrop-blur-sm bg-opacity-30 dark:bg-opacity-30 m-2 border-1 border-slate-200 rounded-full"
   >
     <div class="flex flex-wrap justify-between items-center">
-      <div class="flex justify-start items-center">
+      <div class="flex justify-start items-center gap-2">
         <p-button
           [icon]="drawerNavigation ? 'pi pi-times' : 'pi pi-bars'"
           class="md:hidden"
           (click)="drawerNavigation = !drawerNavigation"
           [text]="true"
           severity="contrast"
+          rounded="true"
         ></p-button>
 
         <a routerLink="/" class="flex items-center justify-between mr-4">
@@ -44,7 +45,9 @@
           tooltipPosition="bottom"
         />
       </div>
-      <div class="flex items-center lg:order-2">
+      <div
+        class="flex items-center lg:order-2 border border-slate-300 dark:border-slate-700 rounded-full p-1"
+      >
         <div class="flex justify-between items-center gap-1 md:gap-3">
           @if (userRole === "superadmin") {
             <p-button
@@ -74,14 +77,14 @@
               <p>{{ userName | titlecase }}</p>
             </div>
           </div> -->
-          @if (userRole !== "customer") {
+          @if (["user", "admin", "superadmin"].includes(userRole)) {
             <p-button
               icon="pi pi-bell"
               text="true"
               [rounded]="true"
               severity="contrast"
               (onClick)="openNotify = true"
-              badge="2"
+              [badge]="badge()"
             />
           }
           <p-button
@@ -116,8 +119,92 @@
     <div
       class="py-5 px-3 h-full overflow-y-auto backdrop:blur-sm bg-opacity-30 dark:bg-opacity-30"
     >
-      @if (!isSalesUser || userRole == "customer") {
-        <!-- Everyone except username "Sales": full menu (unchanged) -->
+      @if (userRole === "customer") {
+        <!-- Customer: Product Search, Image Search and Videos -->
+        <ul class="space-y-1 pb-14 mb-6">
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('products')"
+              routerLink="/products/product-search"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-objects-column px-2"></i> Product Search
+              </span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('soldItems')"
+              routerLink="image-search"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-search px-2"></i> Image Search
+              </span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('videos')"
+              routerLink="/videos/view-all"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-video px-2"></i> Videos
+              </span>
+            </a>
+          </li>
+        </ul>
+      } @else if (isSalesUser) {
+        <!-- Username "Sales": only Product Search, Image Search and Videos -->
+        <ul class="space-y-1 pb-14 mb-6">
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('products')"
+              routerLink="/products/product-search"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-objects-column px-2"></i> Product Search
+              </span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('soldItems')"
+              routerLink="image-search"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-search px-2"></i> Image Search
+              </span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              (click)="drawerNavigation = false; toggleMenu('videos')"
+              routerLink="/videos/view-all"
+              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
+              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+            >
+              <span class="flex-1 text-left">
+                <i class="pi pi-video px-2"></i> Videos
+              </span>
+            </a>
+          </li>
+        </ul>
+      } @else {
+        <!-- All other staff: full menu (unchanged) -->
         <ul class="space-y-1 pb-14 mb-6">
           @if (userRole === "karigar") {
             <li>
@@ -309,48 +396,6 @@
             </ul>
           }
         </ul>
-      } @else {
-        <!-- Username "Sales": only Product Search, Image Search and Videos -->
-        <ul class="space-y-1 pb-14 mb-6">
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('products')"
-              routerLink="/products/product-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-objects-column px-2"></i> Product Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('soldItems')"
-              routerLink="image-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-search px-2"></i> Image Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('videos')"
-              routerLink="/videos/view-all"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-video px-2"></i> Videos
-              </span>
-            </a>
-          </li>
-        </ul>
       }
     </div>
     <div
@@ -413,22 +458,41 @@
   </main>
 </div>
 
-<!-- show notification panel  -->
-<div class="card flex justify-center">
-  <p-drawer
-    [(visible)]="openNotify"
-    position="right"
-    styleClass="!w-full md:!w-80 lg:!w-[30rem]"
+<!-- Notification panel (sales staff and admins).
+     A plain panel instead of p-drawer: p-drawer creates its content only when it
+     opens, so the number on the bell would stay empty until then. -->
+@if (["user", "admin", "superadmin"].includes(userRole)) {
+  @if (openNotify) {
+    <div
+      class="fixed inset-0 z-[60] bg-black/40"
+      (click)="openNotify = false"
+      (document:keydown.escape)="openNotify = false"
+    ></div>
+  }
+  <section
+    class="fixed top-0 right-0 z-[70] flex h-dvh w-full flex-col bg-white transition-transform duration-300 dark:bg-slate-900 md:w-80 lg:w-[25rem]"
+    [ngClass]="openNotify ? 'translate-x-0 shadow-xl' : 'translate-x-full'"
+    [attr.inert]="openNotify ? null : ''"
+    aria-label="Notifications"
   >
-    <ng-template #header>
+    <div class="flex items-center justify-between p-4">
       <div class="flex items-center gap-2">
         <i class="pi pi-bell"></i>
         <span class="font-semibold">Notifications</span>
       </div>
-    </ng-template>
-    <!-- content below -->
-     
-  </p-drawer>
-</div>
+      <p-button
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        ariaLabel="Close notifications"
+        (onClick)="openNotify = false"
+      />
+    </div>
+    <div class="flex-1 overflow-y-auto px-4 pb-4">
+      <app-notifications (unreadCount)="unread.set($event)"></app-notifications>
+    </div>
+  </section>
+}
 
 <app-mobile-footer />

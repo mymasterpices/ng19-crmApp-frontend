@@ -46,6 +46,7 @@ import {
   take,
   tap,
 } from 'rxjs/operators';
+import { CustomerCartService } from '../../../services/customercart/customerCart.service';
 
 // ─────────────────────────────────────────────
 // Types & constants
@@ -718,7 +719,10 @@ export class ViewDetailsComponent implements OnInit {
     }
   }
 
+  private customerCart = inject(CustomerCartService);
+
   private writeSaved(list: any[]): void {
+    this.customerCart.sync(list);
     try {
       localStorage.setItem(this.storageKey, JSON.stringify(list));
     } catch (e) {

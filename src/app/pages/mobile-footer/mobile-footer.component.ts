@@ -19,6 +19,9 @@ export class MobileFooterComponent {
   get isSalesUser(): boolean {
     return (this.userName ?? '').trim().toLowerCase() === 'sales';
   }
+  get userRole(): string {
+    return this.authService.getUserRole();
+  }
 
   logOut() {
     this.authService.logout();

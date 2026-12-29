@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { FloatLabel } from 'primeng/floatlabel';
 import { MessageService } from 'primeng/api';
 import { AuthService } from '../../services/auth.service';
+import { CustomerCartService } from '../../services/customercart/customerCart.service';
 
 @Component({
   selector: 'app-login',
@@ -35,6 +36,7 @@ export class LoginComponent implements OnInit {
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
   private router = inject(Router);
+  private customerCart = inject(CustomerCartService);
 
   constructor() {}
   // login a user to the system
@@ -54,6 +56,18 @@ export class LoginComponent implements OnInit {
     this.authService.login(loginUserInput).subscribe({
       next: (res: any) => {
         this.authService.setToken(res.token);
+        if (this.authService.getUserRole() === 'customer') {
+          this.customerCart.loadMyCart().subscribe({
+            next: (items) => {
+              localStorage.setItem('savedItems', JSON.stringify(items));
+              this.router.navigate(['/products/product-search']);
+            },
+            error: () => this.router.navigate(['/products/product-search']),
+          });
+        } else {
+          this.router.navigate(['/overview']);
+        }
+        //Login message
         this.messageService.add({
           severity: 'success',
           summary: 'Success',

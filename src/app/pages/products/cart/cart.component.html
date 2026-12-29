@@ -24,35 +24,45 @@
 
     @if (items().length) {
       <div class="flex gap-2">
-        <p-button
-          [label]="loading() ? 'Saving...' : 'Save For Later'"
-          [loading]="loading()"
-          (onClick)="openInvoiceForm()"
-          icon="pi pi-heart"
-          severity="info"
-          size="small"
-          [rounded]="true"
-        />
-        <p-button
-          [label]="pdfLoading() ? 'Downloading...' : 'Get PDF'"
-          [loading]="pdfLoading()"
-          (onClick)="createPdf()"
-          icon="pi pi-download"
-          severity="contrast"
-          [outlined]="true"
-          size="small"
-          [rounded]="true"
-        />
-        <p-button
-          label="WhatsApp"
-          icon="pi pi-whatsapp"
-          severity="success"
-          size="small"
-          [rounded]="true"
-          [loading]="loading()"
-          (onClick)="openWhatsappForm()"
-        />
-
+        @if (userRole == "customer") {
+          <p-button
+            [label]="loading() ? 'Saving...' : 'Mark Selection'"
+            [loading]="loading()"
+            icon="pi pi-heart"
+            severity="info"
+            size="small"
+            [rounded]="true"
+          />
+        } @else {
+          <p-button
+            [label]="loading() ? 'Saving...' : 'Save For Later'"
+            [loading]="loading()"
+            (onClick)="openInvoiceForm()"
+            icon="pi pi-heart"
+            severity="info"
+            size="small"
+            [rounded]="true"
+          />
+          <p-button
+            [label]="pdfLoading() ? 'Downloading...' : 'Get PDF'"
+            [loading]="pdfLoading()"
+            (onClick)="createPdf()"
+            icon="pi pi-download"
+            severity="contrast"
+            [outlined]="true"
+            size="small"
+            [rounded]="true"
+          />
+          <p-button
+            label="WhatsApp"
+            icon="pi pi-whatsapp"
+            severity="success"
+            size="small"
+            [rounded]="true"
+            [loading]="loading()"
+            (onClick)="openWhatsappForm()"
+          />
+        }
         <!-- <p-button
           label="Remove all"
           icon="pi pi-trash"
@@ -418,16 +428,18 @@
             </div>
           </div>
 
-          <p-button
-            label="Send to invoice"
-            icon="pi pi-send"
-            severity="contrast"
-            styleClass="w-full"
-            class="block w-full mt-3"
-            [disabled]="!items().length"
-            (onClick)="sendToInvoice()"
-            rounded="true"
-          />
+          @if (userRole !== "customer") {
+            <p-button
+              label="Send to invoice"
+              icon="pi pi-send"
+              severity="contrast"
+              styleClass="w-full"
+              class="block w-full mt-3"
+              [disabled]="!items().length"
+              (onClick)="sendToInvoice()"
+              rounded="true"
+            />
+          }
         </p-card>
       </div>
     </div>

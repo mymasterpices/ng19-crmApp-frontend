@@ -1,0 +1,65 @@
+<div class="flex flex-col gap-2 h-screen">
+  @for (cart of carts(); track cart._id) {
+    <article
+      class="flex items-start justify-between gap-3 rounded-lg border border-zinc-200 dark:border-zinc-700 py-2 pl-3 pr-1"
+    >
+      <!-- Left: customer, products, time -->
+      <div class="min-w-0 flex-1">
+        <h3 class="truncate text-sm font-semibold leading-8">
+          {{ (cart.customerName | titlecase) || "Customer" }}
+        </h3>
+
+        <!-- First 2 products, the rest as a badge -->
+        <ul class="text-xs text-zinc-600 dark:text-zinc-300">
+          @for (item of cart.items.slice(0, 2); track $index) {
+            <li class="flex items-center gap-2 leading-5">
+              <span class="truncate">
+                {{ item.jewel_code }} · {{ item.product_category | titlecase }}
+                {{ item.sub_category | titlecase }}
+              </span>
+              @if ($last && cart.items.length > 2) {
+                <span
+                  class="shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700 px-2 font-semibold"
+                  >+{{ cart.items.length - 2 }} more</span
+                >
+              }
+            </li>
+          }
+        </ul>
+
+        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+          {{ timeAgo(cart.updatedAt) }}
+        </p>
+      </div>
+
+      <!-- Right: total + cross -->
+      <div class="flex shrink-0 items-center">
+        <span class="text-sm font-semibold tabular-nums"
+          >₹{{ inr(cart.total) }}</span
+        >
+        <p-button
+          icon="pi pi-times"
+          size="small"
+          severity="secondary"
+          styleClass="!h-8 !w-8"
+          [text]="true"
+          [rounded]="true"
+          [loading]="saving() === cart._id"
+          [disabled]="saving() !== null"
+          ariaLabel="Mark as read"
+          (onClick)="markRead(cart)"
+        />
+      </div>
+    </article>
+  } @empty {
+    <p class="py-10 text-center text-sm text-zinc-500">
+      @if (!loaded()) {
+        Loading...
+      } @else if (failed()) {
+        Could not load notifications. Trying again shortly.
+      } @else {
+        No new notifications
+      }
+    </p>
+  }
+</div>

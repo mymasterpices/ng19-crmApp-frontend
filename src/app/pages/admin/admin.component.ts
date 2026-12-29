@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   effect,
   inject,
   OnInit,
@@ -35,6 +36,7 @@ import { CardModule } from 'primeng/card';
 import { MobileFooterComponent } from '../mobile-footer/mobile-footer.component';
 import { Tooltip } from 'primeng/tooltip';
 import { ChatWidgetComponent } from '../chat-widget/chat-widget.component';
+import { NotificationsComponent } from '../notifications/notifications.component';
 
 const SIDEBAR_KEY = 'sidebar-open';
 
@@ -62,6 +64,7 @@ const SIDEBAR_KEY = 'sidebar-open';
     MobileFooterComponent,
     Tooltip,
     ChatWidgetComponent,
+    NotificationsComponent,
   ],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.css',
@@ -70,6 +73,14 @@ export class AdminComponent implements OnInit {
   @ViewChild('drawerRef') drawerRef!: Drawer;
 
   isDark = signal<boolean>(false);
+
+  openNotifyBadge = signal(false);
+  unread = signal(0);
+
+  badge = computed(() => {
+    const n = this.unread();
+    return n > 9 ? '9+' : n > 0 ? String(n) : undefined; // undefined hides the badge
+  });
 
   /** Username "Sales" sees only Product Search, Image Search and Videos */
   get isSalesUser(): boolean {
