@@ -38,6 +38,7 @@ import { FeedbackComponent } from './pages/feedback/feedback.component';
 import { EnquiriesComponent } from './pages/enquiries/enquiries.component';
 import { ProductSearchComponent } from './pages/products/product-search/product-search.component';
 import { CartComponent } from './pages/products/cart/cart.component';
+import { CustomerSelectionsComponent } from './pages/customer-selections/customer-selections.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -67,6 +68,10 @@ export const routes: Routes = [
       { path: 'products/view-all', component: ProductsViewAllComponent },
       { path: 'products/product-search', component: ProductSearchComponent },
       { path: 'products/cart', component: CartComponent },
+      {
+        path: 'products/customer-selections',
+        component: CustomerSelectionsComponent,
+      },
       { path: 'enquiries', component: EnquiriesComponent },
       { path: 'view-details/:jewel_code', component: ViewDetailsComponent },
       { path: 'videos/view-all', component: ViewAllComponent },

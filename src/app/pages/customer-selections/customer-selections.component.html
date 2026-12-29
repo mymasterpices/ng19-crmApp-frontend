@@ -1,0 +1,277 @@
+<section class="mt-4 mb-20">
+  <!-- Title + search + status -->
+  <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
+    <h2 class="text-lg font-semibold md:text-xl md:mr-auto">
+      Customer Selections
+      @if (!loading() && !failed()) {
+        <span class="text-sm font-normal text-gray-500"
+          >({{ filtered().length }})</span
+        >
+      }
+    </h2>
+    <div class="flex gap-2">
+      <input
+        pInputText
+        type="search"
+        class="min-w-0 flex-1 md:w-80"
+        placeholder="Customer, tag no. or product"
+        aria-label="Search selections"
+        [ngModel]="search()"
+        (ngModelChange)="setSearch($event)"
+      />
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        ariaLabel="Status"
+        styleClass="w-28"
+        [ngModel]="status()"
+        (ngModelChange)="setStatus($event)"
+      />
+    </div>
+  </div>
+
+  @if (failed()) {
+    <p class="rounded-xl bg-white dark:bg-gray-900 py-16 text-center">
+      Could not load the selections. Please refresh the page.
+    </p>
+  } @else if (loading() && !selections().length) {
+    <p class="rounded-xl bg-white dark:bg-gray-900 py-16 text-center">
+      Loading...
+    </p>
+  } @else {
+    <div class="flex flex-col gap-3">
+      @for (s of visible(); track s._id) {
+        <article
+          class="scroll-mt-24 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900"
+          [attr.data-id]="s._id"
+        >
+          <!-- One line per selection -->
+          <button
+            type="button"
+            class="grid w-full cursor-pointer grid-cols-2 items-center gap-x-4 gap-y-2 p-4 text-left md:grid-cols-[1.4fr_1fr_1fr_5rem_8rem_1rem]"
+            [attr.aria-expanded]="openId() === s._id"
+            (click)="toggle(s._id)"
+          >
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{{
+                (s.customerName | titlecase) || "Customer"
+              }}</span>
+              <span class="block text-xs text-gray-500"
+                >{{ s.items.length }}
+                {{ s.items.length === 1 ? "product" : "products" }}</span
+              >
+            </span>
+            <span class="text-right font-semibold tabular-nums md:order-5"
+              >₹{{ inr(s.total) }}</span
+            >
+            <span class="text-sm">
+              <span class="block text-xs text-gray-500">Selected on</span>
+              {{ s.createdAt | date: "dd MMM yyyy, h:mm a" }}
+            </span>
+            <span class="text-right text-sm md:text-left">
+              <span class="block text-xs text-gray-500">Updated on</span>
+              {{ s.updatedAt | date: "dd MMM yyyy, h:mm a" }}
+            </span>
+            <span>
+              <p-tag
+                [value]="s.status ? 'Read' : 'Unread'"
+                [severity]="s.status ? 'secondary' : 'warn'"
+              />
+            </span>
+            <i
+              class="pi justify-self-end !text-xs text-gray-500 md:order-6"
+              [class.pi-chevron-up]="openId() === s._id"
+              [class.pi-chevron-down]="openId() !== s._id"
+            ></i>
+          </button>
+
+          <!-- Products of the selection -->
+          @if (openId() === s._id) {
+            <ul class="border-t border-gray-200 dark:border-gray-700">
+              @for (item of s.items; track $index) {
+                <li
+                  class="flex gap-4 border-b border-gray-100 p-4 last:border-b-0 dark:border-gray-800"
+                >
+                  <a
+                    [routerLink]="['/view-details', item.jewel_code]"
+                    class="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-orange-50"
+                  >
+                    @if (!imageFailed().has(item.jewel_code)) {
+                      <img
+                        [src]="imageUrl(item)"
+                        [alt]="item.jewel_code"
+                        loading="lazy"
+                        class="h-full w-full object-cover"
+                        (error)="onImgError(item.jewel_code)"
+                      />
+                    } @else {
+                      <span
+                        class="grid h-full place-items-center text-[10px] text-gray-500"
+                        >No image</span
+                      >
+                    }
+                  </a>
+
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap justify-between gap-x-4">
+                      <h3 class="font-semibold">
+                        {{ item.product_category | titlecase }}
+                        {{ item.sub_category | titlecase }}
+                      </h3>
+                      <span class="font-semibold tabular-nums"
+                        >₹{{ inr(item.final_price) }}</span
+                      >
+                    </div>
+                    <a
+                      [routerLink]="['/view-details', item.jewel_code]"
+                      class="text-sm underline"
+                      >{{ item.jewel_code }}</a
+                    >
+
+                    <dl
+                      class="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3 lg:grid-cols-6 [&_dt]:text-xs [&_dt]:text-gray-500"
+                    >
+                      <div>
+                        <dt>Metal</dt>
+                        <dd>{{ metal(item) || "-" }}</dd>
+                      </div>
+                      <div>
+                        <dt>Net wt.</dt>
+                        <dd>{{ item.net_wt ?? "-" }} g</dd>
+                      </div>
+                      <div>
+                        <dt>Gross wt.</dt>
+                        <dd>{{ item.gross_wt ?? "-" }} g</dd>
+                      </div>
+                      <div>
+                        <dt>Metal amount</dt>
+                        <dd>₹{{ inr(item.metal_amt) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Making</dt>
+                        <dd>{{ making(item) }}</dd>
+                      </div>
+                      <div>
+                        <dt>Discount</dt>
+                        <dd>
+                          {{
+                            item.discount_amount
+                              ? "₹" + inr(item.discount_amount)
+                              : "-"
+                          }}
+                        </dd>
+                      </div>
+                      @if (item.style_code) {
+                        <div>
+                          <dt>Style code</dt>
+                          <dd>{{ item.style_code }}</dd>
+                        </div>
+                      }
+                      @if (item.hsn_no) {
+                        <div>
+                          <dt>HSN</dt>
+                          <dd>{{ item.hsn_no }}</dd>
+                        </div>
+                      }
+                      @if (item.certificate_no) {
+                        <div>
+                          <dt>Certificate</dt>
+                          <dd class="break-all">{{ item.certificate_no }}</dd>
+                        </div>
+                      }
+                      @if (item.item_status) {
+                        <div>
+                          <dt>Stock</dt>
+                          <dd>{{ item.item_status }}</dd>
+                        </div>
+                      }
+                    </dl>
+
+                    <!-- @if (item.diamonds?.length) {
+                      <details class="mt-3 text-sm">
+                        <summary class="cursor-pointer">
+                          Diamonds: {{ diamondCt(item) }} ct
+                        </summary>
+                        <div class="mt-2 overflow-x-auto">
+                          <table
+                            class="w-full min-w-[28rem] text-left text-xs tabular-nums [&_td]:py-1 [&_th]:py-1 [&_th]:font-normal [&_th]:text-gray-500"
+                          >
+                            <tr>
+                              <th>Shape</th>
+                              <th>Size</th>
+                              <th>Quality</th>
+                              <th class="text-right">Pcs</th>
+                              <th class="text-right">Weight</th>
+                              <th class="text-right">Amount</th>
+                            </tr>
+                            @for (d of item.diamonds; track $index) {
+                              <tr>
+                                <td>{{ d.shape || "-" }}</td>
+                                <td>{{ d.size || "-" }}</td>
+                                <td>{{ d.colour }} {{ d.clarity }}</td>
+                                <td class="text-right">
+                                  {{ d.diamond_pieces || "-" }}
+                                </td>
+                                <td class="text-right">
+                                  {{ d.diamond_weight }} ct
+                                </td>
+                                <td class="text-right">
+                                  ₹{{ inr(d.diamond_amount) }}
+                                </td>
+                              </tr>
+                            }
+                          </table>
+                        </div>
+                      </details>
+                    }
+
+                    @if (item.stones?.length) {
+                      <details class="mt-2 text-sm">
+                        <summary class="cursor-pointer">
+                          Colour stones: {{ stoneCt(item) }} ct
+                        </summary>
+                        <ul class="mt-2 text-xs">
+                          @for (st of item.stones; track $index) {
+                            <li class="flex justify-between gap-4 py-1">
+                              <span
+                                >{{ (st.stone_type | titlecase) || "Stone" }} ·
+                                {{ st.stone_weight }} ct ·
+                                {{ st.stone_pieces || "-" }} pcs</span
+                              >
+                              <span>₹{{ inr(st.stone_amt) }}</span>
+                            </li>
+                          }
+                        </ul>
+                      </details>
+                    } -->
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </article>
+      } @empty {
+        <p class="rounded-xl bg-white dark:bg-gray-900 py-16 text-center">
+          {{
+            selections().length
+              ? "No selection matches your search."
+              : "No customer selections yet."
+          }}
+        </p>
+      }
+    </div>
+
+    @if (filtered().length > visible().length) {
+      <div class="mt-4 text-center">
+        <p-button
+          label="Show more"
+          severity="contrast"
+          [outlined]="true"
+          [rounded]="true"
+          (onClick)="showMore()"
+        />
+      </div>
+    }
+  }
+</section>

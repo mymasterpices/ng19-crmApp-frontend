@@ -1,18 +1,19 @@
 import { TitleCasePipe } from '@angular/common';
 import {
+  Component,
   effect,
   inject,
+  model,
   output,
   signal,
-  Component,
-  computed,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, exhaustMap, filter, of, timer } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { DrawerModule } from 'primeng/drawer';
 
+import { environment } from '../../../environments/environment';
 import {
   CustomerCart,
   CustomerCartService,
@@ -22,7 +23,7 @@ const REFRESH_MS = 30_000; // check for new selections every 30 seconds
 
 @Component({
   selector: 'app-notifications',
-  imports: [ButtonModule, DrawerModule, TitleCasePipe],
+  imports: [ButtonModule, RouterLink, TitleCasePipe],
   templateUrl: './notifications.component.html',
   styleUrl: './notifications.component.css',
 })
@@ -30,27 +31,27 @@ export class NotificationsComponent {
   private cartService = inject(CustomerCartService);
   private messageService = inject(MessageService);
 
-  open = signal(false);
+  /** Parent -> child -> parent: opens / closes the panel, [(open)] */
+  open = model(false);
+  /** Child -> parent: number of new selections, (unreadCount) */
+  unreadCount = output<number>();
+  /** Child -> parent: a card was clicked, close the panel */
+  cardOpened = output<void>();
+
   loaded = signal(false);
   failed = signal(false);
   /** Selections with status false */
   carts = signal<CustomerCart[]>([]);
   /** Card whose cross was clicked, while the status is being saved */
   saving = signal<string | null>(null);
+  /** Tag numbers whose photo could not be loaded */
+  imageFailed = signal<Set<string>>(new Set());
 
   /** Current time, refreshed on every check so "1 hour ago" stays correct */
   private now = signal(Date.now());
 
-  /** Number on the bell; undefined hides it */
-  badge = computed(() => {
-    const n = this.cartsCount().length;
-    return n > 9 ? '9+' : n > 0 ? String(n) : undefined;
-  });
-
-  unreadCount = output<number>();
-  cartsCount = signal<CustomerCart[]>([]);
-
   constructor() {
+    // Tell the parent whenever the list changes (new card or cross clicked)
     effect(() => this.unreadCount.emit(this.carts().length));
 
     timer(0, REFRESH_MS)
@@ -68,11 +69,6 @@ export class NotificationsComponent {
         this.failed.set(!res);
         if (res) this.carts.set(res.data); // on an error keep the old cards
       });
-  }
-
-  openPanel(): void {
-    this.now.set(Date.now());
-    this.open.set(true);
   }
 
   /** Cross icon: status -> true (read), then the card disappears */
@@ -93,6 +89,14 @@ export class NotificationsComponent {
         });
       },
     });
+  }
+
+  imageUrl(code: string): string {
+    return `${environment.SYNC_IMAGE_URL}/${encodeURIComponent(code)}.jpg`;
+  }
+
+  onImgError(code: string): void {
+    this.imageFailed.update((s) => new Set(s).add(code));
   }
 
   /** 3184829.31 -> "31,84,829" */

@@ -490,7 +490,10 @@
       />
     </div>
     <div class="flex-1 overflow-y-auto px-4 pb-4">
-      <app-notifications (unreadCount)="unread.set($event)"></app-notifications>
+      <app-notifications
+        (unreadCount)="unread.set($event)"
+        (cardOpened)="openNotify = false"
+      ></app-notifications>
     </div>
   </section>
 }
