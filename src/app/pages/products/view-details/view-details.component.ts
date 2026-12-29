@@ -316,6 +316,7 @@ function buildBreakup(
     InputIconModule,
     ConfirmDialogModule,
     CarouselModule,
+    FloatLabel,
   ],
   templateUrl: './view-details.component.html',
   styleUrl: './view-details.component.css',

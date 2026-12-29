@@ -733,21 +733,24 @@
   >
     <!-- Search by tag number -->
     <p-card class="md:col-span-2 lg:col-span-1" styleClass="shadow-sm">
-      <p-iconfield class="w-full">
-        <p-inputicon styleClass="pi pi-search" />
+      <p-floatlabel variant="in">
         <input
           #searchInput
           pInputText
           type="text"
           autocomplete="off"
-          placeholder="Search Tag: DR0001"
           aria-label="Search tag number"
           [(ngModel)]="searchCode"
           (ngModelChange)="onCodeChange($event)"
           (keydown.enter)="searchNow($event)"
           class="w-full"
+          id="searchTagNum"
         />
-      </p-iconfield>
+        <label for="searchTagNum" class="flex justify-start items-center gap-1">
+          <i class="pi pi-search"></i>
+          Search Tag: DR0001</label
+        >
+      </p-floatlabel>
       @if (loading()) {
         <small class="mt-1 block text-gray-500">Searching…</small>
       }
@@ -795,20 +798,26 @@
                 </button>
               </div>
             </div>
-            <input
-              pInputText
-              id="diamondDiscount"
-              type="number"
-              min="0"
-              [max]="maxDiamondDiscount()"
-              [placeholder]="
-                diamondMode() === 'percent' ? 'Enter %' : 'Enter ₹'
-              "
-              class="w-full rounded-lg"
-              [(ngModel)]="diamondInput"
-              (change)="applyDiamondDiscount()"
-              (keydown.enter)="closeKeyboard($event)"
-            />
+            <p-floatlabel variant="in">
+              <input
+                pInputText
+                id="diamondDiscount"
+                type="number"
+                min="0"
+                [max]="maxDiamondDiscount()"
+                class="w-full rounded-lg"
+                [(ngModel)]="diamondInput"
+                (change)="applyDiamondDiscount()"
+                (keydown.enter)="closeKeyboard($event)"
+              />
+              <label for="diamondDiscount">
+                @if (diamondMode() === "percent") {
+                  Enter %
+                } @else {
+                  Enter ₹
+                }
+              </label>
+            </p-floatlabel>
             <small class="text-gray-500">
               @if (diamondMode() === "percent") {
                 Max {{ maxDiamondDiscount() }}%
@@ -854,18 +863,26 @@
                 </button>
               </div>
             </div>
-            <input
-              pInputText
-              id="makingDiscount"
-              type="number"
-              min="0"
-              [max]="maxMakingDiscount()"
-              [placeholder]="makingMode() === 'percent' ? 'Enter %' : 'Enter ₹'"
-              class="w-full rounded-lg"
-              [(ngModel)]="makingInput"
-              (change)="applyMakingDiscount()"
-              (keydown.enter)="closeKeyboard($event)"
-            />
+            <p-floatlabel variant="in">
+              <input
+                pInputText
+                id="makingDiscount"
+                type="number"
+                min="0"
+                [max]="maxMakingDiscount()"
+                class="w-full rounded-lg"
+                [(ngModel)]="makingInput"
+                (change)="applyMakingDiscount()"
+                (keydown.enter)="closeKeyboard($event)"
+              />
+              <label for="makingDiscount">
+                @if (makingMode() === "percent") {
+                  Enter %
+                } @else {
+                  Enter ₹
+                }
+              </label>
+            </p-floatlabel>
             <small class="text-gray-500">
               @if (makingMode() === "percent") {
                 Max {{ maxMakingDiscount() }}%
@@ -913,18 +930,26 @@
                 </button>
               </div>
             </div>
-            <input
-              pInputText
-              id="stoneDiscount"
-              type="number"
-              min="0"
-              [max]="maxStoneDiscount()"
-              [placeholder]="stoneMode() === 'percent' ? 'Enter %' : 'Enter ₹'"
-              class="w-full rounded-lg"
-              [(ngModel)]="stoneInput"
-              (change)="applyStoneDiscount()"
-              (keydown.enter)="closeKeyboard($event)"
-            />
+            <p-floatlabel variant="in">
+              <input
+                pInputText
+                id="stoneDiscount"
+                type="number"
+                min="0"
+                [max]="maxStoneDiscount()"
+                class="w-full rounded-lg"
+                [(ngModel)]="stoneInput"
+                (change)="applyStoneDiscount()"
+                (keydown.enter)="closeKeyboard($event)"
+              />
+              <label for="stoneDiscount">
+                @if (stoneMode() === "percent") {
+                  Enter %
+                } @else {
+                  Enter ₹
+                }
+              </label>
+            </p-floatlabel>
             <small class="text-gray-500">
               @if (stoneMode() === "percent") {
                 Max {{ maxStoneDiscount() }}%
