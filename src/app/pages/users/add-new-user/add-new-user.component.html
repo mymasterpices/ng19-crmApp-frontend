@@ -1,4 +1,9 @@
-<form action="" [formGroup]="saveNewUser" (ngSubmit)="onSubmit()">
+<form
+  action=""
+  [formGroup]="saveNewUser"
+  (ngSubmit)="onSubmit()"
+  autocomplete="off"
+>
   <div class="grid grid-cols-1 gap-4">
     <!-- username -->
     <div class="fieldset">

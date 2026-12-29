@@ -78,6 +78,7 @@ export class AdminComponent implements OnInit {
 
   /** Sidebar visibility; remembered across reloads. Defaults to open. */
   sidebarOpen = signal<boolean>(this.readSidebar());
+  openNotify: boolean = false;
 
   menuStates: Record<string, boolean> = {};
   //showchatwindow

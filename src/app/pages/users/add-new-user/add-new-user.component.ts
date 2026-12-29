@@ -45,6 +45,7 @@ export class AddNewUserComponent implements OnInit {
       { name: 'admin' },
       { name: 'karigar' },
       { name: 'viewer' },
+      { name: 'customer' },
     ];
   }
 
