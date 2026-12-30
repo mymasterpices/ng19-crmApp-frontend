@@ -1219,4 +1219,31 @@ export class CartComponent {
   onImgError(code: string): void {
     this.imageFailed.update((s) => new Set(s).add(code));
   }
+
+  //clear cart at once
+  clearCart(): void {
+    this.confirm.confirm({
+      header: 'Clear cart',
+      message: 'Remove all pieces from the cart?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Clear',
+
+      rejectLabel: 'Cancel',
+      rejectButtonProps: {
+        label: 'Cancel',
+        severity: 'contrast',
+      },
+      acceptButtonProps: {
+        label: 'Remove',
+        severity: 'danger',
+        outlined: true,
+      },
+
+      accept: () => {
+        this.writeCart([]);
+        this.openSpecs.set(new Set());
+        // this.writeCart();
+      },
+    });
+  }
 }
