@@ -47,6 +47,7 @@ import {
   tap,
 } from 'rxjs/operators';
 import { CustomerCartService } from '../../../services/customercart/customerCart.service';
+import { AuthService } from '../../../services/auth.service';
 
 // ─────────────────────────────────────────────
 // Types & constants
@@ -333,6 +334,11 @@ export class ViewDetailsComponent implements OnInit {
   private router = inject(Router);
   private location = inject(Location);
   private confirmationService = inject(ConfirmationService);
+  private _authService = inject(AuthService);
+
+  get userRole(): string {
+    return this._authService.getUserRole();
+  }
 
   goBack(fallback = '/products/product-search'): void {
     // history.length > 1 means there is a previous page in this tab

@@ -1,7 +1,7 @@
 <section>
   <!-- Header -->
   <div class="flex items-center justify-between gap-2 mb-4">
-    <div class="flex gap-2 items-center">
+    <div class="flex gap-2 items-center flex-wrap">
       <p-button
         icon="pi pi-arrow-left"
         label="Back"
@@ -23,7 +23,7 @@
     </div>
 
     @if (items().length) {
-      <div class="flex gap-2">
+      <div class="flex gap-2 flex-wrap">
         @if (userRole == "customer") {
           <p-button
             [label]="
