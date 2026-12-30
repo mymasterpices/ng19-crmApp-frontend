@@ -220,12 +220,15 @@
         [text]="true"
         [disabled]="submitting()"
         (onClick)="onClear()"
+        rounded="true"
       />
       <p-button
         type="submit"
         [label]="existing() ? 'Update' : 'Submit'"
         [loading]="submitting()"
         [disabled]="submitting() || lookingUp()"
+        rounded="true"
+        severity="contrast"
       />
     </div>
   </form>

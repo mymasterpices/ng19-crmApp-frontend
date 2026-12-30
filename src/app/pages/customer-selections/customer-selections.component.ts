@@ -23,6 +23,7 @@ import {
   CustomerCartItem,
   CustomerCartService,
 } from '../../services/customercart/customerCart.service';
+import { FloatLabelModule } from 'primeng/floatlabel';
 
 interface SelectionItem extends CustomerCartItem {
   style_code?: string;
@@ -72,7 +73,8 @@ const PAGE_SIZE = 20;
     InputTextModule,
     SelectModule,
     TagModule,
-  ],
+    FloatLabelModule
+],
   templateUrl: './customer-selections.component.html',
   styleUrl: './customer-selections.component.css',
 })

@@ -81,13 +81,22 @@
       />
     </article>
   } @empty {
-    <p class="py-10 text-center text-sm text-zinc-500">
+    <p class="py-10 text-center text-sm ">
       @if (!loaded()) {
-        Loading...
+        <p>Loading...</p>
       } @else if (failed()) {
-        Could not load notifications. Trying again shortly.
+        <p>Could not load notifications. Trying again shortly.</p>
       } @else {
-        No new notifications
+        <p>No new notifications</p>
+        <p-button
+          label="View All"
+          routerLink="/products/customer-selections"
+          severity="contrast"
+          styleClass="my-3"
+          outlined="true"
+          size="small"
+          rounded="true"
+        />
       }
     </p>
   }
