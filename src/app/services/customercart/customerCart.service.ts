@@ -76,6 +76,14 @@ export class CustomerCartService {
     this.changes.next({ userId: this.auth.getUserId(), items: savedItems });
   }
 
+  /** "Mark Selection" button: saves the selection and alerts the admin on WhatsApp */
+  send(savedItems: any[]): Observable<{ success: boolean; message: string }> {
+    return this.http.post<{ success: boolean; message: string }>(
+      `${this.url}/send`,
+      { items: savedItems },
+    );
+  }
+
   /** The customer's unread selection, ready for "savedItems" (after login) */
   loadMyCart(): Observable<any[]> {
     return this.http

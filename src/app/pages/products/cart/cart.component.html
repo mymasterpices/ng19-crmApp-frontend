@@ -1,4 +1,4 @@
-<section class="mt-4 mb-20">
+<section>
   <!-- Header -->
   <div class="flex items-center justify-between gap-2 mb-4">
     <div class="flex gap-2 items-center">
@@ -26,9 +26,17 @@
       <div class="flex gap-2">
         @if (userRole == "customer") {
           <p-button
-            [label]="loading() ? 'Saving...' : 'Mark Selection'"
+            [label]="
+              loading()
+                ? 'Sending...'
+                : selectionSent()
+                  ? 'Selection sent'
+                  : 'Mark Selection'
+            "
             [loading]="loading()"
-            icon="pi pi-heart"
+            [disabled]="selectionSent()"
+            [icon]="selectionSent() ? 'pi pi-check' : 'pi pi-heart'"
+            (onClick)="markSelection()"
             severity="info"
             size="small"
             [rounded]="true"

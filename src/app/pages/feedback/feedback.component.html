@@ -178,7 +178,7 @@
         formControlName="rating"
         [stars]="5"
         aria-labelledby="rating-label"
-        style="--p-rating-icon-size: 1.5rem; --p-rating-gap: 0.5rem"
+        style="--p-rating-icon-size: 1.5rem; --p-rating-gap: 0.5rem "
       />
     </div>
 
@@ -221,6 +221,7 @@
         [disabled]="submitting()"
         (onClick)="onClear()"
         rounded="true"
+        size="small"
       />
       <p-button
         type="submit"
@@ -229,6 +230,7 @@
         [disabled]="submitting() || lookingUp()"
         rounded="true"
         severity="contrast"
+        size="small"
       />
     </div>
   </form>

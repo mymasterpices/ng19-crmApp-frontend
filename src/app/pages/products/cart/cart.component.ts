@@ -489,6 +489,39 @@ export class CartComponent {
 
   loading = signal(false);
 
+  /** The cart that was sent; any change makes the button active again */
+  private sentCart = signal<any[] | null>(null);
+  selectionSent = computed(() => this.sentCart() === this.items());
+
+  /** Customer: sends the selection to the store (admin gets a WhatsApp message) */
+  markSelection(): void {
+    const items = this.items();
+    if (!items.length || this.loading()) return;
+
+    this.loading.set(true);
+    this.customerCart.send(items).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.sentCart.set(items);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Selection sent',
+          detail: 'Our team will contact you soon.',
+        });
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Not sent',
+          detail:
+            err?.error?.message ||
+            'Could not send your selection. Please try again.',
+        });
+      },
+    });
+  }
+
   /**
    * Builds the invoice draft and saves it.
    * Returns true when the API confirmed the save (so the form can close).
