@@ -151,6 +151,7 @@ export class AddNewComponent implements OnInit {
     }
 
     if (this.customerForm.invalid || !this.selectedFile) {
+      // this.isSaving.set(false);
       this.messageService.add({
         severity: 'error',
         summary: 'Error',
@@ -158,7 +159,7 @@ export class AddNewComponent implements OnInit {
       });
       return;
     }
-    this.isSaving.set(true);
+    this.isSaving.set(false);
 
     const formValue = this.customerForm.value;
 

@@ -13,13 +13,18 @@ import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { apicallInterceptor } from './interceptor/apicall.interceptor';
 import { loadingInterceptor } from './interceptor/loading.interceptor';
 import { provideServiceWorker } from '@angular/service-worker';
+import { uploadInterceptor } from './interceptor/upload.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(
-      withInterceptors([apicallInterceptor, loadingInterceptor]),
+      withInterceptors([
+        apicallInterceptor,
+        loadingInterceptor,
+        uploadInterceptor,
+      ]),
     ),
     provideAnimationsAsync(),
     providePrimeNG({
