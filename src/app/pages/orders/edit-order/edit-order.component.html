@@ -1,20 +1,21 @@
+<h1 class="rk-title">Edit Order #{{ editOrderNum() }}</h1>
+
 <p-card>
-  <div class="card pb-6 mb-6">
-    <div class="flex justify-between items-center gap-4">
-      <h2 class="text-lg font-semibold pb-2">
-        Edit Order #{{ editOrderNum() }}
-      </h2>
+  <div class="@container">
+    <div class="mb-4 flex items-center justify-between gap-4">
+      <h2 class="rk-box-title">Order details</h2>
       <p-button
         icon="pi pi-share-alt"
         label="Share"
         severity="contrast"
+        [outlined]="true"
         (onClick)="getPDF(editOrderid())"
       >
       </p-button>
     </div>
     <form [formGroup]="productForm" (ngSubmit)="onSubmit()">
-      <div class="">
-        <div class="col-12 field mt-3">
+      <div class="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -27,7 +28,8 @@
         </div>
 
         <!-- KARIGAR - SIMPLEST -->
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
+          <span class="mb-1.5 block text-sm font-medium">Karigar</span>
           <p-select
             [options]="karigarList()"
             optionLabel="username"
@@ -43,7 +45,8 @@
         </div>
 
         <!-- SALESPERSON - SIMPLEST -->
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
+          <span class="mb-1.5 block text-sm font-medium">Sales Person</span>
           <p-select
             [options]="salespersonList()"
             optionLabel="username"
@@ -58,7 +61,7 @@
           </p-select>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="col-span-full min-w-0">
           <p-fileupload
             mode="advanced"
             [multiple]="true"
@@ -75,7 +78,7 @@
           </p-fileupload>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <p-datepicker
               id="deliveryDate"
@@ -89,7 +92,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <p-inputNumber
               id="quantity"
@@ -102,7 +105,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -114,7 +117,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -127,7 +130,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -140,7 +143,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -152,7 +155,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -164,7 +167,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input pInputText id="size" formControlName="size" class="w-full" />
             <label for="size">Size</label>
@@ -172,7 +175,8 @@
         </div>
 
         <!-- CATEGORY - SIMPLEST -->
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
+          <span class="mb-1.5 block text-sm font-medium">Item Category</span>
           <p-select
             [options]="categoryList()"
             optionLabel="name"
@@ -187,7 +191,7 @@
           </p-select>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -199,7 +203,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="min-w-0">
           <p-floatlabel variant="on">
             <input
               pInputText
@@ -211,7 +215,7 @@
           </p-floatlabel>
         </div>
 
-        <div class="col-12 field mt-3">
+        <div class="col-span-full min-w-0">
           <p-floatlabel variant="on">
             <textarea
               pTextarea
@@ -224,15 +228,13 @@
           </p-floatlabel>
         </div>
 
-        <div
-          class="col-12 mt-3 bottom-0 left-0 right-0 flex justify-start items-start w-full"
-        >
+        <div class="col-span-full">
           <p-button
             label="Update Order"
             icon="pi pi-shopping-cart"
             type="submit"
             severity="contrast"
-            styleClass="w-full"
+            styleClass="w-full md:w-64"
             [loading]="isSaving()"
             [disabled]="productForm.invalid"
           ></p-button>

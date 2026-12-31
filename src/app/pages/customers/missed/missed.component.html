@@ -1,100 +1,237 @@
-<div class="flex justify-between items-center">
-  <h2 class="text-xl font-semibold">Missed</h2>
+<h1 class="rk-title">Missed follow-ups</h1>
+
+<div class="rk-bar">
+  <p class="flex-1 text-sm text-zinc-500 dark:text-zinc-300">
+    <strong class="text-2xl font-semibold text-zinc-900 dark:text-white">{{
+      customers().length
+    }}</strong>
+    customers to call
+  </p>
+  <!-- List / Gallery. The choice is kept in the hidden field "view". -->
+  <input #view type="hidden" value="list" />
+  <div
+    class="flex rounded-[10px] bg-zinc-100 p-0.5 dark:bg-zinc-800 max-lg:hidden"
+  >
+    <button
+      type="button"
+      class="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
+      [ngClass]="
+        view.value === 'list'
+          ? 'bg-white shadow-xs dark:bg-zinc-700'
+          : 'text-zinc-600 dark:text-zinc-300'
+      "
+      [attr.aria-pressed]="view.value === 'list'"
+      (click)="view.value = 'list'"
+    >
+      <i class="pi pi-list !text-sm"></i> List
+    </button>
+    <button
+      type="button"
+      class="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
+      [ngClass]="
+        view.value === 'gallery'
+          ? 'bg-white shadow-xs dark:bg-zinc-700'
+          : 'text-zinc-600 dark:text-zinc-300'
+      "
+      [attr.aria-pressed]="view.value === 'gallery'"
+      (click)="view.value = 'gallery'"
+    >
+      <i class="pi pi-th-large !text-sm"></i> Gallery
+    </button>
+  </div>
   <p-button
     icon="pi pi-replay"
-    class="mt-3 right-3"
     routerLink="/followup/todays"
     severity="contrast"
     label="Today"
     rounded="true"
-    size="small"
   >
   </p-button>
 </div>
 
-<div
-  class="grid grid-cols-1 sm:grid-cols-1 xl:grid-cols-3 lg:grid-cols-2 gap-4 pt-4"
->
-  @for (customer of customers(); track $index) {
-    <p-card class="relative cursor-pointer">
+@if (customers().length > 0) {
+  <!-- Table: computers -->
+  <section
+    class="rk-table"
+    [class]="view.value === 'list' ? 'max-lg:hidden' : 'hidden'"
+  >
+    <div
+      class="rk-row is-head"
+      [style.grid-template-columns]="
+        loginUser == 'admin'
+          ? '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr 64px'
+          : '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr'
+      "
+    >
+      <span>Customer</span>
+      <span>Product</span>
+      <span>Stage</span>
+      <span>Next follow-up</span>
+      <span>Visited on</span>
+      <span>Salesperson</span>
+      @if (loginUser == "admin") {
+        <span></span>
+      }
+    </div>
+    @for (customer of customers(); track $index) {
       <div
-        class="flex items-start justify-start space-x-5"
+        class="rk-row cursor-pointer"
+        [style.grid-template-columns]="
+          loginUser == 'admin'
+            ? '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr 64px'
+            : '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr'
+        "
         (click)="viewCustomer(customer._id)"
       >
-        <div class="product-image">
+        <span class="gap-3">
           <img
             [src]="backedAppUrl + '/' + customer.productImage"
             [alt]="customer.productName"
-            class="w-20 h-28 object-cover rounded"
+            class="rk-pic size-10"
             loading="lazy"
           />
-        </div>
+          <span class="min-w-0 leading-tight">
+            <span class="block truncate font-medium">{{
+              customer.name | titlecase
+            }}</span>
+            <span class="text-[13px] text-zinc-500 dark:text-zinc-300">{{
+              customer.mobile
+            }}</span>
+          </span>
+        </span>
+        <span>
+          <span class="min-w-0 leading-tight">
+            <span class="block break-words">{{ customer.productName }}</span>
+            @if (customer.price) {
+              <span class="text-[13px] text-zinc-500 dark:text-zinc-300"
+                >₹{{ customer.price.toLocaleString("en-IN") }}</span
+              >
+            }
+          </span>
+        </span>
+        <span>
+          <span
+            class="rk-pill"
+            [ngClass]="{
+              'is-blue': customer.status === 'Inquiry',
+              'is-amber': customer.status === 'Conversation',
+              'is-green': customer.status === 'Negotiation',
+            }"
+            >{{ customer.status }}</span
+          >
+        </span>
+        <span>{{ customer.nextFollowUpDate | date: "d MMM, y" }}</span>
+        <span>
+          @if (!customer.visitedOn) {
+            {{ customer.createdAt | date: "d MMM, y" }}
+          } @else {
+            {{ customer.visitedOn | date: "d MMM, y" }}
+          }
+        </span>
+        <span>{{ customer.salesperson | titlecase }}</span>
+        @if (loginUser == "admin") {
+          <span (click)="$event.stopPropagation()">
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              severity="danger"
+              (click)="deleteCustomer(customer._id)"
+              [rounded]="true"
+              ariaLabel="Delete customer"
+            ></p-button>
+          </span>
+        }
+      </div>
+    }
+  </section>
 
-        <div>
-          <div class="flex justify-between gap-4">
-            <p class="font-bold">{{ customer.name | titlecase }}</p>
-            <p>🎧 {{ customer.mobile }}</p>
+  <!-- Photo cards: phones, and the Gallery button -->
+  <section
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+    [ngClass]="{ 'lg:hidden': view.value === 'list' }"
+  >
+    @for (customer of customers(); track $index) {
+      <article
+        class="rk-box flex cursor-pointer gap-4 p-3"
+        (click)="viewCustomer(customer._id)"
+      >
+        <img
+          [src]="backedAppUrl + '/' + customer.productImage"
+          [alt]="customer.productName"
+          class="rk-pic h-36 w-28"
+          loading="lazy"
+        />
+        <div class="flex min-w-0 flex-1 flex-col text-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="truncate text-[15px] font-semibold">
+                {{ customer.name | titlecase }}
+              </h3>
+              <p class="text-zinc-500 dark:text-zinc-300">
+                {{ customer.mobile }}
+              </p>
+            </div>
+            @if (loginUser == "admin") {
+              <span (click)="$event.stopPropagation()">
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (click)="deleteCustomer(customer._id)"
+                  [rounded]="true"
+                  ariaLabel="Delete customer"
+                ></p-button>
+              </span>
+            }
           </div>
-
-          <p class="">Product: {{ customer.productName }}</p>
-          <p class="">
-            Follow-Up: {{ customer.nextFollowUpDate | date: "d MMM, y" }}
-          </p>
-          <p class="">Sales Staff: {{ customer.salesperson | titlecase }}</p>
-
-          <p>
-            Status:
-            <span
-              class="px-2 py-0.5 mx-2 rounded-2xl text-white text-xs"
-              [ngClass]="{
-                'bg-blue-500': customer.status === 'Inquiry',
-                'bg-yellow-500': customer.status === 'Conversation',
-                'bg-green-500': customer.status === 'Negotiation',
-                'bg-red-500': customer.status === 'Close',
-              }"
-            >
-              {{ customer.status }}
-            </span>
-          </p>
-          <p class="text-[12px] text-zinc-400 dark:text-zinc-400 pt-1">
-            Visited on:
-            @if (!customer.visitedOn) {
-              {{ customer.createdAt | date: "d,MMM,y" }}
-            } @else {
-              {{ customer.visitedOn | date: "d,MMM,y" }}
+          <p class="mt-1 truncate">
+            {{ customer.productName }}
+            @if (customer.price) {
+              <span class="font-medium"
+                >₹{{ customer.price.toLocaleString("en-IN") }}</span
+              >
             }
           </p>
+          <div class="mt-2">
+            <span
+              class="rk-pill"
+              [ngClass]="{
+                'is-blue': customer.status === 'Inquiry',
+                'is-amber': customer.status === 'Conversation',
+                'is-green': customer.status === 'Negotiation',
+              }"
+              >{{ customer.status }}</span
+            >
+          </div>
+          <div
+            class="mt-auto border-t border-line pt-2 text-[13px] text-zinc-500 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            <p class="font-medium text-zinc-900 dark:text-white">
+              Follow-up {{ customer.nextFollowUpDate | date: "d MMM, y" }}
+            </p>
+            <p>
+              {{ customer.salesperson | titlecase }}, visited
+              @if (!customer.visitedOn) {
+                {{ customer.createdAt | date: "d MMM, y" }}
+              } @else {
+                {{ customer.visitedOn | date: "d MMM, y" }}
+              }
+            </p>
+          </div>
         </div>
-      </div>
-
-      @if (loginUser == "admin") {
-        <div class="absolute top-2 right-2 z-10 flex space-x-2">
-          <p-button
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="deleteCustomer(customer._id)"
-            [rounded]="true"
-          ></p-button>
-        </div>
-      }
-    </p-card>
-  } @empty {
-    <p-card
-      class="rounded-xl text-center shadow-md overflow-hidden relative cursor-pointer dark:bg-gray-800"
-    >
-      <div
-        class="flex items-center justify-center rounded-full mb-4 text-center w-12 h-12 m-auto"
-      >
-        <i class="pi pi-verified text-green-500 !text-5xl"></i>
-      </div>
-
-      <h2 class="text-900 font-bold mb-2">Excellent Work, {{ loginUser }}!</h2>
-      <p class="text-600 line-height-3 mb-4">
-        You've cleared all your follow-ups for today. <br />
-        Take a moment to <b>celebrate🎉🎊</b>
-      </p>
-    </p-card>
-  }
-  <p-confirmdialog />
-</div>
+      </article>
+    }
+  </section>
+} @else {
+  <div class="rk-box mx-auto max-w-md p-10 text-center">
+    <i class="pi pi-verified !text-5xl text-green-600"></i>
+    <h2 class="mt-4 mb-2 text-lg font-semibold">
+      Excellent Work, {{ loginUser }}!
+    </h2>
+    <p class="text-sm text-zinc-500 dark:text-zinc-300">
+      You've cleared all your follow-ups for today. <br />
+      Take a moment to <b>celebrate🎉🎊</b>
+    </p>
+  </div>
+}
+<p-confirmdialog />

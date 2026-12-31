@@ -19,7 +19,7 @@
           ></div>
         } @else {
           <div
-            class="max-w-[84%] rounded-2xl rounded-br-xs px-3.5 py-2.5 leading-relaxed bg-zinc-200 dark:bg-zinc-300 dark:text-zinc-900 overflow-auto"
+            class="max-w-[84%] rounded-2xl rounded-br-xs px-3.5 py-2.5 leading-relaxed bg-zinc-100 dark:bg-zinc-300 dark:text-zinc-900 overflow-auto"
           >
             {{ msg.content }}
           </div>
@@ -50,27 +50,30 @@
     }
   </div>
 
-  <!-- Input -->
-  <footer class="flex items-center gap-1">
+  <!-- Input and send button: one box, always the same height -->
+  <footer
+    class="mb-1 flex flex-none items-center gap-1 rounded-xl border border-zinc-300 bg-white p-1 focus-within:border-emerald-500 dark:border-zinc-600 dark:bg-zinc-800"
+  >
     <input
       type="text"
       pInputText
-      class="!rounded-full flex-1 h-15"
+      class="h-10 min-w-0 flex-1 !border-0 !bg-transparent !px-3 !shadow-none !outline-none"
       placeholder="Ask about revenue, targets, performance…"
+      aria-label="Ask the AI assistant"
+      autocomplete="off"
       [(ngModel)]="userInput"
       (keydown)="onKeydown($event)"
       [disabled]="isLoading()"
     />
     <p-button
       type="button"
-      pButton
-      size="large"
       severity="contrast"
       icon="pi pi-send"
-      class="!h-[45px] !w-[45px] !rounded-full !border-amethyst-500 !bg-amethyst-500"
+      class="flex-none"
+      styleClass="!h-10 !w-10"
       [disabled]="isLoading() || !userInput.trim()"
       (click)="sendMessage()"
-      aria-label="Send message"
+      ariaLabel="Send message"
     ></p-button>
   </footer>
 </section>

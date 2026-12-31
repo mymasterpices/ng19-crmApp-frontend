@@ -1,14 +1,14 @@
-<section class="mt-4 mb-20">
+<section>
   <!-- Title + search + status -->
   <div class="mb-4 flex flex-col gap-3 md:flex-row md:items-center">
-    <h2 class="text-lg font-semibold md:text-xl md:mr-auto">
+    <h1 class="rk-title !mb-0">
       Customer Selections
       @if (!loading() && !failed()) {
         <span class="text-sm font-normal text-gray-500"
           >({{ filtered().length }})</span
         >
       }
-    </h2>
+    </h1>
     <div class="flex gap-2">
       <input
         pInputText
@@ -43,7 +43,7 @@
     <div class="flex flex-col gap-3">
       @for (s of visible(); track s._id) {
         <article
-          class="scroll-mt-24 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900"
+          class="scroll-mt-24 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-900"
           [attr.data-id]="s._id"
         >
           <!-- One line per selection -->
@@ -57,7 +57,7 @@
               <span class="block truncate font-semibold">{{
                 (s.customerName | titlecase) || "Customer"
               }}</span>
-              <span class="block text-xs text-gray-500"
+              <span class="block text-[13px] text-gray-500 dark:text-gray-300"
                 >{{ s.items.length }}
                 {{ s.items.length === 1 ? "product" : "products" }}</span
               >
@@ -66,11 +66,15 @@
               >₹{{ inr(s.total) }}</span
             >
             <span class="text-sm">
-              <span class="block text-xs text-gray-500">Selected on</span>
+              <span class="block text-[13px] text-gray-500 dark:text-gray-300"
+                >Selected on</span
+              >
               {{ s.createdAt | date: "dd MMM yyyy, h:mm a" }}
             </span>
             <span class="text-right text-sm md:text-left">
-              <span class="block text-xs text-gray-500">Updated on</span>
+              <span class="block text-[13px] text-gray-500 dark:text-gray-300"
+                >Updated on</span
+              >
               {{ s.updatedAt | date: "dd MMM yyyy, h:mm a" }}
             </span>
             <span>
@@ -80,7 +84,7 @@
               />
             </span>
             <i
-              class="pi justify-self-end !text-xs text-gray-500 md:order-6"
+              class="pi justify-self-end !text-[13px] text-gray-500 dark:text-gray-300 md:order-6"
               [class.pi-chevron-up]="openId() === s._id"
               [class.pi-chevron-down]="openId() !== s._id"
             ></i>
@@ -95,7 +99,7 @@
                 >
                   <a
                     [routerLink]="['/view-details', item.jewel_code]"
-                    class="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-orange-50"
+                    class="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[#f4eee4]"
                   >
                     @if (!imageFailed().has(item.jewel_code)) {
                       <img
@@ -107,7 +111,7 @@
                       />
                     } @else {
                       <span
-                        class="grid h-full place-items-center text-[10px] text-gray-500"
+                        class="grid h-full place-items-center text-xs text-gray-500"
                         >No image</span
                       >
                     }

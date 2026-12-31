@@ -1,10 +1,12 @@
-<div class="py-1">
+<h1 class="rk-title">Add customer</h1>
+
+<div class="@container py-1">
   <form
     [formGroup]="customerForm"
     (ngSubmit)="onSubmit()"
     enctype="multipart/form-data"
   >
-    <div class="grid grid-cols-1 gap-4">
+    <div class="grid gap-4 @2xl:grid-cols-2 @4xl:grid-cols-3">
       <!-- Customer name -->
       <div class="fieldset">
         <p-floatlabel variant="in" class="w-full">
@@ -170,7 +172,7 @@
 
       <!-- if new customers -->
       <div class="fieldset">
-        <div class="flex gap-3 justify-between items-start">
+        <div class="flex h-full items-center">
           <div class="w-full flex items-center">
             <p-checkbox
               formControlName="newcustomer"
@@ -184,7 +186,7 @@
 
       <!-- Customer Visited On -->
       <div class="fieldset">
-        <p-floatlabel variant="in" class="w-">
+        <p-floatlabel variant="in" class="w-full">
           <p-datepicker
             formControlName="visitedOn"
             inputId="visitedOn"
@@ -194,12 +196,12 @@
             styleClass="w-full"
             [maxDate]="maxDate"
           />
-          <label for="visitedOn" class="ml-2">Customer Visited On</label>
+          <label for="visitedOn">Customer Visited On</label>
         </p-floatlabel>
       </div>
 
       <!-- Conversation -->
-      <div class="fieldset">
+      <div class="fieldset col-span-full">
         <p-floatlabel class="w-full" variant="in">
           <textarea
             rows="2"
@@ -220,7 +222,9 @@
         }
       </div>
 
-      <div class="flex justify-between items-center gap-4">
+      <div
+        class="col-span-full flex flex-wrap items-center justify-between gap-4"
+      >
         <p-floatlabel class="w-auto" variant="in">
           <p-fileUpload
             name="file"

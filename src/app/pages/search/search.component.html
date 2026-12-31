@@ -1,67 +1,84 @@
-<div class="pt-4 grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-2 gap-4">
-  @for (customer of searchResults(); track $index) {
-    <p-card
-      class="rounded-xl shadow-md overflow-hidden relative cursor-pointer bg-white dark:bg-gray-800"
-    >
-      <div
-        class="flex items-start justify-start space-x-5"
+<h1 class="rk-title">Search results</h1>
+
+@if (searchResults().length > 0) {
+  <!-- Photo cards: phones -->
+  <section
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+  >
+    @for (customer of searchResults(); track $index) {
+      <article
+        class="rk-box flex cursor-pointer gap-4 p-3"
         (click)="viewCustomer(customer._id)"
       >
-        <div class="product-image">
-          <img
-            [src]="backedAppUrl + '/' + customer.productImage"
-            [alt]="customer.productName"
-            class="w-16 h-full object-cover rounded"
-          />
-        </div>
-
-        <div class="text-sm">
-          <div class="flex justify-between gap-4">
-            <p class="font-bold">{{ customer.name | titlecase }}</p>
-            <p>🎧 {{ customer.mobile }}</p>
+        <img
+          [src]="backedAppUrl + '/' + customer.productImage"
+          [alt]="customer.productName"
+          class="rk-pic h-36 w-28"
+          loading="lazy"
+        />
+        <div class="flex min-w-0 flex-1 flex-col text-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="truncate text-[15px] font-semibold">
+                {{ customer.name | titlecase }}
+              </h3>
+              <p class="text-zinc-500 dark:text-zinc-300">
+                {{ customer.mobile }}
+              </p>
+            </div>
+            @if (loginUser == "admin") {
+              <span (click)="$event.stopPropagation()">
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (click)="deleteCustomer(customer._id)"
+                  [rounded]="true"
+                  ariaLabel="Delete customer"
+                ></p-button>
+              </span>
+            }
           </div>
-
-          <p>Product: {{ customer.productName }}</p>
-          <p>
-            Follow-Up:
-            {{ customer.nextFollowUpDate | date: "d MMM, y" }}
+          <p class="mt-1 truncate">
+            {{ customer.productName }}
+            @if (customer.price) {
+              <span class="font-medium"
+                >₹{{ customer.price.toLocaleString("en-IN") }}</span
+              >
+            }
           </p>
-          <p>Sales Staff: {{ customer.salesperson | titlecase }}</p>
-
-          <p>
-            Status:
+          <div class="mt-2">
             <span
-              class="px-2 py-0.5 mx-2 rounded-2xl text-white text-xs"
+              class="rk-pill"
               [ngClass]="{
-                'bg-blue-500': customer.status === 'Open',
-                'bg-yellow-500': customer.status === 'Cold',
-                'bg-green-500': customer.status === 'Close',
-                'bg-red-500': customer.status === 'Failed',
+                'is-blue':
+                  customer.status === 'Inquiry' || customer.status === 'Open',
+                'is-amber':
+                  customer.status === 'Conversation' ||
+                  customer.status === 'Cold',
+                'is-green': customer.status === 'Negotiation',
+                'is-red': customer.status === 'Failed',
               }"
+              >{{ customer.status }}</span
             >
-              {{ customer.status }}
-            </span>
-          </p>
+          </div>
+          <div
+            class="mt-auto border-t border-line pt-2 text-[13px] text-zinc-500 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            <p class="font-medium text-zinc-900 dark:text-white">
+              Follow-up {{ customer.nextFollowUpDate | date: "d MMM, y" }}
+            </p>
+            <p>
+              {{ customer.salesperson | titlecase }}
+            </p>
+          </div>
         </div>
-      </div>
-
-      @if (loginUser == "admin") {
-        <div class="absolute bottom-2 right-2 z-10 flex space-x-2">
-          <p-button
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="deleteCustomer(customer._id)"
-          ></p-button>
-        </div>
-      }
-    </p-card>
-  } @empty {
-    <div
-      class="bg-white rounded-xl shadow-md overflow-hidden p-4 relative cursor-pointer"
-    >
-      <p>No customers found!</p>
-    </div>
-  }
-</div>
+      </article>
+    }
+  </section>
+} @else {
+  <div class="rk-box p-10 text-center">
+    <p>No customers found!</p>
+  </div>
+}
 <p-confirmdialog />

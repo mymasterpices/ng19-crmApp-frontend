@@ -1,3 +1,5 @@
+<h1 class="rk-title">Product search</h1>
+
 <!--
   CRM Catalog Desk — catalogue (grid cards) with filters, tag lookup, cart drawer.
 -->
@@ -6,18 +8,18 @@
   <div class="min-[760px]:order-none">
     <!-- Tag number lookup + cart icon (top right) -->
     <div class="flex justify-between items-center gap-2 mb-2">
-      <div class="md:min-w-0 flex-1">
+      <div class="min-w-0 flex-1">
         <form
           [formGroup]="searchFrom"
           (ngSubmit)="search()"
-          class="flex items-center gap-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-full p-2 shadow-sm"
+          class="flex items-center gap-2 bg-white dark:bg-[#1b1e24] border border-gray-200 dark:border-gray-700 rounded-xl p-1.5"
         >
           <input
             type="text"
             pInputText
             formControlName="jewel_code"
             placeholder="Look up a tag no. (e.g. DR00001)"
-            class="flex-1 !border-0 !shadow-none bg-transparent"
+            class="min-w-0 flex-1 !border-0 !shadow-none bg-transparent"
             aria-label="Tag number"
           />
           <p-button
@@ -61,7 +63,7 @@
     <!-- Tag search: loading -->
     @if (searchState() === "loading") {
       <div
-        class="mb-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm"
+        class="mb-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4"
         role="status"
         aria-live="polite"
       >
@@ -70,8 +72,7 @@
         >
           <i class="pi pi-spin pi-spinner"></i>
           Loading product
-          <b class="font-mono">{{ searchedTerm() }}</b
-          >...
+          <b class="font-mono">{{ searchedTerm() }}</b>...
         </div>
         <div class="mt-3 flex flex-col md:flex-row gap-4">
           <div
@@ -141,10 +142,9 @@
     <p-button
       label="Show Catalogue"
       icon="pi pi-eye"
-      [text]="true"
-      severity="secondary"
+      [outlined]="true"
+      severity="contrast"
       (onClick)="toggleCatalog()"
-      size="small"
       [rounded]="true"
     />
 
@@ -192,7 +192,7 @@
         </div>
 
         @if (loading()) {
-          <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             @for (s of [1, 2, 3]; track s) {
               <div
                 class="h-64 rounded-xl bg-gray-100 dark:bg-gray-800 animate-pulse"
@@ -215,19 +215,19 @@
           </div>
         } @else {
           <!-- ============ GRID VIEW (photo cards) ============ -->
-          <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
             @for (p of visibleProducts(); track p.jewel_code) {
               <article
-                class="rounded-xl bg-white dark:bg-gray-900 border p-2 shadow-sm flex flex-col"
+                class="rounded-xl bg-white dark:bg-[#1b1e24] border p-3 flex flex-col"
                 [class]="
                   isPicked(p.jewel_code)
-                    ? 'border-emerald-600 ring-2 ring-emerald-100 dark:ring-emerald-900'
+                    ? 'border-emerald-600 ring-1 ring-emerald-600'
                     : 'border-gray-200 dark:border-gray-700'
                 "
               >
                 <a
                   [routerLink]="['/view-details', p.jewel_code]"
-                  class="relative block rounded-lg overflow-hidden bg-orange-50 aspect-square"
+                  class="relative block rounded-lg overflow-hidden bg-[#f4eee4] aspect-square"
                   [attr.aria-label]="'Open ' + p.jewel_code"
                 >
                   @if (!imageFailed().has(p.jewel_code)) {
@@ -250,35 +250,40 @@
                       <p-tag
                         value="Model shot"
                         severity="secondary"
-                        styleClass="!text-[10px]"
+                        styleClass="!text-xs"
                       />
                     }
                     @if (statusOf(p) !== "In store") {
                       <p-tag
                         [value]="statusOf(p)"
                         [severity]="statusSeverity(statusOf(p))"
-                        styleClass="!text-[10px]"
+                        styleClass="!text-xs"
                       />
                     }
                   </span>
                 </a>
 
                 <div class="pt-2 flex flex-col gap-0.5 flex-1">
-                  <span class="text-[11px] font-mono text-gray-500">{{
+                  <span class="text-[13px] text-gray-500 dark:text-gray-300">{{
                     p.jewel_code
                   }}</span>
-                  <h3 class="text-sm font-semibold truncate">
+                  <h3 class="text-[15px] font-semibold truncate">
                     {{ itemTitle(p) }}
                   </h3>
-                  <p class="text-xs text-gray-500 line-clamp-2">
+                  <p
+                    class="text-[13px] text-gray-500 dark:text-gray-300 line-clamp-2"
+                  >
                     {{ specLine(p) }}
                   </p>
                 </div>
 
-                <div class="flex items-center justify-between gap-1 pt-2">
-                  <span class="font-semibold tabular-nums text-sm md:text-md">{{
-                    marketPrice(p, cur().market)
-                  }}</span>
+                <div
+                  class="flex flex-wrap items-center justify-between gap-x-1 pt-2"
+                >
+                  <span
+                    class="font-semibold tabular-nums text-base md:text-[17px]"
+                    >{{ marketPrice(p, cur().market) }}</span
+                  >
                   <div class="flex items-center gap-1 justify-center">
                     <p-button
                       icon="pi pi-eye"
@@ -299,6 +304,7 @@
                       [severity]="
                         !isPicked(p.jewel_code) ? 'contrast' : 'success'
                       "
+                      ariaLabel="Add to cart"
                       (onClick)="togglePick(p, $event)"
                       [rounded]="true"
                       [text]="true"
@@ -340,7 +346,7 @@
           class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-2"
         >
           <div
-            class="w-16 h-16 shrink-0 rounded-lg overflow-hidden bg-orange-50"
+            class="w-16 h-16 shrink-0 rounded-lg overflow-hidden bg-[#f4eee4]"
           >
             @if (!imageFailed().has(item.jewel_code)) {
               <img
@@ -352,7 +358,7 @@
               />
             } @else {
               <div
-                class="w-full h-full grid place-items-center text-[10px] text-gray-400"
+                class="w-full h-full grid place-items-center text-xs text-gray-400"
               >
                 No image
               </div>
@@ -363,10 +369,10 @@
             class="flex-1 min-w-0 cursor-pointer"
             routerLink="/view-details/{{ item.jewel_code }}"
           >
-            <span class="text-[11px] font-mono text-gray-500">{{
+            <span class="text-[13px] text-gray-500 dark:text-gray-300">{{
               item.jewel_code
             }}</span>
-            <h3 class="text-sm font-semibold truncate">
+            <h3 class="text-[15px] font-semibold truncate">
               {{ itemTitle(item) }}
             </h3>
             <p class="text-xs text-gray-500 line-clamp-1">
@@ -420,7 +426,7 @@
 <!-- Used by: tag-number search results -->
 <ng-template #priceCard let-item>
   <p-card
-    styleClass="mb-4 bg-white shadow-sm"
+    styleClass="mb-4 bg-white "
     class="cursor-pointer"
     routerLink="/view-details/{{ item.jewel_code }}"
   >
@@ -445,35 +451,26 @@
         <div class="flex justify-between items-baseline mb-1">
           <div>
             <h4 class="text-base">
-              <b class="text-gray-800 dark:text-emerald-700"
+              <b class="text-gray-800 dark:text-white"
                 >{{ item.product_category | titlecase }} -</b
               >
               {{ item.sub_category | titlecase }}
             </h4>
             <!-- Meta -->
-            <div class="flex flex-wrap gap-x-2 gap-y-1 mb-3 text-xs text-dark">
+            <div class="flex flex-wrap gap-x-2 gap-y-1 mb-3 text-xs">
               @if (item.gross_weight) {
-                <span class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl"
+                <span class="rk-pill"
                   >Gross wt: {{ item.gross_weight }} Gms</span
                 >
               }
               @if (item.purity) {
-                <span
-                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
-                  >Purity: {{ item.purity }}%</span
-                >
+                <span class="rk-pill">Purity: {{ item.purity }}%</span>
               }
               @if (item.gender) {
-                <span
-                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
-                  >{{ item.gender | titlecase }}</span
-                >
+                <span class="rk-pill">{{ item.gender | titlecase }}</span>
               }
               @if (item.hsn_no) {
-                <span
-                  class="p-1 bg-emerald-50 dark:bg-emerald-700 rounded-2xl text-dark"
-                  >HSN: {{ item.hsn_no }}</span
-                >
+                <span class="rk-pill">HSN: {{ item.hsn_no }}</span>
               }
             </div>
           </div>
@@ -509,15 +506,17 @@
           class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 text-sm"
         >
           <table class="w-full min-w-[34rem] border-collapse tabular-nums">
-            <thead class="bg-emerald-800 text-white">
+            <thead
+              class="bg-gray-50 text-gray-500 dark:bg-gray-800 dark:text-gray-300"
+            >
               <tr>
-                <th class="px-3 py-2 text-left font-semibold">Description</th>
-                <th class="px-3 py-2 text-center font-semibold">Wt.</th>
-                <th class="px-3 py-2 text-center font-semibold">Pcs.</th>
-                <th class="px-3 py-2 text-center font-semibold">Size/Shape</th>
-                <th class="px-3 py-2 text-center font-semibold">Rate</th>
-                <th class="px-3 py-2 text-center font-semibold">Qlty</th>
-                <th class="px-3 py-2 text-right font-semibold">Price</th>
+                <th class="px-3 py-2.5 text-left font-medium">Description</th>
+                <th class="px-3 py-2.5 text-center font-medium">Wt.</th>
+                <th class="px-3 py-2.5 text-center font-medium">Pcs.</th>
+                <th class="px-3 py-2.5 text-center font-medium">Size/Shape</th>
+                <th class="px-3 py-2.5 text-center font-medium">Rate</th>
+                <th class="px-3 py-2.5 text-center font-medium">Qlty</th>
+                <th class="px-3 py-2.5 text-right font-medium">Price</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
@@ -532,7 +531,7 @@
                 <td class="px-3 py-2 text-center">
                   {{ item.metal_rate ? money(item.metal_rate) + "/-" : "-" }}
                 </td>
-                <td class="px-3 py-2 text-center font-semibold">
+                <td class="px-3 py-2.5 text-center font-medium">
                   {{ karat(item) || "-" }}
                 </td>
                 <td class="px-3 py-2 text-right font-semibold">

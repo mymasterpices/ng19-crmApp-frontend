@@ -1,116 +1,129 @@
-<div class="bg-zinc-50 dark:bg-slate-900">
+<div class="antialiased">
+  <!-- Top bar. The page name (class rk-title) of each page sits inside it. -->
   <nav
-    class="dark:border-slate-700 fixed left-0 right-0 top-0 z-50 bg-opacity-30 dark:bg-opacity-30 m-2 rounded-full"
+    class="fixed top-0 right-0 left-0 z-40 flex h-16 items-center justify-between gap-2 border-b border-line/80 bg-white/65 px-3 backdrop-blur-xl backdrop-saturate-150 transition-[left] dark:border-zinc-700/80 dark:bg-slate-900/65 md:px-4"
+    [ngClass]="sidebarOpen() ? 'md:left-62' : 'md:left-0'"
   >
-    <div class="flex flex-wrap justify-between items-center">
-      <div
-        class="flex justify-start items-center gap-1 border-1 border-slate-300 dark:border-slate-700 backdrop-blur-sm p-1 rounded-full"
+    <div class="flex items-center gap-1">
+      <p-button
+        [icon]="drawerNavigation ? 'pi pi-times' : 'pi pi-bars'"
+        class="md:hidden"
+        (click)="drawerNavigation = !drawerNavigation"
+        [text]="true"
+        severity="contrast"
+        rounded="true"
+        ariaLabel="Menu"
+      ></p-button>
+
+      <!-- Show / hide the sidebar (desktop). State is saved in localStorage. -->
+      <p-button
+        class="hidden md:inline-flex"
+        [icon]="sidebarOpen() ? 'pi pi-angle-double-left' : 'pi pi-bars'"
+        (onClick)="toggleSidebar()"
+        severity="contrast"
+        [text]="true"
+        [rounded]="true"
+        [ariaLabel]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
+        [attr.aria-expanded]="sidebarOpen()"
+        aria-controls="app-sidebar"
+        [pTooltip]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
+        tooltipPosition="bottom"
+      />
+
+      <!-- One Back button for every page -->
+
+      <a
+        routerLink="/"
+        class="ml-1 flex items-center max-[359px]:hidden md:hidden"
       >
-        <p-button
-          [icon]="drawerNavigation ? 'pi pi-times' : 'pi pi-bars'"
-          class="md:hidden"
-          (click)="drawerNavigation = !drawerNavigation"
-          [text]="true"
-          severity="contrast"
-          rounded="true"
-        ></p-button>
-
-        <a routerLink="/" class="flex items-center justify-between ml-1">
-          <img
-            src="color-logo.png"
-            class="dark:hidden w-10 h-auto"
-            alt="RKJ Logo Light"
-            loading="lazy"
-          />
-
-          <img
-            src="white-logo.png"
-            class="hidden dark:block w-10 h-auto"
-            alt="RKJ Logo Dark"
-            loading="lazy"
-          />
-        </a>
-
-        <!-- Show / hide the sidebar (desktop). State is saved in localStorage. -->
-        <p-button
-          class="hidden md:inline-flex"
-          [icon]="sidebarOpen() ? 'pi pi-times' : 'pi pi-equals'"
-          (onClick)="toggleSidebar()"
-          severity="contrast"
-          [outlined]="true"
-          [text]="true"
-          [rounded]="true"
-          [ariaLabel]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
-          [attr.aria-expanded]="sidebarOpen()"
-          aria-controls="app-sidebar"
-          [pTooltip]="sidebarOpen() ? 'Hide sidebar' : 'Show sidebar'"
-          tooltipPosition="bottom"
+        <img
+          src="color-logo.png"
+          class="h-auto w-10 dark:hidden"
+          alt="RKJ Logo Light"
+          loading="lazy"
         />
-      </div>
-      <div
-        class="flex items-center lg:order-2 border border-slate-300 dark:border-slate-700 rounded-full backdrop-blur-sm p-1"
-      >
-        <div class="flex justify-between items-center gap-1 md:gap-3">
-          @if (userRole === "superadmin") {
-            <p-button
-              icon="pi pi-sparkles"
-              [text]="true"
-              pTooltip="AI Assistant"
-              tooltipPosition="top"
-              (onClick)="chatDrawer = true"
-              severity="contrast"
-              [rounded]="true"
-            />
-          }
+        <img
+          src="white-logo.png"
+          class="hidden h-auto w-10 dark:block"
+          alt="RKJ Logo Dark"
+          loading="lazy"
+        />
+      </a>
+    </div>
 
-          <p-button
-            [icon]="isDark() ? 'pi pi-moon' : 'pi pi-sun'"
-            [text]="true"
-            (onClick)="toggleDarkMode()"
-            severity="contrast"
-            [rounded]="true"
-            pTooltip="Theme"
-            tooltipPosition="top"
-          >
-          </p-button>
-          <!-- <div class="flex justify-start items-center gap-2">
-            <p-avatar shape="circle" image="user.svg" />
-            <div class="username">
-              <p>{{ userName | titlecase }}</p>
-            </div>
-          </div> -->
-          @if (["user", "admin", "superadmin"].includes(userRole)) {
-            <p-button
-              icon="pi pi-bell"
-              text="true"
-              [rounded]="true"
-              severity="contrast"
-              (onClick)="openNotify = true"
-              [badge]="badge()"
-              styleClass="[&_.p-badge]:!bg-red-600 [&_.p-badge]:!text-white"
-            />
-          }
-          <p-button
-            icon="pi pi-sign-out"
-            text="true"
-            pTooltip="Logout"
-            tooltipPosition="top"
-            (onClick)="logOut()"
-            severity="contrast"
-            pTooltip="Sign Out"
-            tooltipPosition="top"
-            [rounded]="true"
+    <div class="flex items-center gap-1.5">
+      @if (["user", "admin", "superadmin"].includes(userRole) && !isSalesUser) {
+        <!-- Customer search by name -->
+        <form
+          class="relative hidden lg:block"
+          [formGroup]="searchForm"
+          (ngSubmit)="searchForm.valid && searchCustomer()"
+        >
+          <i
+            class="pi pi-search absolute top-3 left-3 !text-sm text-zinc-500"
+          ></i>
+          <input
+            type="search"
+            formControlName="searchTerm"
+            autocomplete="off"
+            aria-label="Search customers"
+            placeholder="Search customers"
+            class="h-10 w-60 rounded-[9px] border border-line bg-white pr-3 pl-9 text-sm shadow-xs outline-none placeholder:text-zinc-500 focus:border-emerald-500 dark:border-zinc-600 dark:bg-zinc-800"
           />
-        </div>
-      </div>
+        </form>
+      }
+      @if (userRole === "superadmin") {
+        <p-button
+          icon="pi pi-sparkles"
+          [outlined]="true"
+          pTooltip="AI Assistant"
+          tooltipPosition="bottom"
+          (onClick)="chatDrawer = true"
+          severity="contrast"
+          [rounded]="true"
+          ariaLabel="AI Assistant"
+        />
+      }
+
+      <p-button
+        [icon]="isDark() ? 'pi pi-moon' : 'pi pi-sun'"
+        [outlined]="true"
+        (onClick)="toggleDarkMode()"
+        severity="contrast"
+        [rounded]="true"
+        pTooltip="Theme"
+        tooltipPosition="bottom"
+        ariaLabel="Theme"
+      />
+      @if (["user", "admin", "superadmin"].includes(userRole)) {
+        <p-button
+          icon="pi pi-bell"
+          [outlined]="true"
+          [rounded]="true"
+          severity="contrast"
+          (onClick)="openNotify = true"
+          [badge]="badge()"
+          ariaLabel="Notifications"
+          styleClass="[&_.p-badge]:!bg-red-600 [&_.p-badge]:!text-white"
+        />
+      }
+      <p-button
+        icon="pi pi-sign-out"
+        [outlined]="true"
+        pTooltip="Sign Out"
+        tooltipPosition="bottom"
+        (onClick)="logOut()"
+        severity="contrast"
+        [rounded]="true"
+        ariaLabel="Sign Out"
+      />
     </div>
   </nav>
 
   <!-- Sidebar -->
-
   <aside
     id="app-sidebar"
-    class="fixed top-0 left-0 z-40 w-full md:w-64 h-screen pt-14 transition-transform bg-white border-r border-zinc-200 dark:bg-slate-900 dark:border-zinc-700 bg-cover bg-no-repeat bg-right"
+    class="fixed top-16 bottom-0 left-0 z-40 flex w-full flex-col border-r border-line bg-white/85 backdrop-blur-xl transition-transform dark:border-zinc-700 dark:bg-slate-900/85 md:top-0 md:w-62"
     aria-label="Sidenav"
     [ngClass]="{
       'translate-x-0': drawerNavigation,
@@ -119,325 +132,254 @@
       'md:-translate-x-full': !sidebarOpen(),
     }"
   >
-    <div
-      class="py-5 px-3 h-full overflow-y-auto backdrop:blur-sm bg-opacity-30 dark:bg-opacity-30"
+    <a
+      routerLink="/"
+      class="mx-3.5 hidden h-16 flex-none items-center gap-2.5 border-b border-line dark:border-zinc-700 md:flex"
     >
+      <img
+        src="color-logo.png"
+        class="h-auto w-10 dark:hidden"
+        alt=""
+        loading="lazy"
+      />
+      <img
+        src="white-logo.png"
+        class="hidden h-auto w-10 dark:block"
+        alt=""
+        loading="lazy"
+      />
+      <span class="leading-tight">
+        <span class="block text-[15px] font-semibold">RK Jewellers</span>
+        <span class="block text-[13px] text-zinc-500 dark:text-zinc-300"
+          >Store CRM</span
+        >
+      </span>
+    </a>
+
+    <div class="min-h-0 flex-1 overflow-y-auto px-3.5 py-3">
       @if (userRole === "customer") {
         <!-- Customer: Product Search, Image Search and Videos -->
-        <ul class="space-y-1 pb-14 mb-6">
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('products')"
-              routerLink="/products/product-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-objects-column px-2"></i> Product Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('soldItems')"
-              routerLink="image-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-search px-2"></i> Image Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('videos')"
-              routerLink="/videos/view-all"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-video px-2"></i> Videos
-              </span>
-            </a>
-          </li>
-        </ul>
+        <nav class="rk-nav flex flex-col gap-0.5">
+          <a
+            (click)="drawerNavigation = false; toggleMenu('products')"
+            routerLink="/products/product-search"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-objects-column"></i>
+            Product Search
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('soldItems')"
+            routerLink="image-search"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-camera"></i>
+            Image Search
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('videos')"
+            routerLink="/videos/view-all"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-video"></i>
+            Videos
+          </a>
+        </nav>
       } @else if (isSalesUser) {
         <!-- Username "Sales": only Product Search, Image Search and Videos -->
-        <ul class="space-y-1 pb-14 mb-6">
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('products')"
-              routerLink="/products/product-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-objects-column px-2"></i> Product Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('soldItems')"
-              routerLink="image-search"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-search px-2"></i> Image Search
-              </span>
-            </a>
-          </li>
-
-          <li>
-            <a
-              (click)="drawerNavigation = false; toggleMenu('videos')"
-              routerLink="/videos/view-all"
-              routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-              class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-            >
-              <span class="flex-1 text-left">
-                <i class="pi pi-video px-2"></i> Videos
-              </span>
-            </a>
-          </li>
-        </ul>
+        <nav class="rk-nav flex flex-col gap-0.5">
+          <a
+            (click)="drawerNavigation = false; toggleMenu('products')"
+            routerLink="/products/product-search"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-objects-column"></i>
+            Product Search
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('soldItems')"
+            routerLink="image-search"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-camera"></i>
+            Image Search
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('videos')"
+            routerLink="/videos/view-all"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-video"></i>
+            Videos
+          </a>
+        </nav>
+      } @else if (userRole === "karigar") {
+        <nav class="rk-nav flex flex-col gap-0.5">
+          <a
+            (click)="drawerNavigation = false"
+            routerLink="/karigar/karigar-dashboard"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-th-large"></i>
+            Dashboard
+          </a>
+        </nav>
       } @else {
-        <!-- All other staff: full menu (unchanged) -->
-        <ul class="space-y-1 pb-14 mb-6">
-          @if (userRole === "karigar") {
-            <li>
-              <a
-                (click)="drawerNavigation = false"
-                routerLink="/karigar/karigar-dashboard"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-th-large px-2"></i> Dashboard
-                </span>
-              </a>
-            </li>
-          } @else {
-            <li>
-              <a
-                (click)="drawerNavigation = false"
-                routerLink="/overview"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-th-large px-2"></i> Overview
-                </span>
-              </a>
-            </li>
-            <li>
+        <!-- All other staff: full menu -->
+        <nav class="rk-nav flex flex-col gap-0.5">
+          <a
+            (click)="drawerNavigation = false"
+            routerLink="/overview"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-th-large"></i>
+            Overview
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('soldItems')"
+            routerLink="image-search"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-camera"></i>
+            Image Search
+          </a>
+          <a
+            (click)="drawerNavigation = false; toggleMenu('videos')"
+            routerLink="/videos/view-all"
+            routerLinkActive="is-on"
+          >
+            <i class="pi pi-video"></i>
+            Videos
+          </a>
+
+          <div class="mt-2 border-t border-line pt-2 dark:border-zinc-700">
+            <div class="rk-nav-group" style="--dot: #2f74b5">Customers</div>
+            <div class="rk-nav-sub">
               <a
                 (click)="drawerNavigation = false"
                 routerLink="/customers/view-all"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+                routerLinkActive="is-on"
               >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-users px-2"></i> Customers
-                </span>
+                All Customers
               </a>
-            </li>
-
-            <li>
               <a
                 (click)="drawerNavigation = false; toggleMenu('followup')"
                 routerLink="/followup/todays"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+                routerLinkActive="is-on"
               >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-replay px-2"></i>Today's FU
-                </span>
+                Today's Follow-ups
               </a>
-            </li>
-            <li>
               <a
                 (click)="drawerNavigation = false; toggleMenu('followup')"
                 routerLink="/followup/missed"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+                routerLinkActive="is-on"
               >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-exclamation-triangle px-2"></i> Missed FU
-                </span>
+                Missed Follow-ups
               </a>
-            </li>
-
-            @if (userRole !== "user") {
-              <li>
-                <a
-                  (click)="drawerNavigation = false; toggleMenu('products')"
-                  routerLink="/products/view-all"
-                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-                >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-box px-2"></i> Products
-                  </span>
-                </a>
-              </li>
-            }
-            <li>
-              <a
-                (click)="drawerNavigation = false; toggleMenu('products')"
-                routerLink="/products/product-search"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-objects-column px-2"></i> Product Search
-                </span>
-              </a>
-            </li>
-
-            <li>
               <a
                 (click)="drawerNavigation = false; toggleMenu('enquiries')"
                 routerLink="/enquiries"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+                routerLinkActive="is-on"
               >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-pen-to-square px-2"></i> Enquiries
-                </span>
+                Enquiries
               </a>
-            </li>
+            </div>
+          </div>
 
-            <li>
-              <a
-                (click)="drawerNavigation = false; toggleMenu('videos')"
-                routerLink="/videos/view-all"
-                routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-              >
-                <span class="flex-1 text-left">
-                  <i class="pi pi-video px-2"></i> Videos
-                </span>
-              </a>
-            </li>
-            <ul
-              class="pt-5 mt-5 space-y-2 border-t border-zinc-200 dark:border-zinc-700"
-            >
-              <li>
-                <a
-                  (click)="drawerNavigation = false; toggleMenu('soldItems')"
-                  routerLink="image-search"
-                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-                >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-search px-2"></i> Image Search
-                  </span>
-                </a>
-              </li>
-
-              <li>
-                <a
-                  (click)="drawerNavigation = false; toggleMenu('soldItems')"
-                  routerLink="sold-items/sold-items"
-                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-                >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-list-check px-2"></i> Sold List
-                  </span>
-                </a>
-              </li>
-
+          <div class="mt-2 border-t border-line pt-2 dark:border-zinc-700">
+            <div class="rk-nav-group" style="--dot: #c98a2b">Products</div>
+            <div class="rk-nav-sub">
               @if (userRole !== "user") {
-                <li>
-                  <a
-                    (click)="drawerNavigation = false"
-                    routerLink="manage-targets"
-                    routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-                  >
-                    <span class="flex-1 text-left">
-                      <i class="pi pi-bullseye px-2"></i> Manage Targets
-                    </span>
-                  </a>
-                </li>
+                <a
+                  (click)="drawerNavigation = false; toggleMenu('products')"
+                  routerLink="/products/view-all"
+                  routerLinkActive="is-on"
+                >
+                  All Products
+                </a>
               }
+              <a
+                (click)="drawerNavigation = false; toggleMenu('products')"
+                routerLink="/products/product-search"
+                routerLinkActive="is-on"
+              >
+                Product Search
+              </a>
+            </div>
+          </div>
 
-              <li>
+          <div class="mt-2 border-t border-line pt-2 dark:border-zinc-700">
+            <div class="rk-nav-group" style="--dot: #4b8f6b">
+              Orders and sales
+            </div>
+            <div class="rk-nav-sub">
+              <a
+                (click)="drawerNavigation = false"
+                routerLink="orders/order-dashboard"
+                routerLinkActive="is-on"
+              >
+                Orders
+              </a>
+              <a
+                (click)="drawerNavigation = false; toggleMenu('soldItems')"
+                routerLink="sold-items/sold-items"
+                routerLinkActive="is-on"
+              >
+                Sold List
+              </a>
+              @if (userRole !== "user") {
                 <a
                   (click)="drawerNavigation = false"
-                  routerLink="orders/order-dashboard"
-                  routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                  class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
+                  routerLink="manage-targets"
+                  routerLinkActive="is-on"
                 >
-                  <span class="flex-1 text-left">
-                    <i class="pi pi-clipboard px-2"></i> Orders
-                  </span>
+                  Manage Targets
                 </a>
-              </li>
-
-              @if (userRole === "superadmin") {
-                <li>
-                  <a
-                    (click)="drawerNavigation = false; toggleMenu('users')"
-                    routerLink="/all-users"
-                    routerLinkActive="bg-slate-900 !text-white dark:bg-slate-700"
-                    class="flex items-center p-2 text-base dark:text-zinc-300 rounded-full dark:hover:text-zinc-900 hover:bg-slate-900 hover:!text-white dark:hover:bg-slate-700 group w-full"
-                  >
-                    <span class="flex-1 text-left">
-                      <i class="pi pi-user px-2"></i> Users
-                    </span>
-                  </a>
-                </li>
               }
-            </ul>
-          }
-        </ul>
+              @if (userRole === "superadmin") {
+                <a
+                  (click)="drawerNavigation = false; toggleMenu('users')"
+                  routerLink="/all-users"
+                  routerLinkActive="is-on"
+                >
+                  Users
+                </a>
+              }
+            </div>
+          </div>
+        </nav>
       }
     </div>
+
     <div
-      class="absolute bottom-0 left-0 justify-center p-4 space-x-4 w-full lg:flex bg-white dark:bg-slate-900 z-20 border-t border-zinc-200 dark:border-zinc-700"
+      class="mx-3.5 flex flex-none items-center gap-2.5 border-t border-line py-3 dark:border-zinc-700 max-md:pb-24"
     >
-      <div class="flex justify-between gap-4 items-center">
-        <div class="flex justify-start gap-3">
-          <p-avatar
-            image="user.svg"
-            shape="circle"
-            size="large"
-            class="w-8 h-8"
-          />
-          <div class="username">
-            <h2 class="font-semibold">Welcome! 👋</h2>
-            <p class="text-sm">
-              {{ userName | titlecase }}-
-              <small class="text-[10px]">{{ userRole | titlecase }}</small>
-            </p>
-          </div>
-        </div>
-        <div class="flex">
-          <p-button
-            icon="pi pi-sign-out"
-            text="true"
-            pTooltip="Logout"
-            tooltipPosition="top"
-            (onClick)="logOut()"
-            severity="contrast"
-            [rounded]="true"
-          />
-        </div>
+      <p-avatar image="user.svg" shape="circle" size="large" />
+      <div class="min-w-0 flex-1 leading-tight">
+        <p class="truncate text-sm font-semibold">{{ userName | titlecase }}</p>
+        <p class="text-[13px] text-zinc-500 dark:text-zinc-300">
+          {{ userRole | titlecase }}
+        </p>
       </div>
+      <p-button
+        icon="pi pi-sign-out"
+        [text]="true"
+        pTooltip="Logout"
+        tooltipPosition="top"
+        (onClick)="logOut()"
+        severity="contrast"
+        [rounded]="true"
+        ariaLabel="Logout"
+      />
     </div>
   </aside>
 
   <main
-    class="p-2 min-h-screen pt-20 max-sm:pb-20 bg-[#dae6fa] dark:bg-slate-900 transition-[margin]"
-    [ngClass]="sidebarOpen() ? 'md:ml-64' : 'md:ml-0'"
+    class="min-h-screen px-3 pt-20 pb-6 transition-[margin] max-md:pb-28 md:px-6"
+    [ngClass]="sidebarOpen() ? 'md:ml-62' : 'md:ml-0'"
+    [style.--rk-title-left.px]="
+      (sidebarOpen() ? 312 : 68) + (showBack ? 44 : 0)
+    "
   >
     <router-outlet></router-outlet>
 
@@ -467,7 +409,7 @@
 @if (["user", "admin", "superadmin"].includes(userRole)) {
   @if (openNotify) {
     <div
-      class="fixed inset-0 z-[60] bg-black/40"
+      class="fixed inset-0 z-[60] bg-black/30 backdrop-blur-sm"
       (click)="openNotify = false"
       (document:keydown.escape)="openNotify = false"
     ></div>

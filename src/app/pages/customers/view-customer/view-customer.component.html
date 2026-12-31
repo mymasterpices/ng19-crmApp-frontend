@@ -1,351 +1,454 @@
-<p-card class="">
-  <div class="flex justify-between">
-    <div class="flex flex-col gap-1">
-      <h6 class="text-md font-semibold">
-        {{ customerData?.customerId?.name | titlecase }}
-      </h6>
+<h1 class="rk-title max-md:hidden">Customer details</h1>
 
-      <!-- next followUp date -->
-      <div>
-        <div
-          class="gap-1 flex items-center cursor-pointer pb-1"
-          (click)="updateFollowupDate.toggle($event)"
-        >
-          <span class="text-xs font-normal"
-            ><i class="pi pi-calendar"></i
-          ></span>
-          <span
-            >{{ customerContactInfo?.nextFollowUpDate | date: "d,MMM,y" }}
-          </span>
-        </div>
-
-        <p-popover #updateFollowupDate>
-          <div class="header">
-            <span class="text-sm font-semibold opacity-60">Update Date</span>
-            <p-floatlabel variant="on" class="mt-2">
-              <p-datepicker
-                [iconDisplay]="'input'"
-                [showIcon]="true"
-                inputId="icondisplay"
-                [(ngModel)]="followUpDate"
-                (ngModelChange)="updateFollowUpDate($event)"
-                class="w-full mt-2 pt-2"
-              />
-              <label for="icondisplay" class="font-normal"
-                >Next Followup Date</label
-              >
-            </p-floatlabel>
-          </div>
-        </p-popover>
-
-        <!-- product info-price -->
-        <div class="gap-1 flex items-center pb-1">
-          <span class="text-xs font-normal"
-            ><i class="pi pi-indian-rupee"></i
-          ></span>
-          <small>{{ customerContactInfo?.price }} </small>
-        </div>
-
-        <!-- product info-seriousness -->
-        <div class="gap-1 flex items-center pb-1">
-          <span class="text-xs font-normal"
-            ><i class="pi pi-face-smile"></i
-          ></span>
-          <small>{{ customerContactInfo?.seriousness }} </small>
-        </div>
-        <div class="gap-1 flex items-center pb-1">
-          <span class="text-xs font-normal text-zinc-500"
-            ><i class="pi pi-shop"></i
-          ></span>
-          <small class="text-zinc-500"
-            >{{ customerContactInfo?.createdAt | date: "d,MMM,y" }}
-          </small>
-        </div>
-      </div>
-    </div>
-
-    <div class="flex flex-col items-center gap-2">
-      <div class="flex justify-between items-center gap-2">
-        <!-- make a phone call -->
-        <div class="flex gap-2">
-          <a [href]="'tel:' + customerData?.customerId?.mobile">
-            <p-button
-              class="text-xs font-normal"
-              icon="pi pi-phone"
-              pTooltip="{{ customerData?.customerId?.mobile }}"
-              tooltipPosition="left"
-              [outlined]="true"
-              severity="contrast"
-              [rounded]="true"
-            />
-          </a>
-        </div>
-
-        <!-- product image -->
-        <p-avatar
-          [image]="backedAppUrl + `/${customerContactInfo?.productImage}`"
-          [shape]="'circle'"
-          class="mr-1"
-          (click)="viewLargeProductImage()"
-          class="cursor-pointer"
-        ></p-avatar>
-      </div>
-
-      <!-- manage customer status  -->
-      <div
-        class="flex items-center cursor-pointer"
-        (click)="isOpen = !isOpen; status.toggle($event)"
-      >
-        <div
-          class="px-2 py-1 rounded-2xl text-white text-xs flex justify-center gap-1"
-          [ngClass]="{
-            'bg-blue-500': customerContactInfo?.status === 'Open',
-            'bg-yellow-500': customerContactInfo?.status === 'Cold',
-            'bg-green-500': customerContactInfo?.status === 'Close',
-            'bg-red-500': customerContactInfo?.status === 'Failed',
-            'bg-purple-500': customerContactInfo?.status === 'Swarnteras',
-          }"
-        >
-          {{ customerContactInfo?.status }}
-
-          <span class="text-white-300">
-            <i
-              class="pi"
-              [ngClass]="isOpen ? 'pi-angle-up' : 'pi-angle-down'"
-            ></i
-          ></span>
-        </div>
-
-        <p-popover #status>
-          <div class="header">
-            <span class="text-sm font-semibold opacity-60">Update Status</span>
-          </div>
-
-          <div class="flex gap-2">
-            <p-button
-              icon="pi pi-circle-on"
-              [text]="true"
-              severity="info"
-              (click)="updateStatus('Inquiry')"
-              class="w-full"
-              pTooltip="Inquiry"
-              tooltipPosition="bottom"
-              [rounded]="true"
-            >
-            </p-button>
-            <p-button
-              icon="pi pi-circle-on"
-              [text]="true"
-              severity="warn"
-              (click)="updateStatus('Conversation')"
-              class="w-full"
-              pTooltip="Conversation"
-              tooltipPosition="bottom"
-              [rounded]="true"
-            >
-            </p-button>
-            <p-button
-              icon="pi pi-circle-on"
-              [text]="true"
-              severity="success"
-              (click)="updateStatus('Negotiation')"
-              class="w-full"
-              pTooltip="Negotiation"
-              tooltipPosition="bottom"
-              [rounded]="true"
-            >
-            </p-button>
-            <p-button
-              icon="pi pi-circle-on"
-              [text]="true"
-              severity="danger"
-              (click)="updateStatus('Close')"
-              class="w-full"
-              pTooltip="Close"
-              tooltipPosition="bottom"
-              [rounded]="true"
-            >
-            </p-button>
-            <!-- <p-button
-              icon="pi pi-circle-on"
-              [text]="true"
-              severity="help"
-              (click)="updateStatus('Swarnteras')"
-              class="w-full"
-              pTooltip="Swarnteras"
-              tooltipPosition="bottom"
-              [rounded]="true"
-            >
-            </p-button> -->
-          </div>
-        </p-popover>
-      </div>
-
-      <!-- product info-seriousness -->
-      <div class="gap-1 flex items-center pb-1">
-        <span class="text-xs font-normal"><i class="pi pi-gift"></i></span>
-        <small>{{ customerContactInfo?.productName | uppercase }} </small>
-      </div>
-    </div>
-  </div>
-</p-card>
-
-<div class="mb-[5rem] mt-2 h-screen">
-  <!-- Customer Chat History Card -->
-  <p-card>
-    @for (chat of customerData?.messages; track chat._id) {
-      <div
-        class="bg-gray-200 text-emerald-50 dark:bg-gray-950 px-3 py-3 mb-2 rounded-xl shadow-sm dark:border-none"
-      >
-        <div class="flex gap-1 items-center justify-between">
-          <span class="text-sm font-normal text-gray-800 dark:text-gray-100">
-            {{ chat.message | titlecase }}
-          </span>
-          <p-button
-            icon="pi pi-ellipsis-v"
-            [text]="true"
-            severity="contrast"
-            class="pr-0 mr-0"
-            (click)="popover.toggle($event)"
-            [rounded]="true"
-          ></p-button>
-        </div>
-        <!-- update customer status -->
-        <p-popover #popover>
-          <div class="flex flex-col gap-4">
-            <p-button
-              icon="pi pi-pencil"
-              [text]="true"
-              severity="contrast"
-              class="w-full"
-              (click)="showDialog(chat._id)"
-              [rounded]="true"
-            ></p-button>
-            <p-button
-              icon="pi pi-trash"
-              [text]="true"
-              class="w-full"
-              severity="danger"
-              (click)="deleteChat(chat._id)"
-              [rounded]="true"
-            ></p-button>
-          </div>
-        </p-popover>
-
-        <div class="flex items-start gap-2 mt-1">
-          <span class="text-[0.7rem] text-gray-500 dark:text-gray-400">{{
-            chat.timestamp | date: "d MMM, y"
-          }}</span>
-          <span class="text-[0.7rem] text-gray-500 dark:text-gray-400"
-            ><em>{{ chat.edited ? "Edited" : "" }}</em></span
-          >
-        </div>
-      </div>
-    } @empty {
-      <div class="mb-2 p-2 rounded-xl border-radius-lg">No messages found.</div>
-    }
-  </p-card>
-
-  <!-- Edit Customer chat -->
-  <p-drawer
-    header="Edit Chat"
-    [modal]="true"
-    [(visible)]="visible"
-    class="w-full"
-    height="h-60"
-    styleClass="w-full md:w-1/2 lg:w-1/3"
-  >
-    <form
-      [formGroup]="editChatForm"
-      (ngSubmit)="submitEditChat()"
-      class="flex gap-2"
-    >
-      <p-floatlabel variant="on" class="w-full">
-        <input
-          pInputText
-          id="on_label"
-          autocomplete="off"
-          class="w-full"
-          formControlName="message"
-        />
-        <label for="on_label" class="font-normal">Update your message</label>
-        @if (
-          editChatForm.controls["message"].hasError("required") &&
-          editChatForm.controls["message"].touched
-        ) {
-          <small class="text-red-400 pl-1 block absolute"
-            >Message is required.</small
-          >
-        }
-      </p-floatlabel>
-      <p-button type="submit" icon="pi pi-send" rounded="true"></p-button>
-    </form>
-  </p-drawer>
-
-  <p-dialog
-    header="{{ customerContactInfo?.productName }}"
-    [modal]="true"
-    [(visible)]="visibleProductImage"
-    class="w-full"
-    height="auto"
-    styleClass="w-full md:w-1/2 lg:w-1/3 "
-  >
-    <img
-      src="{{ backedAppUrl }}/{{ customerContactInfo?.productImage }}"
-      alt="{{ customerContactInfo?.productName | titlecase }}"
-      class="w-full h-full object-cover rounded mb-4"
-      loading="lazy"
-    />
-
-    <p-fileupload
-      name="file"
-      mode="basic"
-      [auto]="true"
-      accept="image/*"
-      maxFileSize="10000000"
-      [customUpload]="true"
-      (onSelect)="onBasicUploadAuto($event)"
-      [chooseLabel]="uploadButtonlabel()"
-      chooseIcon="pi pi-upload"
-      class="w-full"
-      inputSyleClass="w-full"
-      styleClass="w-full"
-    />
-  </p-dialog>
-</div>
-
-<!-- New Message Input Form -->
+<!-- Hidden fields keep small screen states, so no .ts change is needed.
+     info = details open on a phone, pos = where the chat is scrolled -->
+<input #info type="hidden" value="" />
+<input #pos type="hidden" value="" />
 
 <div
-  class="fixed md:bottom-5 bottom-24 flex justify-center items-center w-full max-w-[79.5%] max-sm:max-w-[90%] z-10"
+  class="flex h-[calc(100dvh-104px)] min-h-96 gap-4 max-md:-mx-3 max-md:-mt-4 max-md:-mb-10 max-md:h-[calc(100dvh-136px)]"
+>
+  <!-- ============ Customer details. On a phone: hidden, opens from the name ============ -->
+  <aside
+    class="rk-box w-65 flex-none overflow-y-auto p-4 max-md:fixed max-md:inset-x-0 max-md:top-16 max-md:bottom-0 max-md:z-30 max-md:w-full max-md:rounded-none max-md:border-0 max-md:pb-28"
+    [ngClass]="{ 'max-md:hidden': !info.value }"
+    aria-label="Customer details"
+  >
+    <div class="mb-3 flex items-center justify-between md:hidden">
+      <h2 class="rk-box-title">Customer details</h2>
+      <p-button
+        icon="pi pi-times"
+        [text]="true"
+        [rounded]="true"
+        severity="contrast"
+        ariaLabel="Close details"
+        (onClick)="info.value = ''"
+      />
+    </div>
+
+    <button
+      type="button"
+      class="block w-full cursor-pointer"
+      aria-label="Open the product image"
+      (click)="viewLargeProductImage()"
+    >
+      <img
+        [src]="backedAppUrl + `/${customerContactInfo?.productImage}`"
+        [alt]="customerContactInfo?.productName"
+        class="rk-pic h-56 w-full"
+      />
+    </button>
+
+    <dl class="mt-3 text-sm">
+      <div class="flex justify-between gap-4 py-2.5">
+        <dt class="text-zinc-500 dark:text-zinc-300">Product</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.productName | uppercase }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Category</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.itemCategory }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Price</dt>
+        <dd class="text-right font-medium break-words">
+          ₹{{ customerContactInfo?.price?.toLocaleString("en-IN") }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Seriousness</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.seriousness }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Salesperson</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.salesperson | titlecase }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Mobile</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.mobile || customerData?.customerId?.mobile }}
+        </dd>
+      </div>
+      <div
+        class="flex justify-between gap-4 border-t border-line dark:border-zinc-700 py-2.5"
+      >
+        <dt class="text-zinc-500 dark:text-zinc-300">Added on</dt>
+        <dd class="text-right font-medium break-words">
+          {{ customerContactInfo?.createdAt | date: "d MMM, y" }}
+        </dd>
+      </div>
+    </dl>
+  </aside>
+
+  <!-- ============ Chat ============ -->
+  <section
+    class="rk-box flex min-w-0 flex-1 flex-col overflow-hidden max-md:rounded-none max-md:border-x-0 max-md:border-t-0"
+    aria-label="Conversation"
+  >
+    <!-- Name, then call, next follow-up and status -->
+    <header
+      class="flex flex-none flex-wrap items-center gap-x-4 gap-y-2.5 border-b border-line dark:border-zinc-700 px-4 py-3"
+    >
+      <span
+        class="grid size-11 flex-none place-items-center rounded-full bg-emerald-100 text-lg font-semibold text-emerald-800 uppercase max-md:hidden"
+        aria-hidden="true"
+        >{{
+          (customerContactInfo?.name || customerData?.customerId?.name || "C")
+            .trim()
+            .charAt(0)
+        }}</span
+      >
+      <!-- On a phone, tapping the name opens the other details -->
+      <button
+        type="button"
+        class="min-w-0 flex-1 text-left leading-tight max-md:flex max-md:basis-full max-md:cursor-pointer max-md:items-center max-md:gap-2 md:pointer-events-none"
+        (click)="info.value = 'open'"
+      >
+        <span class="block truncate text-[17px] font-semibold">{{
+          (customerContactInfo?.name || customerData?.customerId?.name
+            | titlecase) || "Customer"
+        }}</span>
+        <i class="pi pi-angle-right !text-sm text-zinc-500 md:!hidden"></i>
+        <span
+          class="mt-0.5 block text-[13px] text-zinc-500 dark:text-zinc-300 max-md:hidden"
+          >{{
+            customerContactInfo?.mobile || customerData?.customerId?.mobile
+          }}</span
+        >
+      </button>
+
+      <div class="flex gap-2 max-md:w-full max-md:[&>*]:flex-1">
+        <!-- make a phone call -->
+        <a
+          class="flex h-10 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[9px] border border-line dark:border-zinc-700 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-soft dark:bg-zinc-800 dark:hover:bg-zinc-700 max-md:px-2 max-md:text-[13px]"
+          [href]="
+            'tel:' +
+            (customerContactInfo?.mobile || customerData?.customerId?.mobile)
+          "
+        >
+          <i class="pi pi-phone !text-sm"></i> Call
+        </a>
+
+        <!-- next follow-up: tap, then pick a day -->
+        <button
+          type="button"
+          class="flex h-10 min-w-0 cursor-pointer items-center justify-center gap-2 rounded-[9px] border border-line dark:border-zinc-700 bg-white px-3 text-sm font-medium whitespace-nowrap hover:bg-soft dark:bg-zinc-800 dark:hover:bg-zinc-700 max-md:px-2 max-md:text-[13px]"
+          aria-label="Change next follow-up date"
+          (click)="updateFollowupDate.toggle($event)"
+        >
+          <i class="pi pi-calendar !text-sm"></i>
+          <span class="max-md:hidden">Follow-up</span>
+          {{ customerContactInfo?.nextFollowUpDate | date: "d MMM" }}
+        </button>
+
+        <!-- manage customer status -->
+        <button
+          type="button"
+          class="rk-pill h-10 min-w-0 cursor-pointer justify-center !rounded-[9px] px-3 !text-sm max-md:!text-[13px]"
+          aria-label="Change status"
+          [ngClass]="{
+            'is-blue': customerContactInfo?.status === 'Inquiry',
+            'is-amber': customerContactInfo?.status === 'Conversation',
+            'is-green': customerContactInfo?.status === 'Negotiation',
+          }"
+          (click)="isOpen = !isOpen; status.toggle($event)"
+        >
+          {{ customerContactInfo?.status || "Status" }}
+          <i
+            class="pi !text-xs"
+            [ngClass]="isOpen ? 'pi-angle-up' : 'pi-angle-down'"
+          ></i>
+        </button>
+      </div>
+    </header>
+
+    <p-popover #updateFollowupDate>
+      <p class="mb-2 text-sm font-semibold">Next follow-up date</p>
+      <p-datepicker
+        [inline]="true"
+        [(ngModel)]="followUpDate"
+        (ngModelChange)="updateFollowUpDate($event); updateFollowupDate.hide()"
+      />
+    </p-popover>
+    <p-popover #status (onHide)="isOpen = false">
+      <p class="mb-1 px-2 text-sm font-semibold">Change status</p>
+      <div class="flex min-w-44 flex-col">
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg px-2 py-2 text-left hover:bg-soft dark:hover:bg-zinc-800"
+          (click)="updateStatus('Inquiry'); status.hide()"
+        >
+          <span class="rk-pill is-blue">Inquiry</span>
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg px-2 py-2 text-left hover:bg-soft dark:hover:bg-zinc-800"
+          (click)="updateStatus('Conversation'); status.hide()"
+        >
+          <span class="rk-pill is-amber">Conversation</span>
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg px-2 py-2 text-left hover:bg-soft dark:hover:bg-zinc-800"
+          (click)="updateStatus('Negotiation'); status.hide()"
+        >
+          <span class="rk-pill is-green">Negotiation</span>
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded-lg px-2 py-2 text-left hover:bg-soft dark:hover:bg-zinc-800"
+          (click)="updateStatus('Close'); status.hide()"
+        >
+          <span class="rk-pill">Close</span>
+        </button>
+      </div>
+    </p-popover>
+
+    <!-- Comments. "flex-col-reverse" opens the chat at the newest comment
+         and keeps it there when a new one is added. -->
+    <div class="relative min-h-0 flex-1 bg-soft dark:bg-zinc-950">
+      <div
+        #box
+        class="flex h-full flex-col-reverse overflow-y-auto overscroll-contain"
+        tabindex="0"
+        aria-label="Comments"
+        (scroll)="
+          pos.value =
+            box.scrollHeight - box.clientHeight + box.scrollTop < 40
+              ? 'first'
+              : box.scrollTop < -80
+                ? 'middle'
+                : ''
+        "
+      >
+        <div class="mx-auto flex w-full max-w-4xl flex-col gap-2 px-4 py-5">
+          @for (
+            chat of customerData?.messages;
+            track chat._id;
+            let i = $index
+          ) {
+            <!-- one date label per day -->
+            @if (
+              i === 0 ||
+              (chat.timestamp | date: "yyyyMMdd") !==
+                (customerData.messages[i - 1].timestamp | date: "yyyyMMdd")
+            ) {
+              <p
+                class="mx-auto my-2 rounded-lg border border-line dark:border-zinc-700 bg-white px-3 py-1 text-xs font-medium text-zinc-500 dark:text-zinc-300 dark:bg-zinc-800"
+              >
+                {{ chat.timestamp | date: "d MMMM y" }}
+              </p>
+            }
+
+            <div
+              class="group ml-auto flex max-w-[85%] items-start gap-1 rounded-2xl rounded-br-md border border-[#d3e0f5] bg-[#e8f0fd] py-2.5 pr-1.5 pl-4 md:max-w-[70%] dark:border-[#2b4a78] dark:bg-[#1c3355]"
+            >
+              <div class="min-w-0">
+                <p
+                  class="text-[15px] leading-relaxed break-words whitespace-pre-line"
+                >
+                  {{ chat.message }}
+                </p>
+                <p
+                  class="mt-1 text-right text-xs text-[#4a5a75] dark:text-[#bcd0ee]"
+                >
+                  @if (chat.edited) {
+                    Edited,
+                  }
+                  {{ chat.timestamp | date: "h:mm a" }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="grid size-8 flex-none cursor-pointer place-items-center rounded-lg text-[#4a5a75] hover:bg-black/5 dark:text-[#bcd0ee] dark:hover:bg-white/10"
+                aria-label="Edit or delete this comment"
+                (click)="popover.toggle($event)"
+              >
+                <i class="pi pi-ellipsis-v !text-sm"></i>
+              </button>
+              <p-popover #popover>
+                <div class="flex flex-col items-start">
+                  <p-button
+                    icon="pi pi-pencil"
+                    label="Edit"
+                    [text]="true"
+                    severity="contrast"
+                    (click)="
+                      editChatForm.setValue({ message: chat.message });
+                      showDialog(chat._id);
+                      popover.hide()
+                    "
+                  ></p-button>
+                  <p-button
+                    icon="pi pi-trash"
+                    label="Delete"
+                    [text]="true"
+                    severity="danger"
+                    (click)="deleteChat(chat._id); popover.hide()"
+                  ></p-button>
+                </div>
+              </p-popover>
+            </div>
+          } @empty {
+            <div class="py-16 text-center text-zinc-500 dark:text-zinc-300">
+              <i class="pi pi-comments !text-4xl"></i>
+              <p class="mt-3 font-medium text-zinc-900 dark:text-white">
+                No comments yet
+              </p>
+              <p class="mt-1 text-sm">Write the first one below.</p>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Jump to the first / last comment -->
+      <div class="absolute bottom-4 left-4 flex flex-col gap-2">
+        @if (
+          (customerData?.messages?.length ?? 0) > 5 && pos.value !== "first"
+        ) {
+          <button
+            type="button"
+            class="grid size-10 cursor-pointer place-items-center rounded-full border border-line dark:border-zinc-700 bg-white/80 shadow-md backdrop-blur-md dark:bg-zinc-800/80"
+            aria-label="Go to first comment"
+            pTooltip="First comment"
+            tooltipPosition="right"
+            (click)="
+              box.scrollTo({ top: -box.scrollHeight, behavior: 'smooth' })
+            "
+          >
+            <i class="pi pi-angle-double-up !text-sm"></i>
+          </button>
+        }
+        @if (pos.value) {
+          <button
+            type="button"
+            class="grid size-10 cursor-pointer place-items-center rounded-full border border-line dark:border-zinc-700 bg-white/80 shadow-md backdrop-blur-md dark:bg-zinc-800/80"
+            aria-label="Go to last comment"
+            pTooltip="Last comment"
+            tooltipPosition="right"
+            (click)="box.scrollTo({ top: 0, behavior: 'smooth' })"
+          >
+            <i class="pi pi-angle-double-down !text-sm"></i>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- New comment. Always stays at the bottom. -->
+    <form
+      class="flex flex-none items-end gap-2 border-t border-line dark:border-zinc-700 p-3"
+      [formGroup]="chatForm"
+      (ngSubmit)="submitChat(); box.scrollTop = 0"
+    >
+      <textarea
+        formControlName="message"
+        rows="1"
+        autocomplete="off"
+        aria-label="Write a comment"
+        placeholder="Write a comment"
+        class="field-sizing-content max-h-36 min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base leading-relaxed outline-none placeholder:text-zinc-500 focus:border-emerald-500 md:text-[15px] dark:border-zinc-600 dark:bg-zinc-800"
+        (keydown.enter)="
+          $event.preventDefault();
+          chatForm.valid && submitChat();
+          box.scrollTop = 0
+        "
+      ></textarea>
+      <p-button
+        type="submit"
+        icon="pi pi-send"
+        severity="contrast"
+        rounded="true"
+        ariaLabel="Send"
+        styleClass="!h-11 !w-11"
+        [disabled]="chatForm.invalid"
+      />
+    </form>
+  </section>
+</div>
+
+<!-- Edit Customer chat -->
+<p-drawer
+  header="Edit comment"
+  [modal]="true"
+  [(visible)]="visible"
+  styleClass="!w-full md:!w-[28rem]"
 >
   <form
-    [formGroup]="chatForm"
-    (ngSubmit)="submitChat()"
-    class="flex min-w-lg max-sm:min-w-full"
+    [formGroup]="editChatForm"
+    (ngSubmit)="submitEditChat()"
+    class="flex flex-col gap-3"
   >
-    <input
-      pInputText
-      id="on_label"
-      autocomplete="off"
-      class="w-full md:w-[68%]"
-      styleClass="w-full "
-      formControlName="message"
-      placeholder="Enter your message"
-      pSize="large"
-    />
-    <p-button
-      styleClass="w-[15rem] ml-2"
-      type="submit"
-      icon="pi pi-send"
-      rounded="true"
-      pTooltip="Send"
-      tooltipPosition="top"
-      severity="contrast"
-      size="large"
+    <label for="edit-comment" class="text-sm font-medium"
+      >Update your message</label
     >
-    </p-button>
+    <textarea
+      id="edit-comment"
+      rows="5"
+      formControlName="message"
+      class="w-full rounded-xl border border-zinc-300 bg-white px-4 py-2.5 text-base leading-relaxed outline-none focus:border-emerald-500 dark:border-zinc-600 dark:bg-zinc-800"
+    ></textarea>
+    @if (
+      editChatForm.controls["message"].hasError("required") &&
+      editChatForm.controls["message"].touched
+    ) {
+      <small class="text-red-600">Message is required.</small>
+    }
+    <p-button
+      type="submit"
+      label="Save"
+      icon="pi pi-check"
+      severity="contrast"
+      styleClass="w-full"
+    ></p-button>
   </form>
-</div>
+</p-drawer>
+
+<p-dialog
+  header="{{ customerContactInfo?.productName }}"
+  [modal]="true"
+  [(visible)]="visibleProductImage"
+  class="w-full"
+  height="auto"
+  styleClass="w-full md:w-1/2 lg:w-1/3 "
+>
+  <img
+    src="{{ backedAppUrl }}/{{ customerContactInfo?.productImage }}"
+    alt="{{ customerContactInfo?.productName | titlecase }}"
+    class="w-full h-full object-cover rounded mb-4"
+    loading="lazy"
+  />
+
+  <p-fileupload
+    name="file"
+    mode="basic"
+    [auto]="true"
+    accept="image/*"
+    maxFileSize="10000000"
+    [customUpload]="true"
+    (onSelect)="onBasicUploadAuto($event)"
+    [chooseLabel]="uploadButtonlabel()"
+    chooseIcon="pi pi-upload"
+    class="w-full"
+    inputSyleClass="w-full"
+    styleClass="w-full"
+  />
+</p-dialog>
 
 <p-confirmdialog />

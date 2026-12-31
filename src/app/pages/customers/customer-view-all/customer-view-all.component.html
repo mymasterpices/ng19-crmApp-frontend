@@ -1,138 +1,296 @@
-<div class="flex justify-between items-center">
+<h1 class="rk-title">Customers</h1>
+<div class="flex gap-2 items-center">
+  <!-- <p-button
+    icon="pi pi-arrow-left"
+    [outlined]="true"
+    size="small"
+    [rounded]="true"
+    severity="contrast"
+    label="Back"
+
+  /> -->
+</div>
+<div class="rk-bar">
   @if (userRole !== "user") {
-    <div class="div w-1/2 max-sm:w-full">
-      <form action="" [formGroup]="searchForm" (ngSubmit)="searchCustomer()">
-        <div class="card flex justify-center gap-2">
-          <p-multiselect
-            [options]="salespersonOptions()"
-            placeholder="Sales Person"
-            class="w-full"
-            formControlName="salesperson"
-            [showClear]="true"
-          />
-          <p-multiselect
-            [options]="statusOptions()"
-            placeholder="Status"
-            class="w-full"
-            formControlName="status"
-            [showClear]="true"
-          />
-          <p-button
-            icon="pi pi-search"
-            type="submit"
-            severity="secondary"
-            [disabled]="!searchForm.valid"
-            [rounded]="true"
-          ></p-button>
-        </div>
-      </form>
-    </div>
+    <form
+      action=""
+      class="flex flex-1 items-center gap-2"
+      [formGroup]="searchForm"
+      (ngSubmit)="searchCustomer()"
+    >
+      <p-multiselect
+        [options]="salespersonOptions()"
+        placeholder="Sales Person"
+        class="min-w-0 flex-1 md:max-w-56"
+        styleClass="w-full"
+        formControlName="salesperson"
+        [showClear]="true"
+      />
+      <p-multiselect
+        [options]="statusOptions()"
+        placeholder="Status"
+        class="min-w-0 flex-1 md:max-w-56"
+        styleClass="w-full"
+        formControlName="status"
+        [showClear]="true"
+      />
+      <p-button
+        icon="pi pi-search"
+        type="submit"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!searchForm.valid"
+        [rounded]="true"
+        ariaLabel="Search"
+      ></p-button>
+    </form>
   } @else {
-    <p-floatlabel variant="on">
+    <p-floatlabel variant="on" class="flex-1">
       <input
         #searchInput
         pInputText
         autocomplete="off"
+        placeholder="Search customer"
+        aria-label="Search customer"
         (input)="getSearchCustomer(searchInput.value)"
-        class="w-full md:w-32rem"
-        styleClass="w-full"
+        class="w-full md:max-w-80"
       />
-      <label>Search Customer</label>
     </p-floatlabel>
   }
+  <!-- List / Gallery. The choice is kept in the hidden field "view". -->
+  <input #view type="hidden" value="list" />
+  <div
+    class="flex rounded-[10px] bg-zinc-100 p-0.5 dark:bg-zinc-800 max-lg:hidden"
+  >
+    <button
+      type="button"
+      class="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
+      [ngClass]="
+        view.value === 'list'
+          ? 'bg-white shadow-xs dark:bg-zinc-700'
+          : 'text-zinc-600 dark:text-zinc-300'
+      "
+      [attr.aria-pressed]="view.value === 'list'"
+      (click)="view.value = 'list'"
+    >
+      <i class="pi pi-list !text-sm"></i> List
+    </button>
+    <button
+      type="button"
+      class="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-medium"
+      [ngClass]="
+        view.value === 'gallery'
+          ? 'bg-white shadow-xs dark:bg-zinc-700'
+          : 'text-zinc-600 dark:text-zinc-300'
+      "
+      [attr.aria-pressed]="view.value === 'gallery'"
+      (click)="view.value = 'gallery'"
+    >
+      <i class="pi pi-th-large !text-sm"></i> Gallery
+    </button>
+  </div>
   <p-button
     icon="pi pi-plus"
+    label="Add customer"
     severity="contrast"
     (click)="addNewCustomer = true"
-    f
     [rounded]="true"
-    class="ml-2"
   ></p-button>
 </div>
-<div
-  class="grid grid-cols-1 sm:grid-cols-1 xl:grid-cols-3 lg:grid-cols-2 gap-4 pt-4"
->
-  @for (customer of paginatedCustomers(); track $index) {
-    <p-card class="relative cursor-pointer">
+
+@if (paginatedCustomers().length > 0) {
+  <p class="mb-4 text-sm text-zinc-500 dark:text-zinc-300">
+    <strong class="text-2xl font-semibold text-zinc-900 dark:text-white">{{
+      totalRecords()
+    }}</strong>
+    customers
+  </p>
+
+  <!-- Table: computers -->
+  <section
+    class="rk-table"
+    [class]="view.value === 'list' ? 'max-lg:hidden' : 'hidden'"
+  >
+    <div
+      class="rk-row is-head"
+      [style.grid-template-columns]="
+        userRole == 'superadmin'
+          ? '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr 64px'
+          : '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr'
+      "
+    >
+      <span>Customer</span>
+      <span>Product</span>
+      <span>Stage</span>
+      <span>Next follow-up</span>
+      <span>Visited on</span>
+      <span>Salesperson</span>
+      @if (userRole == "superadmin") {
+        <span></span>
+      }
+    </div>
+    @for (customer of paginatedCustomers(); track $index) {
       <div
-        class="flex items-start justify-start space-x-5"
+        class="rk-row cursor-pointer"
+        [style.grid-template-columns]="
+          userRole == 'superadmin'
+            ? '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr 64px'
+            : '1.6fr 1.3fr 0.9fr 1fr 1fr 1fr'
+        "
         (click)="viewCustomer(customer._id)"
       >
-        <div class="product-image">
+        <span class="gap-3">
           <img
             [src]="backendAppUrl + '/' + customer.productImage"
             [alt]="customer.productName"
-            class="w-20 h-28 object-cover rounded"
+            class="rk-pic size-10"
             loading="lazy"
           />
-        </div>
+          <span class="min-w-0 leading-tight">
+            <span class="block truncate font-medium">{{
+              customer.name | titlecase
+            }}</span>
+            <span class="text-[13px] text-zinc-500 dark:text-zinc-300">{{
+              customer.mobile
+            }}</span>
+          </span>
+        </span>
+        <span>
+          <span class="min-w-0 leading-tight">
+            <span class="block break-words">{{ customer.productName }}</span>
+            @if (customer.price) {
+              <span class="text-[13px] text-zinc-500 dark:text-zinc-300"
+                >₹{{ customer.price.toLocaleString("en-IN") }}</span
+              >
+            }
+          </span>
+        </span>
+        <span>
+          <span
+            class="rk-pill"
+            [ngClass]="{
+              'is-blue': customer.status === 'Inquiry',
+              'is-amber': customer.status === 'Conversation',
+              'is-green': customer.status === 'Negotiation',
+            }"
+            >{{ customer.status }}</span
+          >
+        </span>
+        <span>{{ customer.nextFollowUpDate | date: "d MMM, y" }}</span>
+        <span>
+          @if (!customer.visitedOn) {
+            {{ customer.createdAt | date: "d MMM, y" }}
+          } @else {
+            {{ customer.visitedOn | date: "d MMM, y" }}
+          }
+        </span>
+        <span>{{ customer.salesperson | titlecase }}</span>
+        @if (userRole == "superadmin") {
+          <span (click)="$event.stopPropagation()">
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              severity="danger"
+              (click)="deleteCustomer(customer._id)"
+              [rounded]="true"
+              ariaLabel="Delete customer"
+            ></p-button>
+          </span>
+        }
+      </div>
+    }
+  </section>
 
-        <div class="text-sm">
-          <div class="flex justify-between gap-4">
-            <p class="font-bold">{{ customer.name | titlecase }}</p>
-            <p>🎧 {{ customer.mobile }}</p>
+  <!-- Photo cards: phones, and the Gallery button -->
+  <section
+    class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+    [ngClass]="{ 'lg:hidden': view.value === 'list' }"
+  >
+    @for (customer of paginatedCustomers(); track $index) {
+      <article
+        class="rk-box flex cursor-pointer gap-4 p-3"
+        (click)="viewCustomer(customer._id)"
+      >
+        <img
+          [src]="backendAppUrl + '/' + customer.productImage"
+          [alt]="customer.productName"
+          class="rk-pic h-36 w-28"
+          loading="lazy"
+        />
+        <div class="flex min-w-0 flex-1 flex-col text-sm">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="truncate text-[15px] font-semibold">
+                {{ customer.name | titlecase }}
+              </h3>
+              <p class="text-zinc-500 dark:text-zinc-300">
+                {{ customer.mobile }}
+              </p>
+            </div>
+            @if (userRole == "superadmin") {
+              <span (click)="$event.stopPropagation()">
+                <p-button
+                  icon="pi pi-trash"
+                  [text]="true"
+                  severity="danger"
+                  (click)="deleteCustomer(customer._id)"
+                  [rounded]="true"
+                  ariaLabel="Delete customer"
+                ></p-button>
+              </span>
+            }
           </div>
-
-          <p>Product: {{ customer.productName }}</p>
-          <p>
-            Follow-Up:
-            {{ customer.nextFollowUpDate | date: "d MMM, y" }}
-          </p>
-          <p>Sales Staff: {{ customer.salesperson | titlecase }}</p>
-
-          <p>
-            Stage:
-            <span
-              class="px-2 py-0.5 mx-2 rounded-2xl text-white text-xs"
-              [ngClass]="{
-                'bg-blue-500': customer.status === 'Inquiry',
-                'bg-yellow-500': customer.status === 'Conversation',
-                'bg-green-500': customer.status === 'Negotiation',
-                'bg-red-500': customer.status === 'Close',
-              }"
-            >
-              {{ customer.status }}
-            </span>
-          </p>
-          <p class="text-[12px] text-zinc-400 dark:text-zinc-400 pt-1">
-            Visited on:
-            @if (!customer.visitedOn) {
-              {{ customer.createdAt | date: "d,MMM,y" }}
-            } @else {
-              {{ customer.visitedOn | date: "d,MMM,y" }}
+          <p class="mt-1 truncate">
+            {{ customer.productName }}
+            @if (customer.price) {
+              <span class="font-medium"
+                >₹{{ customer.price.toLocaleString("en-IN") }}</span
+              >
             }
           </p>
+          <div class="mt-2">
+            <span
+              class="rk-pill"
+              [ngClass]="{
+                'is-blue': customer.status === 'Inquiry',
+                'is-amber': customer.status === 'Conversation',
+                'is-green': customer.status === 'Negotiation',
+              }"
+              >{{ customer.status }}</span
+            >
+          </div>
+          <div
+            class="mt-auto border-t border-line pt-2 text-[13px] text-zinc-500 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            <p class="font-medium text-zinc-900 dark:text-white">
+              Follow-up {{ customer.nextFollowUpDate | date: "d MMM, y" }}
+            </p>
+            <p>
+              {{ customer.salesperson | titlecase }}, visited
+              @if (!customer.visitedOn) {
+                {{ customer.createdAt | date: "d MMM, y" }}
+              } @else {
+                {{ customer.visitedOn | date: "d MMM, y" }}
+              }
+            </p>
+          </div>
         </div>
-      </div>
+      </article>
+    }
+  </section>
+} @else {
+  <div class="rk-box p-10 text-center">
+    <p>
+      No customers found for filter
+      <b
+        ><em>{{ searchForm.value.salesperson | titlecase }}</em></b
+      >
+    </p>
+  </div>
+}
 
-      @if (userRole == "superadmin") {
-        <div class="absolute top-2 right-2 z-10 flex space-x-2">
-          <p-button
-            icon="pi pi-trash"
-            [text]="true"
-            severity="danger"
-            (click)="deleteCustomer(customer._id)"
-            [rounded]="true"
-          ></p-button>
-        </div>
-      }
-    </p-card>
-  } @empty {
-    <div
-      class="rounded-xl shadow-md overflow-hidden p-4 relative cursor-pointer"
-    >
-      <p>
-        No customers found for filter
-        <b
-          ><em>{{ searchForm.value.salesperson | titlecase }}</em></b
-        >
-      </p>
-    </div>
-  }
-</div>
 @if (paginatedCustomers().length > 5) {
-  <div class="card flex justify-self-center-safe py-6">
-    <!-- Paginator component -->
+  <div class="py-6">
     <p-paginator
       [rows]="rows()"
       [totalRecords]="totalRecords()"
@@ -141,7 +299,6 @@
       (onPageChange)="onPageChange($event)"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} customers"
-      class="text-xs"
     >
     </p-paginator>
   </div>

@@ -1,25 +1,29 @@
 <section>
   <!-- Header -->
-  <div class="flex items-center justify-between gap-2 mb-4">
+  <div
+    class="mb-4 flex items-center justify-between gap-2 max-md:flex-col max-md:items-start"
+  >
     <div class="flex gap-2 items-center flex-wrap">
-      <p-button
-        icon="pi pi-arrow-left"
-        label="Back"
-        (onClick)="goBack()"
-        [outlined]="true"
-        [rounded]="true"
-        size="small"
-        severity="contrast"
-      />
-      <h2 class="text-lg md:text-xl font-semibold">
+      <h1 class="rk-title !mb-0 whitespace-nowrap">
         Cart
         @if (items().length) {
-          <span class="text-sm font-normal text-gray-500"
+          <span class="text-sm font-normal text-gray-500 dark:text-gray-300"
             >({{ items().length }}
             {{ items().length === 1 ? "piece" : "pieces" }})</span
           >
         }
-      </h2>
+      </h1>
+      <p-button
+        icon="pi pi-arrow-left"
+        (onClick)="goBack()"
+        severity="contrast"
+        [text]="true"
+        [rounded]="true"
+        ariaLabel="Back"
+        pTooltip="Back"
+        tooltipPosition="bottom"
+        label="Back"
+      />
     </div>
 
     @if (items().length) {
@@ -47,7 +51,8 @@
             [loading]="loading()"
             (onClick)="openInvoiceForm()"
             icon="pi pi-heart"
-            severity="info"
+            severity="contrast"
+            [outlined]="true"
             size="small"
             [rounded]="true"
           />
@@ -64,7 +69,8 @@
           <p-button
             label="WhatsApp"
             icon="pi pi-whatsapp"
-            severity="success"
+            severity="contrast"
+            [outlined]="true"
             size="small"
             [rounded]="true"
             [loading]="loading()"
@@ -75,6 +81,7 @@
           label="Clear All"
           icon="pi pi-trash"
           severity="danger"
+          [outlined]="true"
           size="small"
           [rounded]="true"
           (onClick)="clearCart()"
@@ -104,13 +111,13 @@
       <ul class="w-full lg:flex-1 min-w-0 flex flex-col gap-3">
         @for (c of cards(); track c.code) {
           <li
-            class="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-sm"
+            class="rounded-xl bg-white dark:bg-[#1b1e24] border border-gray-200 dark:border-gray-700 p-3"
           >
             <!-- Piece header -->
             <div class="flex items-center gap-3">
               <a
                 [routerLink]="['/view-details', c.code]"
-                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-orange-50"
+                class="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-[#f4eee4]"
               >
                 @if (!imageFailed().has(c.code)) {
                   <img
@@ -122,7 +129,7 @@
                   />
                 } @else {
                   <div
-                    class="w-full h-full grid place-items-center text-[10px] text-gray-400"
+                    class="w-full h-full grid place-items-center text-xs text-gray-400"
                   >
                     No image
                   </div>
@@ -130,7 +137,7 @@
               </a>
 
               <div class="flex-1 min-w-0">
-                <span class="text-[11px] font-mono text-gray-500">{{
+                <span class="text-xs font-mono text-gray-500">{{
                   c.code
                 }}</span>
                 <h3 class="text-sm md:text-base font-semibold truncate">
@@ -154,15 +161,14 @@
                     }}</span
                   >
                   @if (c.making.discount > 0) {
-                    <span
-                      class="text-[10px] text-emerald-700 dark:text-emerald-400"
+                    <span class="text-xs text-emerald-700 dark:text-emerald-400"
                       >Making {{ c.making.discountPercent }}% off</span
                     >
                   }
                   @for (g of c.groups; track g.title) {
                     @if (g.discount > 0) {
                       <span
-                        class="text-[10px] text-emerald-700 dark:text-emerald-400"
+                        class="text-xs text-emerald-700 dark:text-emerald-400"
                         >{{ g.title }} {{ g.discountPercent }}% off</span
                       >
                     }
@@ -171,7 +177,7 @@
                 <span class="font-semibold text-sm md:text-base"
                   >₹{{ inr(c.amount) }}</span
                 >
-                <span class="text-[10px] text-gray-500"
+                <span class="text-xs text-gray-500"
                   >Inc. GST {{ c.gstRate }}% · ₹{{ inr(c.gst) }}</span
                 >
                 <p-button
@@ -194,7 +200,7 @@
               (click)="toggleSpec(c.code)"
             >
               <i
-                class="pi text-[10px]"
+                class="pi text-xs"
                 [class.pi-chevron-down]="isSpecOpen(c.code)"
                 [class.pi-chevron-right]="!isSpecOpen(c.code)"
               ></i>
@@ -311,7 +317,7 @@
 
                     @for (r of g.rows; track $index) {
                       <div
-                        class="flex justify-between gap-2 text-[11px] text-gray-500"
+                        class="flex justify-between gap-2 text-xs text-gray-500"
                       >
                         <span>{{ r.label || "-" }}</span>
                         <span class="tabular-nums"
@@ -385,7 +391,7 @@
 
       <!-- ───── Right: discount + summary ───── -->
       <div class="w-full lg:w-[22rem] lg:sticky lg:top-4">
-        <p-card styleClass="bg-white shadow-sm">
+        <p-card styleClass="bg-white ">
           <b>Order Summary</b>
 
           <!-- Totals -->
@@ -547,13 +553,12 @@
       }
       @if (customerLookup() === "searching") {
         <small class="text-gray-500">
-          <i class="pi pi-spin pi-spinner text-[10px]"></i> Looking up
-          customer...
+          <i class="pi pi-spin pi-spinner text-xs"></i> Looking up customer...
         </small>
       } @else if (customerLookup() === "found") {
         <small class="text-emerald-700 dark:text-emerald-400">
-          <i class="pi pi-check-circle text-[10px]"></i> Existing customer -
-          saved details filled in
+          <i class="pi pi-check-circle text-xs"></i> Existing customer - saved
+          details filled in
         </small>
       }
     </div>

@@ -1,55 +1,48 @@
-<div class="report-container p-4">
-  <div class="flex justify-between gap-4 items-center pb-4">
-    <h2 class="text-2xl font-semibold mb-4">Report</h2>
+<h1 class="rk-title">Karigar report</h1>
 
-    <div class="filter-section flex items-center gap-3">
-      <p-select
-        [options]="statusList"
-        optionLabel="name"
-        optionValue="name"
-        placeholder="Select Status"
-        class="w-full md:w-64"
-        [showClear]="true"
-        (onChange)="onStatusChange($event)"
-      ></p-select>
+<div class="rk-bar">
+  <p-select
+    [options]="statusList"
+    optionLabel="name"
+    optionValue="name"
+    placeholder="Select Status"
+    class="w-full md:w-64"
+    [showClear]="true"
+    (onChange)="onStatusChange($event)"
+  ></p-select>
+</div>
+
+<div
+  class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]"
+>
+  <section class="rk-box p-4">
+    <p-chart
+      type="pie"
+      [data]="pieChartData"
+      [options]="pieChartOptions"
+    ></p-chart>
+
+    <div
+      *ngIf="karigarSummary().length === 0"
+      class="p-10 text-center text-zinc-500 dark:text-zinc-300"
+    >
+      No data found for this status.
     </div>
-  </div>
+  </section>
 
-  <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 items-start">
-    <div class="chart-card p-1 bg-white rounded-xl shadow-sm">
-      <p-chart
-        type="pie"
-        [data]="pieChartData"
-        [options]="pieChartOptions"
-      ></p-chart>
-
-      <div
-        *ngIf="karigarSummary().length === 0"
-        class="text-center p-10 text-gray-400"
-      >
-        No data found for this status.
-      </div>
+  <section class="rk-table">
+    <div class="rk-row is-head grid-cols-[1.4fr_1fr_1fr]">
+      <span>Karigar</span>
+      <span>Hold Gold</span>
+      <span>Job Quantity</span>
     </div>
-
-    <div class="cards-container grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <div
-        *ngFor="let k of karigarSummary()"
-        class="karigar-card p-4 bg-white rounded-lg shadow-sm border-l-4 border-emerald-500"
-      >
-        <h3 class="text-lg font-bold text-gray-800 mb-2 uppercase">
-          {{ k.name }}
-        </h3>
-        <div class="flex justify-between text-sm py-1">
-          <span class="text-gray-500">Hold Gold:</span>
-          <span class="font-bold text-gray-700"
-            >{{ k.totalWeight | number: "1.3-3" }} gm</span
-          >
-        </div>
-        <div class="flex justify-between text-sm py-1">
-          <span class="text-gray-500">Job Quantity:</span>
-          <span class="font-bold text-gray-700">{{ k.totalQty }} pcs</span>
-        </div>
-      </div>
+    <div
+      *ngFor="let k of karigarSummary()"
+      class="rk-row grid-cols-[1.4fr_1fr_1fr]"
+    >
+      <span class="font-semibold uppercase">{{ k.name }}</span>
+      <span>{{ k.totalWeight | number: "1.3-3" }} gm</span>
+      <span>{{ k.totalQty }} pcs</span>
     </div>
-  </div>
+  </section>
 </div>

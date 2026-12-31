@@ -171,8 +171,26 @@ export class AdminComponent implements OnInit {
     this.authService.logout();
   }
 
+  /** First page of each role. Back is hidden here. */
+  get homePage(): string {
+    if (this.userRole === 'karigar') return '/karigar/karigar-dashboard';
+    if (this.userRole === 'customer' || this.isSalesUser)
+      return '/products/product-search';
+    return '/overview';
+  }
+
+  get showBack(): boolean {
+    const page = this.router.url.split('?')[0];
+    return page !== this.homePage && page !== '/overview';
+  }
+
+  /** Previous page. If this page was opened directly, go to the first page. */
   goBack() {
-    this.authService.goBack();
+    if ((window.history.state?.navigationId ?? 1) > 1) {
+      this.authService.goBack();
+    } else {
+      this.router.navigateByUrl(this.homePage);
+    }
   }
 
   searchForm = new FormGroup({

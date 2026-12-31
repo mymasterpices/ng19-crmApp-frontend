@@ -1,178 +1,166 @@
-<!-- Floating Add Button -->
+<h1 class="rk-title">Sold List</h1>
 
-<h2 class="text-xl font-semibold max-md:hidden">Sold List</h2>
-<div class="flex justify-between items-center gap-3 mt-2">
-  <p-floatlabel variant="in">
+<div class="rk-bar">
+  <p-floatlabel class="min-w-0 flex-1 md:max-w-72">
     <input
       #searchInput
+      type="search"
       pInputText
       autocomplete="off"
+      placeholder="Find sales person or tag no."
+      aria-label="Find sales person or tag no."
+      class="w-full"
       (input)="getAllSoldItems(searchInput.value)"
     />
-    <label>Find Sales Person/Tag no.</label>
   </p-floatlabel>
-
+  <span class="flex-1 max-md:hidden"></span>
   <p-button
     icon="pi pi-plus"
-    class="right-3"
+    label="New sale"
     routerLink="/sold-items/sold-entry"
     severity="contrast"
     rounded="true"
-    size="small"
   >
   </p-button>
 </div>
 
-<p-card class="mx-2">
-  @if (allSoldItems() && allSoldItems().length !== 0) {
-    <p-table
-      [value]="allSoldItems()"
-      [paginator]="true"
-      [rows]="10"
-      [rowsPerPageOptions]="[10, 20, 30]"
-      responsiveLayout="scroll"
-      stripedRows
-      size="small"
-    >
-      <!-- Table Header -->
-      <ng-template pTemplate="header">
-        <tr>
-          <th>#</th>
-          <th>Image</th>
-          <th>Customer Name</th>
-          <th>Tag Number</th>
-          <th>Swanteras</th>
-          <th>Metal</th>
-          <th>Sales</th>
-          <th>Date</th>
-          @if (userRole !== "user") {
-            <th>Action</th>
-          }
-        </tr>
-      </ng-template>
+@if (allSoldItems() && allSoldItems().length !== 0) {
+  <p-table
+    [value]="allSoldItems()"
+    [paginator]="true"
+    [rows]="10"
+    [rowsPerPageOptions]="[10, 20, 30]"
+    responsiveLayout="scroll"
+    size="small"
+  >
+    <!-- Table Header -->
+    <ng-template pTemplate="header">
+      <tr>
+        <th>#</th>
+        <th>Image</th>
+        <th>Customer Name</th>
+        <th>Tag Number</th>
+        <th>Swanteras</th>
+        <th>Metal</th>
+        <th>Sales</th>
+        <th>Date</th>
+        @if (userRole !== "user") {
+          <th>Action</th>
+        }
+      </tr>
+    </ng-template>
 
-      <!-- Table Body -->
-      <ng-template pTemplate="body" let-item let-i="rowIndex">
-        <tr class="cursor-pointer text-sm">
-          <td routerLink="/view-sold-items/{{ item._id }}">{{ i + 1 }}</td>
-          <!-- Image column -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            <div class="flex-none relative">
-              <p-image
-                [src]="backendUrl + '/' + item.products[0]?.soldupload"
-                styleClass="h-auto object-cover !rounded"
-                preview="true"
-                width="70"
+    <!-- Table Body -->
+    <ng-template pTemplate="body" let-item let-i="rowIndex">
+      <tr class="cursor-pointer text-sm">
+        <td routerLink="/view-sold-items/{{ item._id }}">{{ i + 1 }}</td>
+        <!-- Image column -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          <div class="flex-none relative">
+            <p-image
+              [src]="backendUrl + '/' + item.products[0]?.soldupload"
+              styleClass="rk-pic w-fit"
+              preview="true"
+              width="56"
+            />
+            @if (item.products.length > 1) {
+              <p-badge
+                severity="contrast"
+                [value]="'+' + (item.products.length - 1)"
+                class="absolute top-0 left-0"
               />
-              @if (item.products.length > 1) {
-                <p-badge
-                  severity="contrast"
-                  [value]="'+' + (item.products.length - 1)"
-                  class="absolute top-0 left-0"
-                />
-              }
-            </div>
-          </td>
-          <!-- Customer Name -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            {{ item.full_name | titlecase }}
-          </td>
-          <!-- Tag Numbers -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            <div>
-              @for (product of item.products.slice(0, 2); track product._id) {
-                <span class="mr-1">
-                  {{ product.tag | uppercase }}
-                  @if (
-                    item.products?.length > 2 && product === item.products[1]
-                  ) {
-                    |
-                  }
-                </span>
-              }
-              @if (item.products.length > 2) {
-                <span
-                  class="bg-lime-100 text-lime-900 p-1 text-xs rounded-full"
-                >
-                  +{{ item.products.length - 2 }}
-                </span>
-              }
-            </div>
-          </td>
-          <!-- Swarnteras -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            @if (item.isSwarnteras) {
-              <span
-                class="bg-emerald-400 text-zinc-900 p-1 px-3 text-xs rounded-full"
-              >
-                En
-              </span>
-            } @else {
-              <span
-                class="bg-rose-400 text-rose-900 p-1 px-3 text-xs rounded-full"
-              >
-                NE
+            }
+          </div>
+        </td>
+        <!-- Customer Name -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          {{ item.full_name | titlecase }}
+        </td>
+        <!-- Tag Numbers -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          <div>
+            @for (product of item.products.slice(0, 2); track product._id) {
+              <span class="mr-1">
+                {{ product.tag | uppercase }}
+                @if (
+                  item.products?.length > 2 && product === item.products[1]
+                ) {
+                  |
+                }
               </span>
             }
-          </td>
-          <!-- Metal (Gold/Diamond Wt) -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            @if (item.products[0]?.gold_wt || item.products[0]?.dia_wt) {
-              <div class="flex justify-between flex-col">
-                <span>
-                  @if (item.products[0].gold_wt) {
-                    Gold wt
-                  }
-                  @if (item.products[0].dia_wt) {
-                    | Dia wt
-                  }
-                </span>
-                <span>
-                  {{
-                    item.products[0]?.gold_wt
-                      ? item.products[0]?.gold_wt + " Gms"
-                      : ""
-                  }}
-                  {{
-                    item.products[0]?.dia_wt
-                      ? item.products[0]?.dia_wt + " Cts"
-                      : ""
-                  }}
-                </span>
-              </div>
+            @if (item.products.length > 2) {
+              <span class="rk-pill is-blue">
+                +{{ item.products.length - 2 }}
+              </span>
             }
-          </td>
+          </div>
+        </td>
+        <!-- Swarnteras -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          @if (item.isSwarnteras) {
+            <span class="rk-pill is-green"> En </span>
+          } @else {
+            <span class="rk-pill"> NE </span>
+          }
+        </td>
+        <!-- Metal (Gold/Diamond Wt) -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          @if (item.products[0]?.gold_wt || item.products[0]?.dia_wt) {
+            <div class="flex justify-between flex-col">
+              <span>
+                @if (item.products[0].gold_wt) {
+                  Gold wt
+                }
+                @if (item.products[0].dia_wt) {
+                  | Dia wt
+                }
+              </span>
+              <span>
+                {{
+                  item.products[0]?.gold_wt
+                    ? item.products[0]?.gold_wt + " Gms"
+                    : ""
+                }}
+                {{
+                  item.products[0]?.dia_wt
+                    ? item.products[0]?.dia_wt + " Cts"
+                    : ""
+                }}
+              </span>
+            </div>
+          }
+        </td>
 
+        <td>
+          @if (item.sales_staff) {
+            {{ item.sales_staff }}
+          }
+        </td>
+        <!-- Price -->
+        <td routerLink="/view-sold-items/{{ item._id }}">
+          <span>{{ item.createdAt | date }}</span>
+        </td>
+        @if (userRole !== "user") {
           <td>
-            @if (item.sales_staff) {
-              {{ item.sales_staff }}
-            }
+            <p-button
+              icon="pi pi-trash"
+              class="p-button-text"
+              text="true"
+              severity="danger"
+              (onClick)="deleteSoldItem(item._id)"
+              [rounded]="true"
+            >
+            </p-button>
           </td>
-          <!-- Price -->
-          <td routerLink="/view-sold-items/{{ item._id }}">
-            <span>{{ item.createdAt | date }}</span>
-          </td>
-          <td>
-            @if (userRole !== "user") {
-              <p-button
-                icon="pi pi-trash"
-                class="p-button-text"
-                text="true"
-                severity="danger"
-                (onClick)="deleteSoldItem(item._id)"
-                [rounded]="true"
-              >
-              </p-button>
-            }
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  } @else {
-    <!-- Empty state -->
-    <div class="flex flex-col items-center justify-center py-3">
-      <i class="pi pi-info-circle !text-3xl text-red-500 mr-2"></i>
-      <span class="text-red-500">No sold items found.</span>
-    </div>
-  }
-</p-card>
+        }
+      </tr>
+    </ng-template>
+  </p-table>
+} @else {
+  <!-- Empty state -->
+  <div class="rk-box flex flex-col items-center gap-2 p-10">
+    <i class="pi pi-info-circle !text-3xl text-zinc-400"></i>
+    <span>No sold items found.</span>
+  </div>
+}

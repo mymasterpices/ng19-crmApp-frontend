@@ -1,9 +1,9 @@
 <!-- Floating Add Button -->
-<div class="flex justify-between items-center">
-  <h2 class="text-xl font-semibold">Sold Entery</h2>
+<h1 class="rk-title">New sale</h1>
+<div class="rk-bar justify-end">
   <p-button
     icon="pi pi-list"
-    class="mt-3 right-3"
+    [outlined]="true"
     routerLink="/sold-items/sold-items"
     severity="contrast"
     label="View All"
@@ -11,7 +11,7 @@
   </p-button>
 </div>
 
-<p-card class="mx-4">
+<p-card>
   <div class="card flex justify-center">
     <p-stepper [value]="1" class="md:w-1/2 w-full">
       <p-step-list>

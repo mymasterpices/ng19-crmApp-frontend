@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-2 h-screen">
   @for (cart of carts(); track cart._id) {
     <article
-      class="flex items-start rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 py-2 pl-3 pr-1"
+      class="flex items-start rounded-[10px] border border-line dark:border-zinc-700 hover:bg-zinc-50 dark:hover:bg-zinc-800 py-2 pl-3 pr-1"
     >
       <!-- The whole card opens the selection; only the cross is outside the link -->
       <a
@@ -22,12 +22,12 @@
 
         <!-- First 2 products with photo, the rest as a badge -->
         <ul
-          class="flex flex-col gap-1 text-xs text-zinc-600 dark:text-zinc-300"
+          class="flex flex-col gap-1 text-[13px] text-zinc-600 dark:text-zinc-300"
         >
           @for (item of cart.items.slice(0, 2); track $index) {
             <li class="flex items-center gap-2">
               <span
-                class="h-9 w-9 shrink-0 overflow-hidden rounded-md bg-orange-50"
+                class="h-9 w-9 shrink-0 overflow-hidden rounded-lg bg-[#f4eee4]"
               >
                 @if (!imageFailed().has(item.jewel_code)) {
                   <img
@@ -53,7 +53,7 @@
               </span>
               @if ($last && cart.items.length > 2) {
                 <span
-                  class="shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-700 px-2 leading-5 font-semibold"
+                  class="shrink-0 rounded-lg bg-zinc-100 dark:bg-zinc-700 px-2 leading-5 font-semibold"
                   >+{{ cart.items.length - 2 }} more</span
                 >
               }
@@ -61,7 +61,7 @@
           }
         </ul>
 
-        <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+        <p class="mt-1 text-[13px] text-zinc-500 dark:text-zinc-400">
           {{ timeAgo(cart.updatedAt) }}
         </p>
       </a>
@@ -81,7 +81,7 @@
       />
     </article>
   } @empty {
-    <p class="py-10 text-center text-sm ">
+    <p class="py-10 text-center text-sm">
       @if (!loaded()) {
         <p>Loading...</p>
       } @else if (failed()) {

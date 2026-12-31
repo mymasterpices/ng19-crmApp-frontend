@@ -72,19 +72,16 @@
 </p-drawer>
 
 <!-- ── Page ──────────────────────────────────────────────────────────────── -->
-<div class="max-w-6xl mx-auto">
-  <!-- Header -->
-  <div class="mb-6">
-    <h1 class="text-2xl font-bold">Similarity Search</h1>
-    <p class="text-sm mt-1">
-      Upload or capture a product image to find similar items or create a new
-      order.
-    </p>
-  </div>
+<div>
+  <h1 class="rk-title">Image Search</h1>
+  <p class="mb-4 text-sm text-zinc-500 dark:text-zinc-300">
+    Upload or capture a product image to find similar items or create a new
+    order.
+  </p>
 
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <div class="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-4">
     <!-- ── LEFT: Upload panel ───────────────────────────────────────────── -->
-    <div class="lg:col-span-1 flex flex-col gap-4">
+    <div class="flex flex-col gap-4">
       <p-card>
         <!-- Drop zone -->
         <div
@@ -106,7 +103,7 @@
               {{ selectedFile()?.name }}
             </p>
           } @else {
-            <i class="pi pi-image text-5xl text-zinc-200 mb-3"></i>
+            <i class="pi pi-image !text-4xl text-zinc-400 mb-3"></i>
             <p class="text-sm text-zinc-500 font-medium">Drop image here</p>
             <p class="text-xs text-zinc-400 mt-1">or use the buttons below</p>
           }
@@ -117,7 +114,8 @@
           <p-button
             label="Upload"
             icon="pi pi-upload"
-            severity="secondary"
+            severity="contrast"
+            [outlined]="true"
             styleClass="w-full"
             (onClick)="openFilePicker()"
             rounded="true"
@@ -126,7 +124,8 @@
           <p-button
             label="Camera"
             icon="pi pi-camera"
-            severity="secondary"
+            severity="contrast"
+            [outlined]="true"
             styleClass="w-full"
             (onClick)="openCamera()"
             rounded="true"
@@ -140,7 +139,8 @@
             label="Find Similar"
             severity="contrast"
             icon="pi pi-search"
-            styleClass="flex-1"
+            styleClass="w-full"
+            class="flex-1"
             [disabled]="!selectedFile() || loading()"
             [loading]="loading()"
             (onClick)="search()"
@@ -195,7 +195,7 @@
           <div class="flex gap-2 mb-4">
             @for (n of topKOptions; track n) {
               <button
-                class="px-3 py-1 rounded-full text-xs border transition-colors"
+                class="min-h-9 cursor-pointer px-3 rounded-lg text-sm border transition-colors"
                 [class.bg-zinc-800]="topK() === n"
                 [class.text-white]="topK() === n"
                 [class.border-zinc-600]="topK() === n"
@@ -210,7 +210,7 @@
           <div class="flex gap-2">
             @for (opt of distanceOptions; track opt.value) {
               <button
-                class="px-3 py-1 rounded-full text-xs border transition-colors"
+                class="min-h-9 cursor-pointer px-3 rounded-lg text-sm border transition-colors"
                 [class.bg-zinc-800]="maxDistance() === opt.value"
                 [class.text-white]="maxDistance() === opt.value"
                 [class.border-zinc-600]="maxDistance() === opt.value"
@@ -226,7 +226,7 @@
     </div>
 
     <!-- ── RIGHT: Results ─────────────────────────────────────────────────── -->
-    <div class="lg:col-span-2">
+    <div class="rk-box p-4">
       @if (loading()) {
         <div class="flex flex-col items-center justify-center h-64 gap-4">
           <p-progressSpinner strokeWidth="4" animationDuration=".7s" />
@@ -250,15 +250,15 @@
           }
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 xl:grid-cols-4 sm:grid-cols-3 gap-3">
           @for (img of results(); track img._id) {
             <div
-              class="group rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 cursor-pointer bg-white dark:bg-zinc-900 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200"
+              class="group rounded-xl overflow-hidden border border-line dark:border-zinc-700 cursor-pointer bg-white dark:bg-zinc-900 hover:border-zinc-400 transition-all duration-200"
               [routerLink]="['/view-details', jewelCode(img.filename)]"
             >
               <!-- Thumbnail -->
               <div
-                class="relative aspect-square bg-zinc-100 overflow-hidden"
+                class="relative aspect-square bg-[#f4eee4] overflow-hidden"
                 (click)="openLightbox(img)"
               >
                 <img
@@ -268,7 +268,7 @@
                   loading="lazy"
                 />
                 <span
-                  class="absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full shadow"
+                  class="absolute top-2 right-2 text-xs font-medium px-2 py-1 rounded-lg"
                   [ngClass]="matchBadge(img.score)"
                 >
                   {{ matchLabel(img.score) }}
@@ -285,16 +285,14 @@
               <!-- Meta -->
               <div class="p-2">
                 <p
-                  class="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate"
+                  class="text-sm font-medium text-zinc-700 dark:text-zinc-300 truncate"
                 >
                   {{ img.filename }}
                 </p>
                 <p class="text-xs text-zinc-400 font-mono mt-0.5">
                   {{ (img.score * 100).toFixed(1) }}% match
                   @if (img.subfolder) {
-                    <span class="ml-1 text-zinc-300"
-                      >· {{ img.subfolder }}</span
-                    >
+                    <span class="ml-1">· {{ img.subfolder }}</span>
                   }
                 </p>
               </div>
@@ -305,7 +303,7 @@
         <div
           class="flex flex-col items-center justify-center h-64 gap-3 text-center"
         >
-          <i class="pi pi-search text-4xl text-zinc-300"></i>
+          <i class="pi pi-search !text-3xl text-zinc-400"></i>
           <p class="text-zinc-500 font-medium">No similar images found</p>
           <p class="text-zinc-400 text-sm">
             Try switching to "Loose" similarity.
@@ -328,7 +326,7 @@
         <div
           class="flex flex-col items-center justify-center h-64 gap-3 text-center"
         >
-          <i class="pi pi-images text-5xl text-zinc-200"></i>
+          <i class="pi pi-images !text-4xl text-zinc-400"></i>
           <p class="text-sm max-w-xs">
             Upload or take a photo of a product to find visually similar items.
           </p>

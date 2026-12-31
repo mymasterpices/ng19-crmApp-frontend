@@ -1,0 +1,634 @@
+<!-- Customer catalogue: own header, no side menu -->
+
+<!-- ================= HEADER ================= -->
+<header
+  class="sticky top-0 z-30 border-b border-line bg-white/80 backdrop-blur-md dark:border-zinc-700 dark:bg-zinc-900/80"
+>
+  <div
+    class="mx-auto flex max-w-[1400px] flex-wrap items-center gap-x-2 gap-y-2.5 px-4 py-2.5 lg:px-6"
+  >
+    <img
+      [src]="isDark() ? 'rkj-logo-w.png' : 'rkj-logo-c.png'"
+      alt="RK Jewellers"
+      class="h-6 w-auto sm:h-7"
+    />
+
+    <form
+      class="relative order-last w-full sm:order-none sm:mx-auto sm:w-72 lg:w-96"
+      (submit)="$event.preventDefault(); searchTag(tag)"
+    >
+      <input
+        #tag
+        pInputText
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        aria-label="Search by tag number"
+        placeholder="Search by tag number"
+        class="w-full !pr-12"
+      />
+      <button
+        type="submit"
+        aria-label="Search"
+        [disabled]="searching()"
+        class="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center text-muted dark:text-zinc-300"
+      >
+        <i
+          class="pi"
+          [class]="searching() ? 'pi-spinner pi-spin' : 'pi-search'"
+        ></i>
+      </button>
+    </form>
+
+    <div class="ml-auto flex items-center gap-1 sm:ml-0">
+      <p-button
+        [icon]="isDark() ? 'pi pi-sun' : 'pi pi-moon'"
+        severity="secondary"
+        [text]="true"
+        [ariaLabel]="isDark() ? 'Light mode' : 'Dark mode'"
+        (onClick)="toggleTheme()"
+      />
+      <p-button
+        icon="pi pi-sign-out"
+        severity="secondary"
+        [text]="true"
+        ariaLabel="Sign out"
+        (onClick)="logOut()"
+      />
+      <button
+        type="button"
+        (click)="selectionOpen.set(true)"
+        class="ml-1 flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-emerald-800 px-3.5 text-sm font-medium text-white hover:bg-emerald-700"
+      >
+        <i class="pi pi-heart"></i>
+        <span class="hidden md:inline">My selection</span>
+        <span
+          class="min-w-5 rounded-full bg-white px-1.5 text-center text-xs leading-5 font-semibold text-emerald-800"
+          >{{ selected().length }}</span
+        >
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="mx-auto flex max-w-[1400px] items-start gap-6 px-4 py-5 lg:px-6">
+  <!-- ================= FILTERS (left side, computer) ================= -->
+  <aside
+    class="rk-box sticky top-[84px] hidden max-h-[calc(100vh-104px)] w-[280px] flex-none overflow-y-auto p-4 lg:block"
+    aria-label="Filters"
+  >
+    <div class="mb-4 flex h-8 items-center justify-between">
+      <h2 class="rk-box-title">Filters</h2>
+      @if (filterCount()) {
+        <button
+          type="button"
+          (click)="clearFilters()"
+          class="cursor-pointer text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300"
+        >
+          Clear all
+        </button>
+      }
+    </div>
+    <ng-container [ngTemplateOutlet]="filterFields" />
+  </aside>
+
+  <!-- ================= PRODUCTS ================= -->
+  <main class="min-w-0 flex-1">
+    <div class="mb-4 flex flex-wrap items-center gap-2">
+      <div class="mr-auto w-full sm:w-auto">
+        <h1 class="text-xl font-semibold">
+          {{
+            filters().category
+              ? name({ product_category: filters().category })
+              : "All jewellery"
+          }}
+        </h1>
+        <p class="text-sm text-muted dark:text-zinc-300">
+          @if (loading() && !products().length) {
+            Loading…
+          } @else {
+            {{ total() }} {{ total() === 1 ? "piece" : "pieces" }}
+          }
+        </p>
+      </div>
+
+      <button
+        type="button"
+        (click)="filtersOpen.set(true)"
+        class="flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm font-medium lg:hidden dark:border-zinc-700"
+      >
+        <i class="pi pi-sliders-h"></i>
+        Filters
+        @if (filterCount()) {
+          <span
+            class="min-w-5 rounded-full bg-emerald-800 px-1.5 text-center text-xs leading-5 text-white"
+            >{{ filterCount() }}</span
+          >
+        }
+      </button>
+
+      <p-select
+        [options]="sortOptions"
+        [ngModel]="sort()"
+        (ngModelChange)="setSort($event)"
+        ariaLabel="Sort"
+        styleClass="w-full"
+        class="min-w-0 flex-1 sm:w-48 sm:flex-none"
+      />
+
+      <div
+        class="flex h-10 overflow-hidden rounded-lg border border-line dark:border-zinc-700"
+        role="group"
+        aria-label="View"
+      >
+        <button
+          type="button"
+          aria-label="Grid view"
+          [attr.aria-pressed]="view() === 'grid'"
+          (click)="setView('grid')"
+          class="w-10 cursor-pointer"
+          [class]="
+            view() === 'grid'
+              ? 'bg-emerald-800 text-white'
+              : 'text-muted dark:text-zinc-300'
+          "
+        >
+          <i class="pi pi-th-large"></i>
+        </button>
+        <button
+          type="button"
+          aria-label="List view"
+          [attr.aria-pressed]="view() === 'list'"
+          (click)="setView('list')"
+          class="w-10 cursor-pointer"
+          [class]="
+            view() === 'list'
+              ? 'bg-emerald-800 text-white'
+              : 'text-muted dark:text-zinc-300'
+          "
+        >
+          <i class="pi pi-list"></i>
+        </button>
+      </div>
+    </div>
+
+    @if (failed()) {
+      <div class="rk-box px-4 py-14 text-center">
+        <p class="mb-3">Could not load the products.</p>
+        <p-button label="Try again" size="small" (onClick)="load()" />
+      </div>
+    } @else if (loading() && !products().length) {
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+        @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+          <div class="rk-box animate-pulse p-3">
+            <div
+              class="aspect-square rounded-lg bg-zinc-100 dark:bg-zinc-800"
+            ></div>
+            <div
+              class="mt-3 h-4 w-3/4 rounded bg-zinc-100 dark:bg-zinc-800"
+            ></div>
+            <div
+              class="mt-2 h-4 w-1/2 rounded bg-zinc-100 dark:bg-zinc-800"
+            ></div>
+          </div>
+        }
+      </div>
+    } @else if (!products().length) {
+      <div class="rk-box px-4 py-14 text-center">
+        <p class="mb-3">No pieces match these filters.</p>
+        @if (filterCount()) {
+          <p-button
+            label="Clear all filters"
+            size="small"
+            severity="secondary"
+            (onClick)="clearFilters()"
+          />
+        }
+      </div>
+    } @else {
+      <div
+        class="grid transition-opacity"
+        [class]="
+          view() === 'grid'
+            ? 'grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'
+            : 'grid-cols-1 gap-3'
+        "
+        [class.opacity-50]="loading()"
+      >
+        @for (p of products(); track p.jewel_code) {
+          @if (view() === "grid") {
+            <!-- ---------- GRID CARD ---------- -->
+            <article
+              class="rk-box flex flex-col p-2.5 sm:p-3"
+              [class.!border-emerald-600]="isSelected(p.jewel_code)"
+            >
+              <button
+                type="button"
+                (click)="detail.set(p)"
+                [attr.aria-label]="'View ' + name(p) + ' ' + p.jewel_code"
+                class="rk-pic aspect-square w-full cursor-pointer"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="photo"
+                  [ngTemplateOutletContext]="{ $implicit: p }"
+                />
+              </button>
+              <div class="flex-1 pt-2.5">
+                <h3 class="truncate text-[15px] font-semibold">
+                  {{ name(p) }}
+                </h3>
+                <p class="text-[13px] text-muted dark:text-zinc-300">
+                  {{ spec(p) }}
+                </p>
+                <p class="text-[13px] text-muted dark:text-zinc-300">
+                  {{ p.jewel_code }}
+                </p>
+              </div>
+              <p class="py-2 text-base font-semibold sm:text-lg">
+                {{ rupees(grandTotal(p)) }}
+              </p>
+              <ng-container
+                [ngTemplateOutlet]="selectButton"
+                [ngTemplateOutletContext]="{ $implicit: p }"
+              />
+            </article>
+          } @else {
+            <!-- ---------- LIST ROW ---------- -->
+            <article
+              class="rk-box flex items-center gap-3 p-2.5 sm:gap-4 sm:p-3"
+              [class.!border-emerald-600]="isSelected(p.jewel_code)"
+            >
+              <button
+                type="button"
+                (click)="detail.set(p)"
+                [attr.aria-label]="'View ' + name(p) + ' ' + p.jewel_code"
+                class="rk-pic size-24 cursor-pointer sm:size-32"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="photo"
+                  [ngTemplateOutletContext]="{ $implicit: p }"
+                />
+              </button>
+              <div
+                class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <div class="min-w-0 flex-1">
+                  <h3 class="truncate text-[15px] font-semibold">
+                    {{ name(p) }}
+                  </h3>
+                  <p class="text-[13px] text-muted dark:text-zinc-300">
+                    {{ spec(p) }}
+                  </p>
+                  <p class="text-[13px] text-muted dark:text-zinc-300">
+                    {{ p.jewel_code }}
+                  </p>
+                </div>
+                <div
+                  class="flex items-center justify-between gap-2 sm:w-36 sm:flex-col sm:items-stretch"
+                >
+                  <p class="text-base font-semibold sm:text-right sm:text-lg">
+                    {{ rupees(grandTotal(p)) }}
+                  </p>
+                  <ng-container
+                    [ngTemplateOutlet]="selectButton"
+                    [ngTemplateOutletContext]="{ $implicit: p }"
+                  />
+                </div>
+              </div>
+            </article>
+          }
+        }
+      </div>
+
+      @if (total() > pageSize) {
+        <p-paginator
+          class="mt-5 block"
+          [rows]="pageSize"
+          [totalRecords]="total()"
+          [first]="(page() - 1) * pageSize"
+          [pageLinkSize]="3"
+          (onPageChange)="onPage($event)"
+        />
+      }
+    }
+  </main>
+</div>
+
+<!-- ================= FILTERS (phone and tablet) ================= -->
+<p-drawer
+  header="Filters"
+  [visible]="filtersOpen()"
+  (visibleChange)="filtersOpen.set($event)"
+  styleClass="!w-[320px] !max-w-[90vw]"
+>
+  <ng-container [ngTemplateOutlet]="filterFields" />
+  <ng-template #footer>
+    <div class="flex gap-2">
+      <p-button
+        label="Clear all"
+        severity="secondary"
+        styleClass="w-full"
+        class="flex-1"
+        [disabled]="!filterCount()"
+        (onClick)="clearFilters()"
+      />
+      <p-button
+        [label]="'Show ' + total()"
+        styleClass="w-full"
+        class="flex-1"
+        [loading]="loading()"
+        (onClick)="filtersOpen.set(false)"
+      />
+    </div>
+  </ng-template>
+</p-drawer>
+
+<!-- ================= MY SELECTION ================= -->
+<p-drawer
+  header="My selection"
+  position="right"
+  [visible]="selectionOpen()"
+  (visibleChange)="selectionOpen.set($event)"
+  styleClass="!w-[420px] !max-w-full"
+>
+  @if (!selected().length) {
+    <div class="py-16 text-center text-muted dark:text-zinc-300">
+      <i class="pi pi-heart mb-3 !text-3xl"></i>
+      <p>You have not selected any piece yet.</p>
+    </div>
+  } @else {
+    <ul>
+      @for (p of selected(); track p.jewel_code) {
+        <li
+          class="flex items-center gap-3 border-b border-line py-3 dark:border-zinc-700"
+        >
+          <div class="rk-pic size-16">
+            <ng-container
+              [ngTemplateOutlet]="photo"
+              [ngTemplateOutletContext]="{ $implicit: p }"
+            />
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[15px] font-semibold">{{ name(p) }}</p>
+            <p class="text-[13px] text-muted dark:text-zinc-300">
+              {{ p.jewel_code }}
+            </p>
+            <p class="font-semibold">{{ rupees(priceOf(p)) }}</p>
+          </div>
+          <p-button
+            icon="pi pi-trash"
+            severity="secondary"
+            [text]="true"
+            [ariaLabel]="'Remove ' + p.jewel_code"
+            (onClick)="toggleSelect(p)"
+          />
+        </li>
+      }
+    </ul>
+  }
+  <ng-template #footer>
+    @if (selected().length) {
+      <div class="mb-3 flex items-center justify-between">
+        <span class="text-sm"
+          >Total of {{ selected().length }}
+          {{ selected().length === 1 ? "piece" : "pieces" }}, with GST</span
+        >
+        <strong class="text-lg">{{ rupees(selectedTotal()) }}</strong>
+      </div>
+      <p-button
+        [label]="selectionSent() ? 'Selection sent' : 'Send selection to RK'"
+        [icon]="selectionSent() ? 'pi pi-check' : 'pi pi-send'"
+        styleClass="w-full"
+        [loading]="sending()"
+        [disabled]="selectionSent()"
+        (onClick)="sendSelection()"
+      />
+    }
+  </ng-template>
+</p-drawer>
+
+<!-- ================= PRODUCT DETAILS ================= -->
+<p-dialog
+  [header]="detail() ? name(detail()) : ''"
+  [visible]="!!detail()"
+  (visibleChange)="detail.set(null)"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [blockScroll]="true"
+  styleClass="!w-[860px] !max-w-[94vw]"
+>
+  @if (detail(); as p) {
+    <div class="grid gap-5 md:grid-cols-2">
+      <div class="rk-pic aspect-square w-full">
+        <ng-container
+          [ngTemplateOutlet]="photo"
+          [ngTemplateOutletContext]="{ $implicit: p }"
+        />
+      </div>
+      <div class="flex flex-col">
+        <p class="text-sm text-muted dark:text-zinc-300">{{ p.jewel_code }}</p>
+        <p class="mt-1 text-2xl font-semibold">{{ rupees(grandTotal(p)) }}</p>
+        <p class="text-[13px] text-muted dark:text-zinc-300">
+          Price with 3% GST
+        </p>
+        <dl class="my-4 border-t border-line text-sm dark:border-zinc-700">
+          @for (row of detailRows(p); track row.label) {
+            <div
+              class="flex justify-between gap-4 border-b border-line py-2.5 dark:border-zinc-700"
+            >
+              <dt class="text-muted dark:text-zinc-300">{{ row.label }}</dt>
+              <dd class="text-right font-medium">{{ row.value }}</dd>
+            </div>
+          }
+        </dl>
+        <div class="mt-auto">
+          <ng-container
+            [ngTemplateOutlet]="selectButton"
+            [ngTemplateOutletContext]="{ $implicit: p }"
+          />
+        </div>
+      </div>
+    </div>
+  }
+</p-dialog>
+
+<!-- ================= PARTS USED MORE THAN ONCE ================= -->
+<ng-template #photo let-p>
+  @if (!imageFailed().has(p.jewel_code)) {
+    <img
+      [src]="imageUrl(p)"
+      [alt]="name(p)"
+      loading="lazy"
+      (error)="onImageError(p.jewel_code)"
+      class="h-full w-full object-cover"
+    />
+  } @else {
+    <span class="grid h-full w-full place-items-center text-xs text-[#5d6470]"
+      >No image</span
+    >
+  }
+</ng-template>
+
+<ng-template #selectButton let-p>
+  @if (isSold(p) && !isSelected(p.jewel_code)) {
+    <span class="rk-pill is-red">Sold</span>
+  } @else {
+    <button
+      type="button"
+      (click)="toggleSelect(p)"
+      [attr.aria-pressed]="isSelected(p.jewel_code)"
+      class="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium"
+      [class.max-sm:max-w-32]="view() === 'list' && !detail()"
+      [class]="
+        isSelected(p.jewel_code)
+          ? 'border-emerald-800 bg-emerald-800 text-white'
+          : 'border-emerald-800 text-emerald-800 hover:bg-emerald-50 dark:border-emerald-300 dark:text-emerald-300 dark:hover:bg-zinc-800'
+      "
+    >
+      <i
+        class="pi"
+        [class]="isSelected(p.jewel_code) ? 'pi-check' : 'pi-heart'"
+      ></i>
+      {{ isSelected(p.jewel_code) ? "Selected" : "Select" }}
+    </button>
+  }
+</ng-template>
+
+<ng-template #filterFields>
+  <div class="flex flex-col gap-5">
+    <div>
+      <p class="mb-2 text-sm font-medium">Category</p>
+      <p-select
+        [options]="categories()"
+        [ngModel]="filters().category"
+        (ngModelChange)="setCategory($event)"
+        [showClear]="true"
+        [filter]="true"
+        appendTo="body"
+        placeholder="All categories"
+        ariaLabel="Category"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div>
+      <p class="mb-2 text-sm font-medium">Sub-category</p>
+      <p-select
+        [options]="subCategories()"
+        [ngModel]="filters().sub"
+        (ngModelChange)="setFilter({ sub: $event })"
+        [showClear]="true"
+        [filter]="true"
+        appendTo="body"
+        placeholder="All sub-categories"
+        ariaLabel="Sub-category"
+        styleClass="w-full"
+      />
+    </div>
+
+    @if (karats().length) {
+      <div>
+        <p class="mb-2 text-sm font-medium">Purity</p>
+        <div class="flex flex-wrap gap-2">
+          @for (k of karats(); track k) {
+            <button
+              type="button"
+              (click)="toggleKarat(k)"
+              [attr.aria-pressed]="filters().karats.includes(k)"
+              class="h-9 cursor-pointer rounded-lg border px-3 text-sm"
+              [class]="filters().karats.includes(k) ? chipOn : chipOff"
+            >
+              {{ k }}K
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <div>
+      <p class="mb-2 text-sm font-medium">Metal weight</p>
+      <div class="flex flex-wrap gap-2">
+        @for (r of weightRanges; track r.label) {
+          <button
+            type="button"
+            (click)="setWeight(r)"
+            [attr.aria-pressed]="isWeight(r)"
+            class="h-9 cursor-pointer rounded-lg border px-3 text-sm"
+            [class]="isWeight(r) ? chipOn : chipOff"
+          >
+            {{ r.label }}
+          </button>
+        }
+      </div>
+      <div class="mt-2.5 flex items-center gap-2 text-sm">
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="decimal"
+          aria-label="Weight from, in grams"
+          placeholder="From g"
+          class="w-full min-w-0"
+          [value]="filters().wtMin ?? ''"
+          (change)="setLimit('wtMin', $event)"
+        />
+        to
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="decimal"
+          aria-label="Weight to, in grams"
+          placeholder="To g"
+          class="w-full min-w-0"
+          [value]="filters().wtMax ?? ''"
+          (change)="setLimit('wtMax', $event)"
+        />
+      </div>
+    </div>
+
+    <div>
+      <p class="mb-2 text-sm font-medium">Price</p>
+      <div class="flex flex-wrap gap-2">
+        @for (r of priceRanges; track r.label) {
+          <button
+            type="button"
+            (click)="setPrice(r)"
+            [attr.aria-pressed]="isPrice(r)"
+            class="h-9 cursor-pointer rounded-lg border px-3 text-sm"
+            [class]="isPrice(r) ? chipOn : chipOff"
+          >
+            {{ r.label }}
+          </button>
+        }
+      </div>
+      <div class="mt-2.5 flex items-center gap-2 text-sm">
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="numeric"
+          aria-label="Price from, in rupees"
+          placeholder="From ₹"
+          class="w-full min-w-0"
+          [value]="filters().priceMin ?? ''"
+          (change)="setLimit('priceMin', $event)"
+        />
+        to
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="numeric"
+          aria-label="Price to, in rupees"
+          placeholder="To ₹"
+          class="w-full min-w-0"
+          [value]="filters().priceMax ?? ''"
+          (change)="setLimit('priceMax', $event)"
+        />
+      </div>
+    </div>
+  </div>
+</ng-template>

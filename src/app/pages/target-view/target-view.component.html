@@ -1,22 +1,23 @@
 <p-card class="">
-  <h2 class="text-xl font-semibold">Store-Wide Achievement</h2>
+  <h2 class="rk-box-title">Store-Wide Achievement</h2>
 
-  <p-card
-    *ngIf="performanceData; else emptyState"
-    class="bg-white rounded-3xl overflow-hidden mt-6"
-  >
+  <p-card *ngIf="performanceData; else emptyState" class="mt-4 block">
     <div class="flex md:flex-row flex-col justify-between items-start">
       <div class="flex items-center gap-4">
         <div
-          class="w-14 h-14 rounded-full bg-blue-600 dark:bg-blue-200 text-white dark:text-zinc-700 flex items-center justify-center text-xl font-bold shadow-lg"
+          class="grid size-12 place-items-center rounded-[10px] bg-emerald-100 text-xl text-emerald-800"
         >
           <i class="pi pi-building"></i>
         </div>
         <div>
-          <h2 class="text-2xl font-bold text-gray-800 dark:text-zinc-300 m-0">
+          <h2
+            class="text-lg font-semibold text-gray-800 dark:text-zinc-300 m-0"
+          >
             Store Performance
           </h2>
-          <div class="flex items-center text-gray-400 text-sm gap-1 mt-1">
+          <div
+            class="flex items-center text-zinc-500 dark:text-zinc-300 text-sm gap-1 mt-1"
+          >
             <i class="pi pi-calendar"></i> {{ periodLabel }}
           </div>
         </div>
@@ -30,8 +31,7 @@
 
         <!-- select date range -->
         <p-card>
-          <label
-            class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1"
+          <label class="block text-[13px] font-medium mb-1"
             >Performance Period</label
           >
           <p-datePicker
@@ -46,10 +46,10 @@
     </div>
 
     <div class="pt-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="rounded-2xl p-5 border border-gray-100 dark:border-gray-600">
+      <div class="rounded-[10px] p-4 border border-line dark:border-zinc-700">
         <div class="flex items-center gap-4 mb-4">
           <div
-            class="w-10 h-10 rounded-xl bg-yellow-100 text-yellow-600 flex items-center justify-center"
+            class="w-10 h-10 rounded-xl bg-[#fbeed6] text-[#8a5a10] flex items-center justify-center"
           >
             <i class="pi pi-star-fill"></i>
           </div>
@@ -57,9 +57,9 @@
             <p class="text-sm font-bold text-gray-700 dark:text-gray-200 m-0">
               Gold Weight
             </p>
-            <p class="text-xs text-gray-400 m-0">KG</p>
+            <p class="text-[13px] text-zinc-500 dark:text-zinc-300 m-0">KG</p>
           </div>
-          <span class="text-xl font-bold text-yellow-600"
+          <span class="text-xl font-bold text-[#8a5a10] dark:text-[#f0c274]"
             >{{
               (performanceData.achievements.gold_weight / 1000).toFixed(3)
             }}kg</span
@@ -73,15 +73,15 @@
             )
           "
           [showValue]="false"
-          color="#eab308"
+          color="#c98a2b"
           styleClass="!h-1.5 !bg-gray-200"
         ></p-progressBar>
-        <div class="flex justify-between mt-2 text-[11px]">
-          <span class="text-gray-400 font-medium"
+        <div class="flex justify-between mt-2 text-[13px]">
+          <span class="text-zinc-500 dark:text-zinc-300 font-medium"
             >Target:
             {{ performanceData.targets.gold_weight.toFixed(3) / 1000 }}kg</span
           >
-          <span class="text-yellow-600 font-bold"
+          <span class="text-[#8a5a10] dark:text-[#f0c274] font-bold"
             >{{
               calculatePercent(
                 performanceData.achievements.gold_weight,
@@ -92,10 +92,10 @@
         </div>
       </div>
 
-      <div class="rounded-2xl p-5 border border-gray-100 dark:border-gray-600">
+      <div class="rounded-[10px] p-4 border border-line dark:border-zinc-700">
         <div class="flex items-center gap-4 mb-4">
           <div
-            class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-500 flex items-center justify-center"
+            class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center"
           >
             <i class="pi pi-sparkles"></i>
           </div>
@@ -103,9 +103,9 @@
             <p class="text-sm font-bold text-gray-700 dark:text-gray-200 m-0">
               Diamond Weight
             </p>
-            <p class="text-xs text-gray-400 m-0">Cts</p>
+            <p class="text-[13px] text-zinc-500 dark:text-zinc-300 m-0">Cts</p>
           </div>
-          <span class="text-xl font-bold text-cyan-600"
+          <span class="text-xl font-bold text-emerald-700 dark:text-emerald-300"
             >{{
               performanceData.achievements.diamond_weight.toFixed(3)
             }}cts</span
@@ -119,15 +119,15 @@
             )
           "
           [showValue]="false"
-          color="#06b6d4"
+          color="#2f74b5"
           styleClass="!h-1.5 !bg-gray-200"
         ></p-progressBar>
-        <div class="flex justify-between mt-2 text-[11px]">
-          <span class="text-gray-400 font-medium"
+        <div class="flex justify-between mt-2 text-[13px]">
+          <span class="text-zinc-500 dark:text-zinc-300 font-medium"
             >Target:
             {{ performanceData.targets.diamond_weight.toFixed(3) }}cts</span
           >
-          <span class="text-cyan-600 font-bold"
+          <span class="text-emerald-700 dark:text-emerald-300 font-bold"
             >{{
               calculatePercent(
                 performanceData.achievements.diamond_weight,
@@ -138,7 +138,7 @@
         </div>
       </div>
 
-      <div class="rounded-2xl p-5 border border-gray-100 dark:border-gray-600">
+      <div class="rounded-[10px] p-4 border border-line dark:border-zinc-700">
         <div class="flex items-center gap-4 mb-4">
           <div
             class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center"
@@ -149,9 +149,11 @@
             <p class="text-sm font-bold text-gray-700 dark:text-gray-200 m-0">
               Stone Weight
             </p>
-            <p class="text-xs text-gray-400 m-0">Carats</p>
+            <p class="text-[13px] text-zinc-500 dark:text-zinc-300 m-0">
+              Carats
+            </p>
           </div>
-          <span class="text-xl font-bold text-purple-600"
+          <span class="text-xl font-bold text-purple-700 dark:text-purple-300"
             >{{ performanceData.achievements.stone_weight.toFixed(3) }}ct</span
           >
         </div>
@@ -163,15 +165,15 @@
             )
           "
           [showValue]="false"
-          color="#a855f7"
+          color="#7a5cc7"
           styleClass="!h-1.5 !bg-gray-200"
         ></p-progressBar>
-        <div class="flex justify-between mt-2 text-[11px]">
-          <span class="text-gray-400 font-medium"
+        <div class="flex justify-between mt-2 text-[13px]">
+          <span class="text-zinc-500 dark:text-zinc-300 font-medium"
             >Target:
             {{ performanceData.targets.stone_weight.toFixed(3) }}ct</span
           >
-          <span class="text-purple-600 font-bold"
+          <span class="text-purple-700 dark:text-purple-300 font-bold"
             >{{
               calculatePercent(
                 performanceData.achievements.stone_weight,
@@ -183,10 +185,10 @@
       </div>
     </div>
 
-    <div
-      class="p-4 px-6 flex justify-between items-center dark:border-gray-600"
-    >
-      <span class="text-xs text-gray-400 italic flex items-center gap-1">
+    <div class="pt-4 flex justify-between items-center dark:border-gray-600">
+      <span
+        class="text-[13px] text-zinc-500 dark:text-zinc-300 italic flex items-center gap-1"
+      >
         <i class="pi pi-info-circle"></i> Data reflects achievements up to
         today.
       </span>
@@ -205,15 +207,15 @@
 
   <ng-template #emptyState>
     <div
-      class="rounded-3xl border border-zinc-400 dark:border-zinc-500 p-16 text-center flex flex-col items-center"
+      class="rounded-[10px] border border-line dark:border-zinc-700 p-10 mt-4 text-center flex flex-col items-center"
     >
-      <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4">
-        <i class="pi pi-chart-line text-4xl text-gray-200"></i>
+      <div class="mb-3">
+        <i class="pi pi-chart-line !text-3xl text-zinc-400"></i>
       </div>
-      <h3 class="text-gray-800 font-bold text-lg dark:text-zinc-300">
+      <h3 class="text-gray-800 font-semibold text-base dark:text-zinc-300">
         No Target Found
       </h3>
-      <p class="text-gray-400 text-sm max-w-xs mt-2">
+      <p class="text-zinc-500 dark:text-zinc-300 text-sm max-w-xs mt-2">
         No performance targets were set for the store in
         {{ periodLabel }}.
       </p>

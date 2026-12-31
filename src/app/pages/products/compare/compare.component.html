@@ -1,22 +1,13 @@
 <div class="flex gap-2 justify-between items-center mb-4">
   <div class="flex gap-2 items-center">
-    <p-button
-      icon="pi pi-arrow-left"
-      (onClick)="goBack()"
-      [outlined]="true"
-      size="small"
-      [rounded]="true"
-      severity="contrast"
-      label="Back"
-    />
-    <h2 class="text-lg md:text-xl font-semibold">
+    <h1 class="rk-title !mb-0">
       Comparison
       @if (SavedItems().length) {
-        <span class="text-sm font-normal text-gray-500"
+        <span class="text-sm font-normal text-gray-500 dark:text-gray-300"
           >({{ SavedItems().length }})</span
         >
       }
-    </h2>
+    </h1>
   </div>
   <p-button
     icon="pi pi-plus"
@@ -30,12 +21,10 @@
 
 @if (SavedItems().length > 0) {
   <div
-    class="overflow-x-auto shadow-md rounded-md bg-white dark:bg-gray-900 my-3"
+    class="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 my-3"
   >
     <div class="min-w-max">
-      <table
-        class="w-full table-auto border-collapse text-xs md:text-sm border border-gray-200 dark:border-gray-700"
-      >
+      <table class="w-full table-auto border-collapse text-sm">
         <!-- ═════════ Header ═════════ -->
         <thead class="text-center">
           <tr>
@@ -53,7 +42,7 @@
                     <img
                       [src]="item.product_image_url || placeholder"
                       alt="Product Image"
-                      class="w-24 h-24 object-cover rounded mb-2"
+                      class="w-28 h-28 object-cover rk-pic mb-2"
                       loading="lazy"
                     />
                   </a>
@@ -105,7 +94,7 @@
           <tr>
             <th
               [attr.colspan]="SavedItems().length + 1"
-              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-[13px] font-semibold text-gray-900 dark:text-gray-300"
             >
               Metal
             </th>
@@ -212,7 +201,7 @@
           <tr>
             <th
               [attr.colspan]="SavedItems().length + 1"
-              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-[13px] font-semibold text-gray-900 dark:text-gray-300"
             >
               Diamonds
             </th>
@@ -312,7 +301,7 @@
           <tr>
             <th
               [attr.colspan]="SavedItems().length + 1"
-              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-[13px] font-semibold text-gray-900 dark:text-gray-300"
             >
               Colour stones
             </th>
@@ -395,7 +384,7 @@
           <tr>
             <th
               [attr.colspan]="SavedItems().length + 1"
-              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-[13px] font-semibold text-gray-900 dark:text-gray-300"
             >
               Making
             </th>
@@ -448,7 +437,7 @@
           <tr>
             <th
               [attr.colspan]="SavedItems().length + 1"
-              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-gray-300"
+              class="text-left px-3 py-2 border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-800 text-[13px] font-semibold text-gray-900 dark:text-gray-300"
             >
               Price
             </th>
@@ -495,7 +484,7 @@
                       >
                     }
                   </div>
-                  <div class="text-[11px] text-gray-600 dark:text-gray-300">
+                  <div class="text-xs text-gray-600 dark:text-gray-300">
                     @if (item.diamond_discount_amount > 0) {
                       <div>
                         Diamond
@@ -588,7 +577,7 @@
               class="text-left p-3 border border-gray-200 dark:border-gray-700 sticky left-0 z-10 bg-green-50 dark:bg-green-950 font-semibold"
             >
               Final price
-              <span class="block text-[10px] font-normal text-gray-500"
+              <span class="block text-xs font-normal text-gray-500"
                 >Inc. GST</span
               >
             </th>

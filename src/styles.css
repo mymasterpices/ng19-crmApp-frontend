@@ -2,3 +2,685 @@
 @import "tailwindcss";
 @import "primeicons/primeicons.css";
 @custom-variant dark (&:where(.my-app-dark, .my-app-dark *));
+
+/* =====================================================================
+   RK CRM design
+   1. Colours and font        4. PrimeNG: colours
+   2. Page base               5. PrimeNG: shapes and sizes
+   3. Shared rk-* classes     6. Phone
+   ===================================================================== */
+
+/* Font files are in public/fonts, so the build needs no internet */
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+}
+@font-face {
+  font-family: "Inter";
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range:
+    U+0000-00FF, U+02BB-02DC, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212;
+}
+
+/* ---------- 1. Colours and font ----------
+   The pages use zinc-*, slate-*, gray-* and emerald-* classes. Giving the
+   three greys one set of values, and emerald the brand blue, makes every
+   page match without touching it. */
+@theme {
+  --font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    sans-serif;
+
+  --color-ink: #15171c;
+  --color-line: #e6e8ec;
+  --color-soft: #f6f7f9;
+  --color-muted: #5d6470;
+  --color-primary: #1d3f72;
+  --color-surface-300: #c9ced6;
+  --color-surface-500: #5d6470;
+
+  --color-zinc-50: #f6f7f9;
+  --color-zinc-100: #eef1f5;
+  --color-zinc-200: #e6e8ec;
+  --color-zinc-300: #c9ced6;
+  --color-zinc-400: #6b7280;
+  --color-zinc-500: #5d6470;
+  --color-zinc-600: #434954;
+  --color-zinc-700: #333842;
+  --color-zinc-800: #23272f;
+  --color-zinc-900: #15171c;
+  --color-zinc-950: #0e1014;
+
+  --color-slate-50: #f6f7f9;
+  --color-slate-100: #eef1f5;
+  --color-slate-200: #e6e8ec;
+  --color-slate-300: #c9ced6;
+  --color-slate-400: #6b7280;
+  --color-slate-500: #5d6470;
+  --color-slate-600: #434954;
+  --color-slate-700: #333842;
+  --color-slate-800: #23272f;
+  --color-slate-900: #15171c;
+  --color-slate-950: #0e1014;
+
+  --color-gray-50: #f6f7f9;
+  --color-gray-100: #eef1f5;
+  --color-gray-200: #e6e8ec;
+  --color-gray-300: #c9ced6;
+  --color-gray-400: #6b7280;
+  --color-gray-500: #5d6470;
+  --color-gray-600: #434954;
+  --color-gray-700: #333842;
+  --color-gray-800: #23272f;
+  --color-gray-900: #15171c;
+  --color-gray-950: #0e1014;
+
+  --color-emerald-50: #f1f6fc;
+  --color-emerald-100: #e3ecfb;
+  --color-emerald-200: #c7daf3;
+  --color-emerald-300: #9cc3ea;
+  --color-emerald-400: #7db4e6;
+  --color-emerald-500: #2f74b5;
+  --color-emerald-600: #2a69a6;
+  --color-emerald-700: #235a90;
+  --color-emerald-800: #1d3f72;
+  --color-emerald-900: #1d3f72;
+  --color-emerald-950: #14294a;
+}
+
+/* ---------- 2. Page base ---------- */
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    color: #15171c;
+  }
+  html.my-app-dark {
+    color: #eef1f5;
+    color-scheme: dark;
+    /* lighter greys, so small text is easy to read on dark */
+    --color-gray-400: #a9b0bc;
+    --color-gray-500: #a9b0bc;
+    --color-zinc-400: #a9b0bc;
+    --color-zinc-500: #a9b0bc;
+    --color-slate-400: #a9b0bc;
+    --color-slate-500: #a9b0bc;
+  }
+  body {
+    background: #ffffff;
+  }
+  .my-app-dark body {
+    background: #15171c;
+  }
+}
+
+/* ---------- 3. Shared classes ---------- */
+@layer components {
+  /* Page name. On a computer it sits in the top bar of the app. */
+  .rk-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin: 0 0 14px;
+    font-size: 20px;
+    line-height: 1.3;
+    font-weight: 600;
+  }
+  .rk-title small {
+    font-size: 14px;
+    font-weight: 400;
+    color: #5d6470;
+  }
+  .my-app-dark .rk-title small {
+    color: #c9ced6;
+  }
+  .p-drawer .rk-title {
+    display: none; /* the drawer has its own heading */
+  }
+
+  /* Row of buttons and filters under the top bar */
+  .rk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  /* White box with a thin line */
+  .rk-box {
+    border: 1px solid #e6e8ec;
+    border-radius: 12px;
+    background: #ffffff;
+  }
+  .my-app-dark .rk-box {
+    border-color: #333842;
+    background: #1b1e24;
+  }
+  .rk-box-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  /* Square behind a product picture */
+  .rk-pic {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    border-radius: 9px;
+    background: #f4eee4;
+    object-fit: cover;
+  }
+
+  /* Colour strip: number tiles that touch each other */
+  .rk-strip {
+    display: grid;
+    gap: 3px;
+  }
+  .rk-strip > * {
+    --dot: #1d3f72;
+    display: block;
+    padding: 12px 14px 0;
+    border-left: 1px solid var(--dot);
+    border-bottom: 5px solid var(--dot);
+    transition: background-color 0.15s;
+  }
+  .rk-strip > *:hover {
+    background: #f6f7f9;
+  }
+  .my-app-dark .rk-strip > *:hover {
+    background: #23272f;
+  }
+  .my-app-dark .rk-strip > * {
+    --dot: #5b86c9;
+  }
+  .rk-strip > *:nth-child(6n + 2) {
+    --dot: #2f74b5;
+  }
+  .rk-strip > *:nth-child(6n + 3) {
+    --dot: #58aee0;
+  }
+  .rk-strip > *:nth-child(6n + 4) {
+    --dot: #c98a2b;
+  }
+  .rk-strip > *:nth-child(6n + 5) {
+    --dot: #4b8f6b;
+  }
+  .rk-strip > *:nth-child(6n) {
+    --dot: #b3bac6;
+  }
+  .rk-dot {
+    display: inline-block;
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--dot, #1d3f72);
+  }
+
+  /* Status pill */
+  .rk-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #eceef2;
+    color: #434954;
+    font-size: 13px;
+    line-height: 1.25;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .rk-pill.is-blue {
+    background: #e8f0fd;
+    color: #1f4a94;
+  }
+  .rk-pill.is-amber {
+    background: #fdf1d7;
+    color: #7a4a06;
+  }
+  .rk-pill.is-green {
+    background: #dff5e8;
+    color: #14613b;
+  }
+  .rk-pill.is-red {
+    background: #fde7e7;
+    color: #a31515;
+  }
+  .rk-pill.is-purple {
+    background: #ebe6fb;
+    color: #47309a;
+  }
+  .my-app-dark .rk-pill {
+    background: #333842;
+    color: #e6e8ec;
+  }
+  .my-app-dark .rk-pill.is-blue {
+    background: #1c3355;
+    color: #bcd6fb;
+  }
+  .my-app-dark .rk-pill.is-amber {
+    background: #46330f;
+    color: #f8d894;
+  }
+  .my-app-dark .rk-pill.is-green {
+    background: #143d29;
+    color: #a9e5c4;
+  }
+  .my-app-dark .rk-pill.is-red {
+    background: #4b1a1a;
+    color: #fbbcbc;
+  }
+  .my-app-dark .rk-pill.is-purple {
+    background: #33285a;
+    color: #d5c9fb;
+  }
+
+  /* Table made of rows; on a phone every row becomes a card */
+  .rk-table {
+    overflow: hidden;
+    border: 1px solid #e6e8ec;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+  .rk-table .rk-row {
+    display: grid;
+    border-top: 1px solid #e6e8ec;
+  }
+  .rk-table .rk-row:not(.is-head):hover {
+    background: #f9fafb;
+  }
+  .rk-table .rk-row.is-head {
+    border-top: 0;
+    background: #f6f7f9;
+    color: #5d6470;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .rk-table .rk-row > * {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: 58px;
+    padding: 8px 14px;
+  }
+  .rk-table .rk-row.is-head > * {
+    min-height: 44px;
+    padding-block: 0;
+  }
+  .rk-table .rk-row > * + * {
+    border-left: 1px solid #e6e8ec;
+  }
+  .my-app-dark .rk-table,
+  .my-app-dark .rk-table .rk-row,
+  .my-app-dark .rk-table .rk-row > * + * {
+    border-color: #333842;
+  }
+  .my-app-dark .rk-table .rk-row.is-head {
+    background: #23272f;
+    color: #c9ced6;
+  }
+  .my-app-dark .rk-table .rk-row:not(.is-head):hover {
+    background: #1b1e24;
+  }
+
+  /* Side menu */
+  .rk-nav a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #434954;
+  }
+  .rk-nav a:hover {
+    background: #f6f7f9;
+    color: #15171c;
+  }
+  .rk-nav a.is-on {
+    background: #eef1f5;
+    color: #15171c;
+    font-weight: 600;
+  }
+  .my-app-dark .rk-nav a {
+    color: #c9ced6;
+  }
+  .my-app-dark .rk-nav a:hover,
+  .my-app-dark .rk-nav a.is-on {
+    background: #23272f;
+    color: #ffffff;
+  }
+  .rk-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #5d6470;
+  }
+  .rk-nav-group::before {
+    content: "";
+    width: 16px;
+    height: 16px;
+    border-radius: 5px;
+    background: linear-gradient(#ffffff, #ffffff) center / 6px 2px no-repeat
+      var(--dot, #2f74b5);
+  }
+  .rk-nav-sub {
+    margin-left: 18px;
+    border-left: 1px solid #e6e8ec;
+  }
+  .rk-nav-sub a {
+    padding-left: 15px;
+    border-radius: 0 8px 8px 0;
+  }
+  .my-app-dark .rk-nav-sub {
+    border-color: #333842;
+  }
+  .my-app-dark .rk-nav-group {
+    color: #c9ced6;
+  }
+}
+
+/* ---------- 4. PrimeNG: colours ---------- */
+html:root {
+  --p-primary-50: #f1f6fc;
+  --p-primary-100: #e3ecfb;
+  --p-primary-200: #c7daf3;
+  --p-primary-300: #9cc3ea;
+  --p-primary-400: #7db4e6;
+  --p-primary-500: #2f74b5;
+  --p-primary-600: #2a69a6;
+  --p-primary-700: #235a90;
+  --p-primary-800: #1d3f72;
+  --p-primary-900: #1d3f72;
+  --p-primary-950: #14294a;
+
+  --p-surface-50: #f6f7f9;
+  --p-surface-100: #eef1f5;
+  --p-surface-200: #e6e8ec;
+  --p-surface-300: #c9ced6;
+  --p-surface-400: #6b7280;
+  --p-surface-500: #5d6470;
+  --p-surface-600: #434954;
+  --p-surface-700: #333842;
+  --p-surface-800: #23272f;
+  --p-surface-900: #1b1e24;
+  --p-surface-950: #15171c;
+
+  --p-content-border-radius: 10px;
+}
+html:root:not(.my-app-dark) {
+  --p-text-color: #15171c;
+  --p-text-hover-color: #15171c;
+  --p-text-muted-color: #5d6470;
+}
+
+/* ---------- 5. PrimeNG: shapes and sizes ---------- */
+html .p-component {
+  font-family: var(--font-sans);
+}
+
+/* Buttons: 9px corners everywhere */
+html .p-button,
+html .p-button.p-button-rounded {
+  min-height: 40px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 500;
+}
+html .p-button.p-button-icon-only {
+  min-width: 40px;
+}
+html .p-button .p-button-label {
+  font-weight: 500;
+}
+html .p-button.p-button-contrast:not(.p-button-text, .p-button-outlined) {
+  border-color: #15171c;
+  background: #15171c;
+}
+html
+  .p-button.p-button-contrast:not(.p-button-text, .p-button-outlined):not(
+    :disabled
+  ):hover {
+  border-color: #333842;
+  background: #333842;
+}
+html.my-app-dark
+  .p-button.p-button-contrast:not(.p-button-text, .p-button-outlined) {
+  border-color: #ffffff;
+  background: #ffffff;
+}
+html .p-button.p-button-outlined.p-button-contrast,
+html .p-button.p-button-outlined.p-button-secondary {
+  border-color: #dfe2e8;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+html.my-app-dark .p-button.p-button-outlined.p-button-contrast,
+html.my-app-dark .p-button.p-button-outlined.p-button-secondary {
+  border-color: #434954;
+  background: #1b1e24;
+}
+
+html.my-app-dark
+  .p-button.p-button-contrast:not(.p-button-text):not(.p-button-outlined):not(
+    :disabled
+  ):hover {
+  border-color: #dfe2e8;
+  background: #dfe2e8;
+}
+
+/* Fields */
+html .p-inputtext,
+html .p-textarea,
+html .p-select,
+html .p-multiselect,
+html .p-inputnumber-input {
+  border-radius: 9px;
+  font-size: 14px;
+}
+html .p-select .p-select-label,
+html .p-multiselect .p-multiselect-label {
+  font-size: 14px;
+}
+html .p-select-option,
+html .p-multiselect-option {
+  font-size: 14px;
+}
+
+/* Field names sit above the field, not inside it */
+html .p-floatlabel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+html .p-floatlabel > label {
+  position: static !important;
+  order: -1 !important;
+  margin: 0 0 6px !important;
+  transform: none !important;
+  translate: none !important;
+  padding: 0 !important;
+  background: transparent !important;
+  color: inherit !important;
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  font-weight: 500 !important;
+  pointer-events: auto;
+}
+html .p-floatlabel.p-floatlabel-in .p-inputtext,
+html .p-floatlabel.p-floatlabel-in .p-textarea,
+html .p-floatlabel.p-floatlabel-in .p-select-label,
+html .p-floatlabel.p-floatlabel-in .p-multiselect-label {
+  padding-block: 9px;
+}
+html .p-floatlabel.p-floatlabel-in .p-multiselect-label-container {
+  padding-top: 0;
+}
+html .p-floatlabel .p-inputtext::placeholder,
+html .p-floatlabel .p-placeholder {
+  color: #5d6470;
+}
+
+/* Cards: thin line, no shadow */
+html .p-card {
+  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+  box-shadow: none;
+}
+html .p-card .p-card-body {
+  padding: 16px;
+}
+html.my-app-dark .p-card {
+  border-color: #333842;
+}
+
+/* Status tags */
+html .p-tag {
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+}
+html:not(.my-app-dark) .p-tag.p-tag-success {
+  background: #dff5e8;
+  color: #14613b;
+}
+html:not(.my-app-dark) .p-tag.p-tag-info {
+  background: #e8f0fd;
+  color: #1f4a94;
+}
+html:not(.my-app-dark) .p-tag.p-tag-warn {
+  background: #fdf1d7;
+  color: #7a4a06;
+}
+html:not(.my-app-dark) .p-tag.p-tag-danger {
+  background: #fde7e7;
+  color: #a31515;
+}
+html:not(.my-app-dark) .p-tag.p-tag-secondary {
+  background: #eceef2;
+  color: #434954;
+}
+html:not(.my-app-dark) .p-tag.p-tag-contrast {
+  background: #ebe6fb;
+  color: #47309a;
+}
+
+/* Tables */
+html .p-datatable .p-datatable-table-container {
+  border: 1px solid #e6e8ec;
+  border-radius: 12px;
+}
+html .p-datatable .p-datatable-table {
+  font-size: 14px;
+}
+html .p-datatable .p-datatable-thead > tr > th {
+  height: 44px;
+  background: #f6f7f9;
+  color: #5d6470;
+  font-size: 13px;
+  font-weight: 500;
+}
+html .p-datatable .p-datatable-column-title {
+  font-weight: 500;
+}
+html .p-datatable .p-datatable-thead > tr > th,
+html .p-datatable .p-datatable-tbody > tr > td {
+  border-color: #e6e8ec;
+}
+html .p-datatable .p-datatable-thead > tr > th + th,
+html .p-datatable .p-datatable-tbody > tr > td + td {
+  border-left-width: 1px;
+}
+html .p-datatable .p-datatable-tbody > tr:last-child > td {
+  border-bottom: 0;
+}
+html.my-app-dark .p-datatable .p-datatable-table-container,
+html.my-app-dark .p-datatable .p-datatable-thead > tr > th,
+html.my-app-dark .p-datatable .p-datatable-tbody > tr > td {
+  border-color: #333842;
+}
+html.my-app-dark .p-datatable .p-datatable-thead > tr > th {
+  background: #23272f;
+  color: #c9ced6;
+}
+
+/* Page numbers */
+html .p-paginator {
+  padding: 4px 0;
+  background: transparent;
+  font-size: 14px;
+}
+html .p-paginator .p-paginator-page,
+html .p-paginator .p-paginator-first,
+html .p-paginator .p-paginator-prev,
+html .p-paginator .p-paginator-next,
+html .p-paginator .p-paginator-last {
+  border: 1px solid #e6e8ec;
+  border-radius: 9px;
+  font-size: 14px;
+}
+html .p-paginator .p-paginator-page.p-paginator-page-selected {
+  background: #eef1f5;
+  color: #15171c;
+  font-weight: 600;
+}
+html.my-app-dark .p-paginator .p-paginator-page,
+html.my-app-dark .p-paginator .p-paginator-first,
+html.my-app-dark .p-paginator .p-paginator-prev,
+html.my-app-dark .p-paginator .p-paginator-next,
+html.my-app-dark .p-paginator .p-paginator-last {
+  border-color: #333842;
+}
+html.my-app-dark .p-paginator .p-paginator-page.p-paginator-page-selected {
+  background: #333842;
+  color: #ffffff;
+}
+
+/* Popups */
+html .p-dialog {
+  border-radius: 14px;
+}
+html .p-dialog .p-dialog-title,
+html .p-drawer .p-drawer-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* ---------- 6. Phone ---------- */
+@media (max-width: 767px) {
+  /* 16px stops iPhones from zooming in when a field is tapped */
+  html .p-inputtext,
+  html .p-textarea,
+  html .p-inputnumber-input {
+    font-size: 16px;
+  }
+}
+
+/* The page name moves into the top bar on a computer */
+@media (min-width: 768px) {
+  main .rk-title {
+    position: fixed;
+    top: 0;
+    left: var(--rk-title-left, 72px);
+    z-index: 45;
+    max-width: calc(100vw - var(--rk-title-left, 72px) - 540px);
+    height: 64px;
+    margin: 0;
+    white-space: nowrap;
+  }
+}

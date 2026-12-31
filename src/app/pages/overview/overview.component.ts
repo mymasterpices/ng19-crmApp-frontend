@@ -54,6 +54,9 @@ interface TargetVm {
   status: string;
 }
 
+/** The only customer statuses in use. Any other (old) status is ignored here. */
+const CUSTOMER_STATUSES = ['Inquiry', 'Conversation', 'Negotiation', 'Close'];
+
 type Range = 'weekly' | 'monthly' | 'custom';
 
 /**
@@ -123,7 +126,6 @@ export class OverviewComponent implements OnInit {
   customers: any[] = [];
   missedFollow: any[] = [];
   todaysFollow: any[] = [];
-  failedCount = 0;
   custRange: Range = 'weekly';
   custDates: Date[] | null = null;
   customerStats: StatTile[] = [];
@@ -169,7 +171,9 @@ export class OverviewComponent implements OnInit {
     this.loadOrders();
 
     //redirect to product search page if username is "Sales"
-    if (this.userName === 'Sales' || this.userRole === 'customer') {
+    if (this.userRole === 'customer') {
+      this.router.navigate(['/products/catalogue']);
+    } else if (this.userName === 'Sales') {
       this.router.navigate(['/products/product-search']);
     }
   }
@@ -343,10 +347,10 @@ export class OverviewComponent implements OnInit {
   loadCustomers() {
     this._apiServices.getAllcustomers(this.scopedParams()).subscribe({
       next: (res: any) => {
-        this.customers = res ?? [];
-        this.failedCount = this.customers.filter(
-          (c) => c.status === 'Failed',
-        ).length;
+        // keep only customers with one of the 4 statuses
+        this.customers = (res ?? []).filter((c: any) =>
+          CUSTOMER_STATUSES.includes(c.status),
+        );
         this.warnIfNoDateFields();
         this.rebuildCustomerCharts();
         this.createSeriousnessChart();
@@ -360,7 +364,6 @@ export class OverviewComponent implements OnInit {
     this._apiServices.missedFollowupCustomers(this.scopedParams()).subscribe({
       next: (res: any) => {
         this.missedFollow = res ?? [];
-        this.refreshCustomerStats();
       },
       error: (err) => console.error(err),
     });
@@ -370,42 +373,20 @@ export class OverviewComponent implements OnInit {
     this._apiServices.todayFollowupCustomers(this.scopedParams()).subscribe({
       next: (res: any) => {
         this.todaysFollow = res ?? [];
-        this.refreshCustomerStats();
       },
       error: (err) => console.error(err),
     });
   }
 
+  /** one box per status, always in the same order */
   private refreshCustomerStats() {
-    this.customerStats = [
-      {
-        label: 'Total',
-        value: this.customers.length,
-        icon: 'pi-users',
-        iconClass: 'bg-rose-100 text-rose-900',
-        link: '/customers/view-all',
-      },
-      {
-        label: 'Missed',
-        value: this.missedFollow.length,
-        icon: 'pi-exclamation-triangle',
-        iconClass: 'bg-orange-100 text-orange-700',
-        link: '/followup/missed',
-      },
-      {
-        label: 'Upcoming',
-        value: this.todaysFollow.length,
-        icon: 'pi-calendar',
-        iconClass: 'bg-green-100 text-green-700',
-        link: '/followup/todays',
-      },
-      {
-        label: 'Failed',
-        value: this.failedCount,
-        icon: 'pi-times-circle',
-        iconClass: 'bg-red-100 text-red-700',
-      },
-    ];
+    this.customerStats = CUSTOMER_STATUSES.map((status) => ({
+      label: status,
+      value: this.customers.filter((c) => c.status === status).length,
+      icon: '',
+      iconClass: '',
+      link: '/customers/view-all',
+    }));
   }
 
   /* ---------- Customer & Follow-up graphs (date-wise filter) ---------- */
@@ -498,14 +479,14 @@ export class OverviewComponent implements OnInit {
         {
           label: 'Customers',
           data: days.map((x) => created.get(keyOf(x)) ?? 0),
-          backgroundColor: '#3B82F6',
+          backgroundColor: '#2F74B5',
           borderRadius: 6,
           maxBarThickness: 36,
         },
         {
           label: 'Follow-ups',
           data: days.map((x) => followups.get(keyOf(x)) ?? 0),
-          backgroundColor: '#10B981',
+          backgroundColor: '#C98A2B',
           borderRadius: 6,
           maxBarThickness: 36,
         },
@@ -516,11 +497,11 @@ export class OverviewComponent implements OnInit {
   /** Legend is built from the real values, so it works whatever labels you store */
   createSeriousnessChart() {
     const KNOWN: Record<string, string> = {
-      neutral: '#EBB79E',
-      high: '#7A2145',
-      low: '#5E8F6A',
+      high: '#C2504A', // red
+      neutral: '#C98A2B', // amber
+      low: '#2F74B5', // blue
     };
-    const EXTRA = ['#576E9A', '#BE8A42', '#7565A0', '#A45352'];
+    const EXTRA = ['#4B8F6B', '#7A5CC7', '#6B7280'];
 
     const counts = new Map<string, { label: string; count: number }>();
     this.customers.forEach((c) => {
@@ -532,7 +513,7 @@ export class OverviewComponent implements OnInit {
       counts.set(k, cur);
     });
 
-    const order = ['neutral', 'high', 'low'];
+    const order = ['high', 'neutral', 'low'];
     const entries = [...counts.entries()].sort(([a], [b]) => {
       const ia = order.indexOf(a),
         ib = order.indexOf(b);
@@ -554,7 +535,7 @@ export class OverviewComponent implements OnInit {
           data: total ? this.seriousnessLegend.map((s) => s.count) : [1],
           backgroundColor: total
             ? this.seriousnessLegend.map((s) => s.color)
-            : ['#E8E1DE'],
+            : ['#C9CED6'],
           borderWidth: 0,
           borderRadius: 20,
           spacing: 2,
@@ -564,14 +545,22 @@ export class OverviewComponent implements OnInit {
   }
 
   private buildChartOptions() {
-    const tick = { color: '#6b5a60', font: { size: 11 } };
+    // greys that are readable on both the light and the dark theme
+    const text = '#767F8C';
+    const tick = { color: text, font: { size: 11 } };
     this.barOptions = {
       maintainAspectRatio: false,
       plugins: {
         legend: {
           position: 'top',
           align: 'end',
-          labels: { usePointStyle: true, boxWidth: 8, color: '#2B1A20' },
+          labels: {
+            usePointStyle: true,
+            boxWidth: 8,
+            boxHeight: 8,
+            padding: 14,
+            color: text,
+          },
         },
       },
       scales: {
@@ -579,7 +568,7 @@ export class OverviewComponent implements OnInit {
         y: {
           beginAtZero: true,
           ticks: { ...tick, precision: 0 },
-          grid: { color: '#F3E6E0' },
+          grid: { color: 'rgba(118, 127, 140, 0.2)' },
           border: { display: false },
         },
       },

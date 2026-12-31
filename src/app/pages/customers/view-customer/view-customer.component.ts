@@ -23,7 +23,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DatePickerModule } from 'primeng/datepicker';
 import { ApiService } from '../../../services/api.service';
 import { environment } from '../../../../environments/environment';
-import { Drawer } from "primeng/drawer";
+import { Drawer } from 'primeng/drawer';
 
 @Component({
   selector: 'app-view-customer',
@@ -32,7 +32,6 @@ import { Drawer } from "primeng/drawer";
     TitleCasePipe,
     ButtonModule,
     InputTextModule,
-    FloatLabel,
     ReactiveFormsModule,
     ButtonModule,
     DialogModule,
@@ -46,8 +45,8 @@ import { Drawer } from "primeng/drawer";
     NgClass,
     DatePickerModule,
     FormsModule,
-    Drawer
-],
+    Drawer,
+  ],
   providers: [ConfirmationService],
   templateUrl: './view-customer.component.html',
   styleUrl: './view-customer.component.css',
@@ -78,7 +77,7 @@ export class ViewCustomerComponent implements OnInit {
   constructor(
     private route: ActivatedRoute,
     private loginService: ApiService,
-    private _activatedRoute: ActivatedRoute
+    private _activatedRoute: ActivatedRoute,
   ) {}
 
   // add new chat comment
@@ -106,7 +105,7 @@ export class ViewCustomerComponent implements OnInit {
       },
       (error: any) => {
         console.log(error);
-      }
+      },
     );
   }
 
@@ -121,7 +120,7 @@ export class ViewCustomerComponent implements OnInit {
         },
         (error: any) => {
           console.log(error);
-        }
+        },
       );
     });
   }
@@ -142,7 +141,7 @@ export class ViewCustomerComponent implements OnInit {
           },
           (error: any) => {
             console.error('Error updating chat:', error);
-          }
+          },
         );
       } else {
         console.error('Chat form is invalid');
@@ -179,7 +178,7 @@ export class ViewCustomerComponent implements OnInit {
           },
           (error: any) => {
             console.error('Error updating chat:', error);
-          }
+          },
         );
       } else {
         console.error('Edit chat form is invalid');
@@ -223,7 +222,7 @@ export class ViewCustomerComponent implements OnInit {
               summary: 'Error',
               detail: error.error.message,
             });
-          }
+          },
         );
       },
     });
@@ -257,7 +256,7 @@ export class ViewCustomerComponent implements OnInit {
             summary: 'Error',
             detail: error.error.message,
           });
-        }
+        },
       );
     });
   }
@@ -285,7 +284,7 @@ export class ViewCustomerComponent implements OnInit {
             summary: 'Error',
             detail: error.error.message,
           });
-        }
+        },
       );
     });
   }
@@ -301,7 +300,7 @@ export class ViewCustomerComponent implements OnInit {
       formData.append(
         'productImage',
         this.selectedFile,
-        this.selectedFile.name
+        this.selectedFile.name,
       );
     }
 
@@ -332,7 +331,7 @@ export class ViewCustomerComponent implements OnInit {
           });
           this.uploadButtonlabel.set('Upload Image');
           this.selectedFile = null; // Reset the selected file after upload
-        }
+        },
       );
     });
   }

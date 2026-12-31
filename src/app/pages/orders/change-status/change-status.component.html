@@ -1,232 +1,243 @@
-<div class="flex flex-col gap-3">
-  <!-- <div
-    class="scanner-container w-full border-round-xl overflow-hidden shadow-2"
-    style="height: 300px"
-  >
-    <div class="scanner-shell">
-      <ngx-scanner-qrcode
-        #action="scanner"
-        [config]="config"
-        (event)="onScanSuccess($event)"
-        (error)="handleCameraError($event)"
-      >
-      </ngx-scanner-qrcode>
+<h1 class="rk-title">Change status</h1>
 
-      <div class="scan-area">
-        <div class="laser" *ngIf="isScanning()"></div>
-      </div>
+<!-- <div
+  class="scanner-container w-full border-round-xl overflow-hidden shadow-2"
+  style="height: 300px"
+>
+  <div class="scanner-shell">
+    <ngx-scanner-qrcode
+      #action="scanner"
+      [config]="config"
+      (event)="onScanSuccess($event)"
+      (error)="handleCameraError($event)"
+    >
+    </ngx-scanner-qrcode>
+
+    <div class="scan-area">
+      <div class="laser" *ngIf="isScanning()"></div>
     </div>
-  </div> -->
-
-  <div class="w-full">
-    <div class="feildset flex flex-col gap-1 w-full">
-      <p-iconfield class="w-full">
-        <p-floatlabel variant="in">
-          <input
-            type="text"
-            pInputText
-            [(ngModel)]="searchOrderNum"
-            class="w-full border-round-lg"
-            (input)="searchByOrderNum($event)"
-          />
-          <label>Search order no.</label>
-        </p-floatlabel>
-        <p-inputicon styleClass="pi pi-search" />
-      </p-iconfield>
-    </div>
-    @if (hasSearched && !isLoading && orderDetails().length === 0) {
-      <p class="text-red-500 text-sm mt-1">No orders found</p>
-    }
   </div>
-</div>
+</div> -->
 
-<section class="surface-ground min-h-screen pt-3">
-  <div class="flex justify-between items-center mb-3">
-    @if (orderDetails().length > 0) {
-      <p class="text-900 font-semibold m-0">
-        Orders Found: {{ orderDetails().length }}
-      </p>
-      @if (isLoading) {
-        <i class="pi pi-spin pi-spinner text-primary"></i>
-      }
-    }
-  </div>
-
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-    @for (order of orderDetails(); track order._id) {
-      <div class="pb-4">
-        <p-card styleClass="shadow-2 border-round-xl overflow-hidden h-full">
-          <div class="flex gap-3">
-            <div class="!flex-shrink-0">
-              <p-image
-                [src]="backendUrl + '/' + order.imageProduct"
-                imageClass="border-round-md object-cover"
-                [imageStyle]="{ width: '100px', height: '120px' }"
-                [preview]="true"
-              />
-            </div>
-
-            <div class="flex-grow-1 relative">
-              <div class="flex justify-between items-start">
-                <div>
-                  <h2 class="m-0 text-lg font-bold">{{ order.orderNumber }}</h2>
-                  <p class="text-sm text-600 mb-2">
-                    DD: {{ order.deliveryDate | date: "dd MMM" }}
-                  </p>
-                </div>
-                <p-button
-                  icon="pi pi-ellipsis-v"
-                  [text]="true"
-                  severity="secondary"
-                  (click)="op.toggle($event)"
-                ></p-button>
-              </div>
-
-              <p-tag
-                [value]="order.status | titlecase"
-                [severity]="getStatusSeverity(order.status)"
-                styleClass="cursor-pointer px-3"
-                (click)="statusPopover.toggle($event)"
-              ></p-tag>
-
-              <div class="flex items-center mt-2 text-sm text-600">
-                <span
-                  >WT: <b>{{ order.weight }}</b></span
-                >
-                <span class="mx-2">|</span>
-                <span
-                  >QTY: <b>{{ order.quantity }}</b></span
-                >
-              </div>
-            </div>
-          </div>
-
-          <p-popover #op>
-            <div class="flex flex-column gap-1">
-              <p-button
-                label="Edit"
-                icon="pi pi-pencil"
-                [text]="true"
-                severity="contrast"
-                (onClick)="onEdit(order._id)"
-              ></p-button>
-              <p-button
-                label="Share"
-                icon="pi pi-share-alt"
-                [text]="true"
-                severity="contrast"
-                (onClick)="getPDF(order._id)"
-              ></p-button>
-            </div>
-          </p-popover>
-
-          <p-popover #statusPopover>
-            <div class="p-2" style="min-width: 180px">
-              <span class="font-bold block mb-3 text-sm">Set New Status</span>
-              <ul class="list-none p-0 m-0">
-                @for (s of orderStatuslist; track s._id) {
-                  <li
-                    class="flex align-items-center gap-3 p-2 hover:bg-gray-100 cursor-pointer border-round transition-colors"
-                    (click)="
-                      updateOrderStatus(order._id, s.name); statusPopover.hide()
-                    "
-                  >
-                    <span
-                      class="w-1rem h-1rem border-circle flex-shrink-0"
-                      [ngClass]="'bg-' + getStatusSeverity(s.name)"
-                    ></span>
-                    <span class="text-sm font-medium">{{
-                      s.name | titlecase
-                    }}</span>
-                  </li>
-                }
-              </ul>
-            </div>
-          </p-popover>
-
-          <ng-template pTemplate="footer">
-            <p-accordion>
-              <p-accordion-panel [value]="order._id" class="!border-0">
-                <p-accordion-header class="!p-0">
-                  <span class="text-xs font-bold text-500">View Info</span>
-                </p-accordion-header>
-                <p-accordion-content
-                  class="surface-50 border-round-md !p-0 !m-0"
-                >
-                  <div class="grid grid-nogutter text-sm">
-                    <div class="flex justify-start gap-3 pt-2">
-                      <span class="text-600">Order Date:</span>
-                      <span class="font-medium block">{{
-                        order.timestamp | date: "dd MMM, yyyy"
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start items-center gap-3 py-1">
-                      <span class="text-600">Karigar:</span>
-                      <span class="font-bold ml-2">{{
-                        order.karigari || "Not specified"
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start items-center gap-3 py-1">
-                      <span class="text-600">Purity:</span>
-                      <span class="font-bold ml-2">{{ order.purity }}</span>
-                    </div>
-
-                    <div class="flex justify-start items-center gap-3 py-1">
-                      <span class="text-600">Gold wt:</span>
-                      <span class="font-bold ml-2">{{ order.goldWeight }}</span>
-                    </div>
-
-                    <div class="flex justify-start gap-3 py-1">
-                      <span class="text-600">Dia Detail:</span>
-                      <span class="font-bold ml-2">{{
-                        order.diamondDetails
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start gap-3 py-1">
-                      <span class="text-600">Stone Detail:</span>
-                      <span class="font-medium block">{{
-                        order.stoneDetails || "No stone details"
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start gap-3 py-1">
-                      <span class="text-600">Size:</span>
-                      <span class="font-medium block">{{
-                        order.size || "No size specified"
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start gap-3 py-1">
-                      <span class="text-600">Colour:</span>
-                      <span class="font-medium block">{{
-                        order.goldColor || "No color specified"
-                      }}</span>
-                    </div>
-
-                    <div class="flex justify-start gap-3 py-1">
-                      <span class="text-600">Remarks:</span>
-                      <span class="font-medium block">{{
-                        order.remarks || "No remarks" | titlecase
-                      }}</span>
-                    </div>
-                  </div>
-                </p-accordion-content>
-              </p-accordion-panel>
-            </p-accordion>
-          </ng-template>
-        </p-card>
-      </div>
-    } @empty {
-      <p-card styleClass="text-center shadow-1 py-5">
-        <i class="pi pi-inbox !text-2xl text-300 mb-3"></i>
-        <p class="text-900 font-medium text-xl">
-          No orders found {{ searchOrderNum }}
-        </p>
-        <p class="text-500">Please enter order number or scan QR Code.</p>
-      </p-card>
-    }
-  </div>
+<section class="rk-box mb-4 p-4">
+  <p-floatlabel variant="in">
+    <p-iconfield class="w-full">
+      <p-inputicon styleClass="pi pi-search" />
+      <input
+        id="order-no"
+        type="text"
+        pInputText
+        [(ngModel)]="searchOrderNum"
+        class="w-full"
+        placeholder="Order number, like RKJ-1040"
+        (input)="searchByOrderNum($event)"
+      />
+    </p-iconfield>
+    <label for="order-no">Search order no.</label>
+  </p-floatlabel>
+  @if (hasSearched && !isLoading && orderDetails().length === 0) {
+    <p class="mt-1 text-sm text-red-600">No orders found</p>
+  }
 </section>
+
+@if (orderDetails().length > 0) {
+  <div class="mb-3 flex items-center justify-between">
+    <p class="font-semibold">Orders Found: {{ orderDetails().length }}</p>
+    @if (isLoading) {
+      <i class="pi pi-spin pi-spinner"></i>
+    }
+  </div>
+
+  <section class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+    @for (order of orderDetails(); track order._id) {
+      <article class="rk-box flex flex-col">
+        <div class="flex gap-4 p-3">
+          <div class="flex-none">
+            <p-image
+              [src]="backendUrl + '/' + order.imageProduct"
+              [imageStyle]="{
+                width: '112px',
+                height: '136px',
+                'object-fit': 'cover',
+                'border-radius': '9px',
+              }"
+              styleClass="rk-pic"
+              [preview]="true"
+            />
+          </div>
+          <div class="min-w-0 flex-1 text-sm">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="truncate text-[15px] font-semibold">
+                  {{ order.orderNumber }}
+                </h3>
+                <p class="text-zinc-500 dark:text-zinc-300">
+                  Due {{ order.deliveryDate | date: "dd MMM, yyyy" }}
+                </p>
+              </div>
+              <p-button
+                icon="pi pi-ellipsis-v"
+                [text]="true"
+                [rounded]="true"
+                severity="contrast"
+                ariaLabel="More"
+                (click)="op.toggle($event)"
+              ></p-button>
+              <p-popover #op>
+                <div class="flex flex-col items-start">
+                  <p-button
+                    label="Edit"
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    severity="contrast"
+                    (onClick)="onEdit(order._id)"
+                  ></p-button>
+                  <p-button
+                    label="Share"
+                    icon="pi pi-share-alt"
+                    [text]="true"
+                    severity="contrast"
+                    (onClick)="getPDF(order._id)"
+                  ></p-button>
+                </div>
+              </p-popover>
+            </div>
+            <div class="mt-1.5">
+              <button
+                type="button"
+                class="cursor-pointer"
+                aria-label="Change status"
+                (click)="statusPop.toggle($event)"
+              >
+                <p-tag
+                  [value]="order.status | titlecase"
+                  [severity]="getStatusSeverity(order.status)"
+                ></p-tag>
+              </button>
+              <p-popover #statusPop>
+                <p class="mb-2 px-2 text-sm font-semibold">
+                  Change Status : #{{ order.orderNumber || "Not specified" }}
+                </p>
+                <ul>
+                  @for (s of orderStatuslist; track s._id) {
+                    <li
+                      class="cursor-pointer rounded-lg px-2 py-1.5 hover:bg-soft dark:hover:bg-zinc-800"
+                      (click)="
+                        updateOrderStatus(order._id, s.name); statusPop.hide()
+                      "
+                    >
+                      <p-tag
+                        [value]="s.name | titlecase"
+                        [severity]="getStatusSeverity(s.name)"
+                      ></p-tag>
+                    </li>
+                  }
+                </ul>
+              </p-popover>
+            </div>
+            <p class="mt-2">
+              WT <b class="font-semibold">{{ order.weight }}</b>, QTY
+              <b class="font-semibold">{{ order.quantity }}</b>
+            </p>
+            <p class="truncate">
+              {{ order.itemCategory | titlecase }},
+              <span class="capitalize text-zinc-500 dark:text-zinc-300">{{
+                order.salesperson
+              }}</span>
+            </p>
+          </div>
+        </div>
+
+        <p-accordion class="mt-auto border-t border-line dark:border-zinc-700">
+          <p-accordion-panel [value]="order._id" class="!border-0">
+            <p-accordion-header class="!px-4 !py-2.5">
+              <span class="text-sm font-medium">More Details</span>
+            </p-accordion-header>
+            <p-accordion-content class="!p-0">
+              <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Order Date
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.timestamp | date: "dd MMM, yyyy" }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Karigar
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.karigari || "Not specified" }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Purity
+                  </dt>
+                  <dd class="font-medium break-words">{{ order.purity }}</dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Gold wt
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.goldWeight }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Dia Detail
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.diamondDetails }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Stone Detail
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.stoneDetails || "No stone details" }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Size
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.size || "No size specified" }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Colour
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.goldColor || "No color specified" }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[13px] text-zinc-500 dark:text-zinc-300">
+                    Remarks
+                  </dt>
+                  <dd class="font-medium break-words">
+                    {{ order.remarks || "No remarks" | titlecase }}
+                  </dd>
+                </div>
+              </dl>
+            </p-accordion-content>
+          </p-accordion-panel>
+        </p-accordion>
+      </article>
+    }
+  </section>
+} @else {
+  <div class="rk-box p-10 text-center">
+    <i class="pi pi-inbox !text-3xl text-zinc-400"></i>
+    <p class="mt-3 text-lg font-medium">No orders found {{ searchOrderNum }}</p>
+    <p class="text-sm text-zinc-500 dark:text-zinc-300">
+      Please enter order number or scan QR Code.
+    </p>
+  </div>
+}
