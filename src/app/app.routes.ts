@@ -40,6 +40,7 @@ import { ProductSearchComponent } from './pages/products/product-search/product-
 import { CartComponent } from './pages/products/cart/cart.component';
 import { CustomerSelectionsComponent } from './pages/customer-selections/customer-selections.component';
 import { CatalogueComponent } from './pages/catalogue/catalogue.component';
+import { CatalogProductDetailsComponent } from './pages/catalog-product-details/catalog-product-details.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'login', pathMatch: 'full' },
@@ -106,8 +107,14 @@ export const routes: Routes = [
   },
   // customer only, without the side menu
   {
-    path: 'products/catalogue',
+    path: 'catalogue',
     component: CatalogueComponent,
+    canActivate: [authGuard, rolecheckGuard],
+    data: { expectedRole: 'customer' },
+  },
+  {
+    path: 'catalogue/:jewel_code',
+    component: CatalogProductDetailsComponent,
     canActivate: [authGuard, rolecheckGuard],
     data: { expectedRole: 'customer' },
   },

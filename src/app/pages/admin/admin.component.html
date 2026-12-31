@@ -1,7 +1,7 @@
 <div class="antialiased">
   <!-- Top bar. The page name (class rk-title) of each page sits inside it. -->
   <nav
-    class="fixed top-0 right-0 left-0 z-40 flex h-16 items-center justify-between gap-2 border-b border-line/80 bg-white/65 px-3 backdrop-blur-xl backdrop-saturate-150 transition-[left] dark:border-zinc-700/80 dark:bg-slate-900/65 md:px-4"
+    class="fixed top-0 right-0 left-0 z-50 flex h-16 items-center justify-between gap-2 border-b border-line/80 bg-white/65 px-3 backdrop-blur-xl backdrop-saturate-150 transition-[left] dark:border-zinc-700/80 dark:bg-slate-900/65 md:px-4"
     [ngClass]="sidebarOpen() ? 'md:left-62' : 'md:left-0'"
   >
     <div class="flex items-center gap-1">
@@ -109,13 +109,14 @@
       }
       <p-button
         icon="pi pi-sign-out"
-        [outlined]="true"
-        pTooltip="Sign Out"
-        tooltipPosition="bottom"
         (onClick)="logOut()"
+        [outlined]="true"
+        pTooltip="Log Out"
+        tooltipPosition="bottom"
+        (onClick)="chatDrawer = true"
         severity="contrast"
         [rounded]="true"
-        ariaLabel="Sign Out"
+        ariaLabel="Log Out"
       />
     </div>
   </nav>
@@ -289,6 +290,13 @@
           <div class="mt-2 border-t border-line pt-2 dark:border-zinc-700">
             <div class="rk-nav-group" style="--dot: #c98a2b">Products</div>
             <div class="rk-nav-sub">
+              <a
+                (click)="drawerNavigation = false; toggleMenu('products')"
+                routerLink="/products/product-search"
+                routerLinkActive="is-on"
+              >
+                Product Search
+              </a>
               @if (userRole !== "user") {
                 <a
                   (click)="drawerNavigation = false; toggleMenu('products')"
@@ -298,13 +306,6 @@
                   All Products
                 </a>
               }
-              <a
-                (click)="drawerNavigation = false; toggleMenu('products')"
-                routerLink="/products/product-search"
-                routerLinkActive="is-on"
-              >
-                Product Search
-              </a>
             </div>
           </div>
 
@@ -352,7 +353,7 @@
     </div>
 
     <div
-      class="mx-3.5 flex flex-none items-center gap-2.5 border-t border-line py-3 dark:border-zinc-700 max-md:pb-24"
+      class="mx-3.5 flex flex-none items-center gap-2.5 border-t border-line py-3 dark:border-zinc-700"
     >
       <p-avatar image="user.svg" shape="circle" size="large" />
       <div class="min-w-0 flex-1 leading-tight">

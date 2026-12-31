@@ -168,7 +168,7 @@ export class AdminComponent implements OnInit {
   }
 
   logOut() {
-    this.authService.logout();
+    return this.authService.logout();
   }
 
   /** First page of each role. Back is hidden here. */

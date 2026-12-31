@@ -1,31 +1,32 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { catchError, debounceTime, EMPTY, Subject, switchMap } from 'rxjs';
 
-import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
-import { Dialog } from 'primeng/dialog';
 import { Drawer } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 
-import { environment } from '../../../environments/environment';
 import { ApiService } from '../../services/api.service';
-import { AuthService } from '../../services/auth.service';
-import { CustomerCartService } from '../../services/customercart/customerCart.service';
-
-interface Filters {
-  category: string | null;
-  sub: string | null;
-  karats: number[];
-  wtMin: number | null;
-  wtMax: number | null;
-  priceMin: number | null;
-  priceMax: number | null;
-}
+import {
+  CatalogueFilters,
+  CatalogueService,
+  noFilters,
+  titleCase,
+} from '../../services/catalogue/catalogue.service';
+import { CatalogueHeaderComponent } from '../catalogue-header/catalogue-header.component';
 
 /** Ready-made range. null = no limit on that side. */
 interface Range {
@@ -34,26 +35,9 @@ interface Range {
   max: number | null;
 }
 
-const SAVED_ITEMS_KEY = 'savedItems'; // same key as Product Search and Cart
 const VIEW_KEY = 'catalogueView';
-const MAX_ITEMS = 50; // same limit as the server
 const PAGE_SIZE = 24; // full rows with 2 and with 3 columns
 const NO_LIMIT = 999999; // the server needs both ends of the weight range
-
-const noFilters = (): Filters => ({
-  category: null,
-  sub: null,
-  karats: [],
-  wtMin: null,
-  wtMax: null,
-  priceMin: null,
-  priceMax: null,
-});
-
-const titleCase = (s: unknown) =>
-  String(s ?? '')
-    .toLowerCase()
-    .replace(/\b\w/g, (c) => c.toUpperCase());
 
 const toOptions = (list: string[] = []) =>
   list.map((value) => ({ label: titleCase(value), value }));
@@ -63,8 +47,9 @@ const toOptions = (list: string[] = []) =>
   imports: [
     NgTemplateOutlet,
     FormsModule,
+    RouterLink,
+    CatalogueHeaderComponent,
     ButtonModule,
-    Dialog,
     Drawer,
     InputTextModule,
     PaginatorModule,
@@ -72,11 +57,9 @@ const toOptions = (list: string[] = []) =>
   ],
   templateUrl: './catalogue.component.html',
 })
-export class CatalogueComponent implements OnInit {
+export class CatalogueComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
-  private auth = inject(AuthService);
-  private customerCart = inject(CustomerCartService);
-  private messages = inject(MessageService);
+  readonly cat = inject(CatalogueService); // selection, prices, place in the list
 
   readonly pageSize = PAGE_SIZE;
   readonly chipOn = 'border-emerald-800 bg-emerald-800 text-white';
@@ -105,16 +88,13 @@ export class CatalogueComponent implements OnInit {
   ];
 
   // ---------- Filters ----------
-  filters = signal<Filters>(noFilters());
-  sort = signal('best');
-  page = signal(1);
+  private filters = this.cat.filters;
 
   categories = signal<{ label: string; value: string }[]>([]);
   karats = signal<number[]>([]);
   private allSubs = signal<string[]>([]);
-  private categorySubs = signal<string[] | null>(null);
   readonly subCategories = computed(() =>
-    toOptions(this.categorySubs() ?? this.allSubs()),
+    toOptions(this.cat.subCategories() ?? this.allSubs()),
   );
 
   readonly filterCount = computed(() => {
@@ -129,8 +109,6 @@ export class CatalogueComponent implements OnInit {
   });
 
   // ---------- Products ----------
-  products = signal<any[]>([]);
-  total = signal(0);
   loading = signal(true);
   failed = signal(false);
   imageFailed = signal<Set<string>>(new Set());
@@ -139,27 +117,15 @@ export class CatalogueComponent implements OnInit {
   view = signal<'grid' | 'list'>(
     localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid',
   );
-  isDark = signal(localStorage.getItem('theme') === 'dark');
   filtersOpen = signal(false);
-  selectionOpen = signal(false);
-  detail = signal<any | null>(null);
-  searching = signal(false);
-
-  // ---------- Selection ----------
-  selected = signal<any[]>(this.readSelection());
-  private readonly selectedCodes = computed(
-    () => new Set(this.selected().map((i) => i.jewel_code)),
-  );
-  readonly selectedTotal = computed(() =>
-    this.selected().reduce((sum, i) => sum + this.priceOf(i), 0),
-  );
-  sending = signal(false);
-  private sentItems = signal<any[] | null>(null);
-  readonly selectionSent = computed(() => this.sentItems() === this.selected());
 
   private reload = new Subject<void>();
 
   constructor() {
+    this.cat.start();
+    // Back from a product: same place in the list
+    afterNextRender(() => window.scrollTo({ top: this.cat.scrollY }));
+
     // Waits a moment, and a newer request cancels the older one
     this.reload
       .pipe(
@@ -176,10 +142,10 @@ export class CatalogueComponent implements OnInit {
         takeUntilDestroyed(),
       )
       .subscribe((res) => {
-        this.products.set(res.data ?? []);
-        this.total.set(res.total ?? 0);
-        this.page.set(res.page ?? 1);
-        this.categorySubs.set(res.meta?.subCategories ?? null);
+        this.cat.products.set(res.data ?? []);
+        this.cat.total.set(res.total ?? 0);
+        this.cat.page.set(res.page ?? 1);
+        this.cat.subCategories.set(res.meta?.subCategories ?? null);
         this.loading.set(false);
       });
   }
@@ -196,12 +162,16 @@ export class CatalogueComponent implements OnInit {
     this.load();
   }
 
+  ngOnDestroy() {
+    this.cat.scrollY = window.scrollY;
+  }
+
   // =====================================================================
   // Filters
   // =====================================================================
-  setFilter(change: Partial<Filters>) {
+  setFilter(change: Partial<CatalogueFilters>) {
     this.filters.update((f) => ({ ...f, ...change }));
-    this.page.set(1);
+    this.cat.page.set(1);
     this.load();
   }
 
@@ -251,13 +221,13 @@ export class CatalogueComponent implements OnInit {
   }
 
   setSort(value: string) {
-    this.sort.set(value);
-    this.page.set(1);
+    this.cat.sort.set(value);
+    this.cat.page.set(1);
     this.load();
   }
 
   onPage(e: PaginatorState) {
-    this.page.set((e.page ?? 0) + 1);
+    this.cat.page.set((e.page ?? 0) + 1);
     this.load();
     window.scrollTo({ top: 0 });
   }
@@ -272,9 +242,9 @@ export class CatalogueComponent implements OnInit {
   private queryParams(): Record<string, string | number> {
     const f = this.filters();
     const p: Record<string, string | number> = {
-      page: this.page(),
+      page: this.cat.page(),
       limit: PAGE_SIZE,
-      sort: this.sort(),
+      sort: this.cat.sort(),
     };
     if (f.category) p['category'] = f.category;
     if (f.sub) p['sub_category'] = f.sub;
@@ -292,177 +262,8 @@ export class CatalogueComponent implements OnInit {
     return p;
   }
 
-  // =====================================================================
-  // Search by tag number
-  // =====================================================================
-  searchTag(input: HTMLInputElement) {
-    const code = input.value.trim().toUpperCase();
-    if (!code || this.searching()) return;
-    this.searching.set(true);
-    this.api.getGatiProduct(code).subscribe({
-      next: (res) => {
-        this.searching.set(false);
-        const item = res?.data?.[0];
-        if (!item) {
-          this.toast('warn', 'Not found', `No product found for ${code}`);
-          return;
-        }
-        input.value = '';
-        input.blur(); // closes the phone keyboard
-        this.detail.set(item);
-      },
-      error: () => {
-        this.searching.set(false);
-        this.toast('error', 'Failed', 'Could not search. Please try again.');
-      },
-    });
-  }
-
-  // =====================================================================
-  // Selection (same storage and API as Product Search / Cart)
-  // =====================================================================
-  isSelected(code: string) {
-    return this.selectedCodes().has(code);
-  }
-
-  toggleSelect(item: any) {
-    const now = this.selected();
-    if (this.isSelected(item.jewel_code)) {
-      this.saveSelection(now.filter((i) => i.jewel_code !== item.jewel_code));
-    } else if (now.length >= MAX_ITEMS) {
-      this.toast(
-        'warn',
-        'Limit reached',
-        `You can select ${MAX_ITEMS} pieces.`,
-      );
-    } else {
-      this.saveSelection([
-        ...now,
-        { ...item, final_price: this.grandTotal(item) },
-      ]);
-    }
-  }
-
-  private saveSelection(items: any[]) {
-    this.selected.set(items);
-    this.customerCart.sync(items);
-    try {
-      localStorage.setItem(SAVED_ITEMS_KEY, JSON.stringify(items));
-    } catch {
-      /* storage full or blocked: the selection is still saved on the server */
-    }
-  }
-
-  private readSelection(): any[] {
-    try {
-      const items = JSON.parse(localStorage.getItem(SAVED_ITEMS_KEY) ?? '[]');
-      return Array.isArray(items) ? items : [];
-    } catch {
-      return [];
-    }
-  }
-
-  /** Same as "Mark Selection" in the cart: saves it and alerts the store */
-  sendSelection() {
-    const items = this.selected();
-    if (!items.length || this.sending()) return;
-    this.sending.set(true);
-    this.customerCart.send(items).subscribe({
-      next: () => {
-        this.sending.set(false);
-        this.sentItems.set(items);
-        this.toast(
-          'success',
-          'Selection sent',
-          'Our team will contact you soon.',
-        );
-      },
-      error: (err) => {
-        this.sending.set(false);
-        this.toast(
-          'error',
-          'Not sent',
-          err?.error?.message ||
-            'Could not send your selection. Please try again.',
-        );
-      },
-    });
-  }
-
-  // =====================================================================
-  // Product text and price
-  // =====================================================================
-  name(p: any): string {
-    return titleCase(p.product_category || p.sub_category);
-  }
-
-  karat(p: any): string {
-    return p.material ? `${p.material}K` : '';
-  }
-
-  /** e.g. "18K White · 59.976 g" */
-  spec(p: any): string {
-    return [
-      [this.karat(p), titleCase(p.metal)].filter(Boolean).join(' '),
-      p.net_wt ? `${p.net_wt} g` : '',
-    ]
-      .filter(Boolean)
-      .join(' · ');
-  }
-
-  /** Rows of the details popup; empty ones are left out */
-  detailRows(p: any): { label: string; value: string }[] {
-    const dia = this.sum(p.diamonds, 'diamond_weight');
-    const stone = this.sum(p.stones, 'stone_weight');
-    return [
-      { label: 'Type', value: titleCase(p.sub_category) },
-      { label: 'Purity', value: this.karat(p) },
-      { label: 'Metal colour', value: titleCase(p.metal) },
-      { label: 'Net weight', value: p.net_wt ? `${p.net_wt} g` : '' },
-      { label: 'Gross weight', value: p.gross_wt ? `${p.gross_wt} g` : '' },
-      { label: 'Diamond weight', value: dia ? `${dia.toFixed(2)} ct` : '' },
-      { label: 'Stone weight', value: stone ? `${stone.toFixed(2)} ct` : '' },
-      { label: 'Collection', value: titleCase(p.collection) },
-    ].filter((r) => r.value);
-  }
-
-  isSold(p: any): boolean {
-    return p.item_status === 'Sold';
-  }
-
-  imageUrl(p: any): string {
-    return (
-      p.product_image_url ||
-      `${environment.SYNC_IMAGE_URL}/${encodeURIComponent(p.jewel_code)}.jpg`
-    );
-  }
   onImageError(code: string) {
     this.imageFailed.update((s) => new Set(s).add(code));
-  }
-
-  rupees(n: number): string {
-    return '₹' + Math.round(n || 0).toLocaleString('en-IN');
-  }
-
-  /** Selected pieces keep the price they were selected at */
-  priceOf(p: any): number {
-    return p.final_price ?? this.grandTotal(p);
-  }
-
-  /** Metal + diamonds + stones + making + 3% GST (same maths as Product Search) */
-  grandTotal(p: any): number {
-    const material =
-      (p.metal_amt || 0) +
-      this.sum(p.diamonds, 'diamond_amount') +
-      this.sum(p.stones, 'stone_sale_amount');
-    const making = p.making_charge
-      ? (material * p.making_charge) / 100
-      : p.making_amt || 0;
-    return Math.round((material + making) * 1.03 * 100) / 100;
-  }
-
-  private sum(rows: any[] | undefined, key: string): number {
-    return (rows ?? []).reduce((t, r) => t + (r[key] || 0), 0);
   }
 
   // =====================================================================
@@ -471,20 +272,5 @@ export class CatalogueComponent implements OnInit {
   setView(view: 'grid' | 'list') {
     this.view.set(view);
     localStorage.setItem(VIEW_KEY, view);
-  }
-
-  toggleTheme() {
-    const dark = !this.isDark();
-    this.isDark.set(dark);
-    document.documentElement.classList.toggle('my-app-dark', dark);
-    localStorage.setItem('theme', dark ? 'dark' : 'light');
-  }
-
-  logOut() {
-    this.auth.logout();
-  }
-
-  private toast(severity: string, summary: string, detail: string) {
-    this.messages.add({ severity, summary, detail });
   }
 }
