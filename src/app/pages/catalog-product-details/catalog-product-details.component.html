@@ -1,7 +1,7 @@
 <!-- Customer: one product, no discount -->
-<app-catalogue-header></app-catalogue-header>
+<app-catalogue-header />
 
-<main class="mx-auto max-w-[1200px] px-4 py-5 pb-28 lg:px-6 lg:pb-8">
+<main class="mx-auto max-w-[1400px] px-3 sm:px-4 py-5 pb-28 lg:px-6 md:pb-8">
   <a
     routerLink="/catalogue"
     class="mb-4 inline-flex h-9 items-center gap-2 text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-300"
@@ -10,7 +10,9 @@
   </a>
 
   @if (state() === "loading") {
-    <div class="grid animate-pulse gap-6 lg:grid-cols-2">
+    <div
+      class="grid animate-pulse gap-4 md:grid-cols-[210px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]"
+    >
       <div class="aspect-square rounded-xl bg-zinc-100 dark:bg-zinc-800"></div>
       <div class="flex flex-col gap-3">
         <div class="h-7 w-2/3 rounded bg-zinc-100 dark:bg-zinc-800"></div>
@@ -34,9 +36,12 @@
     </div>
   } @else {
     @let p = item();
-    <div class="grid items-start gap-6 lg:grid-cols-2">
+    @let b = price();
+    <div
+      class="grid items-start gap-4 md:grid-cols-[210px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[400px_minmax(0,1fr)]"
+    >
       <!-- ================= PHOTO AND VIDEOS ================= -->
-      <section class="min-w-0 lg:sticky lg:top-[84px]" aria-label="Photos">
+      <section class="rk-box min-w-0 p-3 sm:p-4" aria-label="Photos">
         <div class="rk-pic aspect-square w-full !rounded-xl">
           @if (shown(); as m) {
             @if (m.type === "image") {
@@ -95,18 +100,301 @@
         }
       </section>
 
-      <!-- ================= DETAILS ================= -->
-      <section class="min-w-0">
-        <p class="text-sm text-muted dark:text-zinc-300">{{ p.jewel_code }}</p>
-        <h1 class="mt-0.5 text-2xl font-semibold">{{ cat.name(p) }}</h1>
-        <p class="mt-3 text-3xl font-semibold">
-          {{ cat.rupees(price().total) }}
-        </p>
-        <p class="text-sm text-muted dark:text-zinc-300">Price with 3% GST</p>
+      <!-- ================= DETAILS AND PRICE ================= -->
+      <section class="rk-box min-w-0 p-3 sm:p-4">
+        <div class="flex items-start justify-between gap-3">
+          <h1 class="text-lg leading-snug font-semibold">{{ title() }}</h1>
+          <span class="rk-pill is-blue shrink-0">{{ p.jewel_code }}</span>
+        </div>
+        <div class="mt-2 flex flex-wrap gap-2">
+          @if (p.gross_wt) {
+            <span class="rk-pill"
+              ><i class="pi pi-gauge !text-xs"></i> Gross wt:
+              {{ p.gross_wt }} Gms</span
+            >
+          }
+          @if (p.purity) {
+            <span class="rk-pill"
+              ><i class="pi pi-verified !text-xs"></i> Purity:
+              {{ p.purity }}%</span
+            >
+          }
+          @if (p.gender) {
+            <span class="rk-pill"
+              ><i class="pi pi-user !text-xs"></i>
+              {{ p.gender | titlecase }}</span
+            >
+          }
+          @if (p.hsn_no) {
+            <span class="rk-pill"
+              ><i class="pi pi-barcode !text-xs"></i> HSN: {{ p.hsn_no }}</span
+            >
+          }
+        </div>
 
-        <!-- Stays at the bottom of the screen on phone and tablet -->
+        <!-- Price table -->
         <div
-          class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 p-3 backdrop-blur-md lg:static lg:mt-5 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none dark:border-zinc-700 dark:bg-zinc-900/90 lg:dark:bg-transparent"
+          class="mt-3 overflow-x-auto rounded-xl border border-line dark:border-zinc-700"
+        >
+          <table
+            class="w-full border-collapse text-left text-xs sm:text-[13px]"
+          >
+            <thead>
+              <tr class="text-muted dark:text-zinc-300 [&>th]:font-medium">
+                <th class="px-2 py-2.5">Component</th>
+                <th class="px-0.5 py-2 text-center sm:px-1.5">Wt.</th>
+                <th class="px-1.5 py-2 text-center max-sm:hidden">Pcs.</th>
+                <th class="px-1.5 py-2 text-center max-sm:hidden">
+                  Size/Shape
+                </th>
+                <th class="px-0.5 py-2 text-center sm:px-1.5">Rate</th>
+                <th class="px-1.5 py-2 text-center max-sm:hidden">Qlty</th>
+                <th class="px-2 py-2.5 text-right">Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- A: metal and making -->
+              <tr
+                class="cursor-pointer bg-zinc-100 select-none hover:bg-zinc-200/70 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                role="button"
+                tabindex="0"
+                [attr.aria-expanded]="metalOpen()"
+                (click)="metalOpen.set(!metalOpen())"
+                (keydown.enter)="metalOpen.set(!metalOpen())"
+              >
+                <td class="px-2 py-2.5 whitespace-nowrap">
+                  <i
+                    class="pi !text-[10px] sm:mr-1 sm:!text-xs"
+                    [class]="
+                      metalOpen() ? 'pi-chevron-down' : 'pi-chevron-right'
+                    "
+                  ></i>
+                  Metal(A)
+                </td>
+                <td class="px-0.5 py-2 text-center sm:px-1.5">
+                  {{ p.net_wt }} Gms
+                </td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                <td class="px-0.5 py-2 text-center sm:px-1.5">
+                  {{ p.metal_rate ? money(p.metal_rate) + "/-" : "-" }}
+                </td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">
+                  {{ cat.karat(p) || "-" }}
+                </td>
+                <td class="px-2 py-2.5 text-right">
+                  {{ money(b.metal + b.making) }}/-
+                </td>
+              </tr>
+              @if (metalOpen()) {
+                <tr class="text-muted dark:text-zinc-300">
+                  <td class="py-2 pr-1.5 pl-4 sm:pl-7">Net wt.</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ p.net_wt }} Gms
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ p.metal_rate ? money(p.metal_rate) + "/-" : "-" }}
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">
+                    {{ cat.karat(p) || "-" }}
+                  </td>
+                  <td class="px-2 py-2 text-right">{{ money(b.metal) }}/-</td>
+                </tr>
+                <tr class="text-muted dark:text-zinc-300">
+                  <td class="py-2 pr-1.5 pl-4 sm:pl-7">Making</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">-</td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{
+                      p.making_charge
+                        ? p.making_charge + "%"
+                        : b.making
+                          ? "Fixed"
+                          : "-"
+                    }}
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-2 py-2 text-right">{{ money(b.making) }}/-</td>
+                </tr>
+              }
+
+              <!-- B: diamonds -->
+              @if (b.diamonds) {
+                <tr
+                  class="cursor-pointer bg-zinc-100 select-none hover:bg-zinc-200/70 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="diamondsOpen()"
+                  (click)="diamondsOpen.set(!diamondsOpen())"
+                  (keydown.enter)="diamondsOpen.set(!diamondsOpen())"
+                >
+                  <td class="px-2 py-2.5 whitespace-nowrap">
+                    <i
+                      class="pi !text-[10px] sm:mr-1 sm:!text-xs"
+                      [class]="
+                        diamondsOpen() ? 'pi-chevron-down' : 'pi-chevron-right'
+                      "
+                    ></i>
+                    Dia.(B)
+                  </td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ carat(b.diamondWt) }} Cts
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">
+                    {{ b.diamondPcs || "-" }}
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ b.diamondWt ? money(b.diamonds / b.diamondWt) : "-"
+                    }}<span class="block text-xs text-muted dark:text-zinc-300"
+                      >avg</span
+                    >
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-2 py-2.5 text-right">
+                    {{ money(b.diamonds) }}/-
+                  </td>
+                </tr>
+                @if (diamondsOpen()) {
+                  @for (d of p.diamonds; track $index) {
+                    <tr class="text-muted dark:text-zinc-300">
+                      <td class="py-2 pr-1.5 pl-4 sm:pl-7">
+                        Dia {{ $index + 1
+                        }}<span class="block text-xs sm:hidden">{{
+                          join(d.size, d.shape, d.colour, d.clarity)
+                        }}</span>
+                      </td>
+                      <td class="px-0.5 py-2 text-center sm:px-1.5">
+                        {{
+                          d.diamond_weight
+                            ? carat(d.diamond_weight) + " Cts"
+                            : "-"
+                        }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">
+                        {{ d.diamond_pieces || "-" }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">
+                        {{ join(d.size, d.shape) || "-" }}
+                      </td>
+                      <td class="px-0.5 py-2 text-center sm:px-1.5">
+                        {{ d.diamond_rate ? money(d.diamond_rate) : "-" }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">
+                        {{ join(d.colour, d.clarity) || "-" }}
+                      </td>
+                      <td class="px-2 py-2 text-right">
+                        {{ money(d.diamond_amount) }}/-
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+
+              <!-- C: colour stones -->
+              @if (b.stones) {
+                <tr
+                  class="cursor-pointer bg-zinc-100 select-none hover:bg-zinc-200/70 dark:bg-zinc-800 dark:hover:bg-zinc-700"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-expanded]="stonesOpen()"
+                  (click)="stonesOpen.set(!stonesOpen())"
+                  (keydown.enter)="stonesOpen.set(!stonesOpen())"
+                >
+                  <td class="px-2 py-2.5 whitespace-nowrap">
+                    <i
+                      class="pi !text-[10px] sm:mr-1 sm:!text-xs"
+                      [class]="
+                        stonesOpen() ? 'pi-chevron-down' : 'pi-chevron-right'
+                      "
+                    ></i>
+                    Stone(C)
+                  </td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ carat(b.stoneWt) }} Cts
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">
+                    {{ b.stonePcs || "-" }}
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-0.5 py-2 text-center sm:px-1.5">
+                    {{ b.stoneWt ? money(b.stones / b.stoneWt) : "-"
+                    }}<span class="block text-xs text-muted dark:text-zinc-300"
+                      >avg</span
+                    >
+                  </td>
+                  <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                  <td class="px-2 py-2.5 text-right">
+                    {{ money(b.stones) }}/-
+                  </td>
+                </tr>
+                @if (stonesOpen()) {
+                  @for (s of p.stones; track $index) {
+                    <tr class="text-muted dark:text-zinc-300">
+                      <td class="py-2 pr-1.5 pl-4 sm:pl-7">
+                        {{ s.stone_type || "Stone " + ($index + 1) }}
+                      </td>
+                      <td class="px-0.5 py-2 text-center sm:px-1.5">
+                        {{
+                          s.stone_weight ? carat(s.stone_weight) + " Cts" : "-"
+                        }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">
+                        {{ s.stone_pieces || "-" }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                      <td class="px-0.5 py-2 text-center sm:px-1.5">
+                        {{ s.stone_rate ? money(s.stone_rate) : "-" }}
+                      </td>
+                      <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                      <td class="px-2 py-2 text-right">
+                        {{ money(s.stone_sale_amount) }}/-
+                      </td>
+                    </tr>
+                  }
+                }
+              }
+
+              <tr class="bg-emerald-100 font-semibold dark:bg-[#1c3355]">
+                <td class="px-2 py-2.5" colspan="2">Subtotal (A+B+C)</td>
+                <td class="px-2 py-2.5 text-right" colspan="5">
+                  {{ money(b.subtotal) }}/-
+                </td>
+              </tr>
+              <tr>
+                <td class="px-2 py-2.5 font-semibold">GST</td>
+                <td class="px-0.5 py-2 text-center sm:px-1.5">-</td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                <td class="px-0.5 py-2 text-center sm:px-1.5">3%</td>
+                <td class="px-1.5 py-2 text-center max-sm:hidden">-</td>
+                <td class="px-2 py-2.5 text-right">₹{{ money(b.gst) }}</td>
+              </tr>
+              <tr class="bg-zinc-200 font-semibold dark:bg-zinc-700">
+                <td class="px-2 py-3" colspan="2">
+                  RKJ Price
+                  <span
+                    class="block text-xs font-normal text-emerald-800 dark:text-emerald-200"
+                    >(Inc. GST)</span
+                  >
+                </td>
+                <td
+                  class="px-2 py-3 text-right text-base sm:text-lg"
+                  colspan="5"
+                >
+                  {{ money(b.total) }}/-
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Stays at the bottom of the screen on phone -->
+        <div
+          class="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white/90 p-3 backdrop-blur-md md:static md:mt-4 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none dark:border-zinc-700 dark:bg-zinc-900/90 md:dark:bg-transparent"
         >
           @if (cat.isSold(p) && !cat.isSelected(p.jewel_code)) {
             <span class="rk-pill is-red">This piece is sold</span>
@@ -134,171 +422,7 @@
             </button>
           }
         </div>
-
-        <!-- Product information -->
-        <h2 class="rk-box-title mt-6 mb-2">Product details</h2>
-        <dl
-          class="rk-box grid grid-cols-2 gap-x-4 gap-y-3.5 p-4 sm:grid-cols-3"
-        >
-          @for (f of facts(); track f.label) {
-            <div class="min-w-0">
-              <dt class="text-[13px] text-muted dark:text-zinc-300">
-                {{ f.label }}
-              </dt>
-              <dd class="text-[15px] font-medium break-words">{{ f.value }}</dd>
-            </div>
-          }
-        </dl>
-
-        <!-- Price of every part -->
-        <h2 class="rk-box-title mt-6 mb-2">Price breakup</h2>
-        <div class="rk-box overflow-hidden text-sm">
-          <ng-container
-            [ngTemplateOutlet]="line"
-            [ngTemplateOutletContext]="{
-              name: 'Metal',
-              info: cat.spec(p),
-              rate: rate(p.metal_rate, 'g'),
-              amount: price().metal,
-            }"
-          />
-          @if (price().diamonds) {
-            <button
-              type="button"
-              (click)="diamondsOpen.set(!diamondsOpen())"
-              [attr.aria-expanded]="diamondsOpen()"
-              class="block w-full cursor-pointer text-left hover:bg-soft dark:hover:bg-zinc-800"
-            >
-              <ng-container
-                [ngTemplateOutlet]="line"
-                [ngTemplateOutletContext]="{
-                  name: 'Diamonds',
-                  info: weightAndPieces(price().diamondWt, price().diamondPcs),
-                  rate: '',
-                  amount: price().diamonds,
-                  open: diamondsOpen(),
-                }"
-              />
-            </button>
-            @if (diamondsOpen()) {
-              @for (d of p.diamonds; track $index) {
-                <ng-container
-                  [ngTemplateOutlet]="line"
-                  [ngTemplateOutletContext]="{
-                    name: diamondText(d) || 'Diamond',
-                    info: weightAndPieces(d.diamond_weight, d.diamond_pieces),
-                    rate: rate(d.diamond_rate, 'ct'),
-                    amount: d.diamond_amount,
-                    sub: true,
-                  }"
-                />
-              }
-            }
-          }
-          @if (price().stones) {
-            <button
-              type="button"
-              (click)="stonesOpen.set(!stonesOpen())"
-              [attr.aria-expanded]="stonesOpen()"
-              class="block w-full cursor-pointer text-left hover:bg-soft dark:hover:bg-zinc-800"
-            >
-              <ng-container
-                [ngTemplateOutlet]="line"
-                [ngTemplateOutletContext]="{
-                  name: 'Stones',
-                  info: weightAndPieces(price().stoneWt, price().stonePcs),
-                  rate: '',
-                  amount: price().stones,
-                  open: stonesOpen(),
-                }"
-              />
-            </button>
-            @if (stonesOpen()) {
-              @for (s of p.stones; track $index) {
-                <ng-container
-                  [ngTemplateOutlet]="line"
-                  [ngTemplateOutletContext]="{
-                    name: s.stone_type || 'Stone',
-                    info: weightAndPieces(s.stone_weight, s.stone_pieces),
-                    rate: rate(s.stone_rate, 'ct'),
-                    amount: s.stone_sale_amount,
-                    sub: true,
-                  }"
-                />
-              }
-            }
-          }
-          <ng-container
-            [ngTemplateOutlet]="line"
-            [ngTemplateOutletContext]="{
-              name: 'Making',
-              info: '',
-              rate: p.making_charge ? p.making_charge + '%' : '',
-              amount: price().making,
-            }"
-          />
-          <div class="bg-soft dark:bg-zinc-800">
-            <ng-container
-              [ngTemplateOutlet]="line"
-              [ngTemplateOutletContext]="{
-                name: 'Subtotal',
-                info: '',
-                rate: '',
-                amount: price().subtotal,
-              }"
-            />
-            <ng-container
-              [ngTemplateOutlet]="line"
-              [ngTemplateOutletContext]="{
-                name: 'GST',
-                info: '',
-                rate: '3%',
-                amount: price().gst,
-              }"
-            />
-            <div
-              class="flex items-center justify-between px-4 py-3.5 text-base font-semibold"
-            >
-              <span>Total price</span>
-              <span>{{ cat.rupees(price().total) }}</span>
-            </div>
-          </div>
-        </div>
       </section>
     </div>
   }
 </main>
-
-<!-- One line of the price breakup -->
-<ng-template
-  #line
-  let-name="name"
-  let-info="info"
-  let-rate="rate"
-  let-amount="amount"
-  let-open="open"
-  let-sub="sub"
->
-  <span
-    class="flex items-center gap-3 border-b border-line px-4 py-3 dark:border-zinc-700"
-    [class.pl-8]="sub"
-  >
-    <span class="min-w-0 flex-1">
-      <span class="block" [class.font-medium]="!sub">
-        {{ name }}
-        @if (open !== undefined) {
-          <i
-            class="pi ml-1 !text-xs"
-            [class]="open ? 'pi-chevron-up' : 'pi-chevron-down'"
-          ></i>
-        }
-      </span>
-      @if (info || rate) {
-        <span class="block text-[13px] text-muted dark:text-zinc-300">
-          {{ info }}{{ info && rate ? " · " : "" }}{{ rate }}
-        </span>
-      }
-    </span>
-    <span [class.font-medium]="!sub">{{ cat.rupees(amount) }}</span>
-  </span>
-</ng-template>

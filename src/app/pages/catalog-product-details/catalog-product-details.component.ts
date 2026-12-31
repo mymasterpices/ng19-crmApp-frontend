@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { TitleCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap, tap } from 'rxjs';
@@ -21,7 +21,7 @@ import { CatalogueHeaderComponent } from '../catalogue-header/catalogue-header.c
 @Component({
   selector: 'app-catalog-product-details',
   imports: [
-    NgTemplateOutlet,
+    TitleCasePipe,
     RouterLink,
     ButtonModule,
     ImageModule,
@@ -58,22 +58,17 @@ export class CatalogProductDetailsComponent {
 
   // ---------- Price ----------
   readonly price = computed(() => this.cat.breakup(this.item() ?? {}));
+  metalOpen = signal(false);
   diamondsOpen = signal(false);
   stonesOpen = signal(false);
 
-  readonly facts = computed(() => {
+  /** "Diamond Necklace - Wreth" */
+  readonly title = computed(() => {
     const p = this.item();
-    if (!p) return [];
-    return [
-      { label: 'Type', value: titleCase(p.sub_category) },
-      { label: 'Purity', value: this.cat.karat(p) },
-      { label: 'Metal colour', value: titleCase(p.metal) },
-      { label: 'Net weight', value: p.net_wt ? `${p.net_wt} g` : '' },
-      { label: 'Gross weight', value: p.gross_wt ? `${p.gross_wt} g` : '' },
-      { label: 'Collection', value: titleCase(p.collection) },
-      { label: 'For', value: titleCase(p.gender) },
-      { label: 'Certificate no.', value: p.certificate_no },
-    ].filter((f) => f.value);
+    if (!p) return '';
+    const name = this.cat.name(p);
+    const sub = titleCase(p.sub_category);
+    return sub && sub !== name ? `${name} - ${sub}` : name;
   });
 
   constructor() {
@@ -113,6 +108,7 @@ export class CatalogProductDetailsComponent {
     this.imageFailed.set(false);
     this.videos.set([]);
     this.mediaIndex.set(0);
+    this.metalOpen.set(false);
     this.diamondsOpen.set(false);
     this.stonesOpen.set(false);
     window.scrollTo({ top: 0 });
@@ -122,24 +118,20 @@ export class CatalogProductDetailsComponent {
     window.location.reload();
   }
 
+  /** 14917200 -> "1,49,17,200.00" */
+  money(n: number): string {
+    return (n || 0).toLocaleString('en-IN', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  }
+
   carat(n: number): string {
-    return `${+(n || 0).toFixed(3)} ct`;
+    return `${+(n || 0).toFixed(3)}`;
   }
 
-  /** "2.31 ct · 41 pcs" */
-  weightAndPieces(weight: number, pieces: number): string {
-    return [weight ? this.carat(weight) : '', pieces ? `${pieces} pcs` : '']
-      .filter(Boolean)
-      .join(' · ');
-  }
-
-  /** "RD · 11-14 · G-H · VS" */
-  diamondText(d: any): string {
-    return [d.shape, d.size, d.colour, d.clarity].filter(Boolean).join(' · ');
-  }
-
-  /** Per-gram or per-carat rate; empty when it is not known */
-  rate(value: number, unit: string): string {
-    return value ? `${this.cat.rupees(value)} / ${unit}` : '';
+  /** "11-14 | RD"; empty parts are left out */
+  join(...parts: string[]): string {
+    return parts.filter(Boolean).join(' | ');
   }
 }
