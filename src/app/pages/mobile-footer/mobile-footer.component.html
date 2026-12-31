@@ -1,15 +1,9 @@
-<div class="card hidden max-md:block">
+<div class="hidden max-md:block">
   @if (!isSalesUser) {
-    <p-toolbar
-      [style]="{
-        'border-radius': '3rem',
-        padding: '.8rem',
-        backdropFilter: 'blur(10px)',
-        background: 'rgba(254,254,254,0.02)',
-      }"
-      class="fixed bottom-2 left-1/2 -translate-x-1/2 w-11/12 z-30 border border-slate-300 dark:border-slate-700 rounded-full"
+    <div
+      class="fixed bottom-2 left-1/2 -translate-x-1/2 w-auto z-30 flex justify-start items-center gap-1 border border-slate-300 dark:border-slate-700 backdrop-blur-sm p-1 rounded-full"
     >
-      <div class="flex items-center justify-between w-full gap-0">
+      <div class="flex items-center justify-between w-full gap-5">
         <p-button
           icon="pi pi-video"
           text
@@ -56,17 +50,11 @@
           [rounded]="true"
         />
       </div>
-    </p-toolbar>
+    </div>
   } @else {
     <div class="flex justify-between gap-2">
-      <p-toolbar
-        [style]="{
-          'border-radius': '3rem',
-          padding: '.8rem',
-          backdropFilter: 'blur(10px)',
-          background: 'rgba(254,254,254,0.02)',
-        }"
-        class="fixed bottom-2 left-1/2 -translate-x-1/2 w-11/12 z-30 w-"
+      <div
+        class="fixed bottom-2 left-1/2 -translate-x-1/2 w-auto z-30 flex justify-start items-center gap-1 border border-slate-300 dark:border-slate-700 backdrop-blur-sm p-1 rounded-full"
       >
         <div class="flex items-center justify-center w-full gap-5">
           <p-button
@@ -96,7 +84,7 @@
             [rounded]="true"
           />
         </div>
-      </p-toolbar>
+      </div>
     </div>
   }
 </div>

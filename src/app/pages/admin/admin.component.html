@@ -1,9 +1,11 @@
-<div class="antialiased bg-zinc-50 dark:bg-slate-900">
+<div class="bg-zinc-50 dark:bg-slate-900">
   <nav
-    class="border-b p-1 dark:border-slate-700 fixed left-0 right-0 top-0 z-50 backdrop-blur-sm bg-opacity-30 dark:bg-opacity-30 m-2 border-1 border-slate-200 rounded-full"
+    class="dark:border-slate-700 fixed left-0 right-0 top-0 z-50 bg-opacity-30 dark:bg-opacity-30 m-2 rounded-full"
   >
     <div class="flex flex-wrap justify-between items-center">
-      <div class="flex justify-start items-center gap-1">
+      <div
+        class="flex justify-start items-center gap-1 border-1 border-slate-300 dark:border-slate-700 backdrop-blur-sm p-1 rounded-full"
+      >
         <p-button
           [icon]="drawerNavigation ? 'pi pi-times' : 'pi pi-bars'"
           class="md:hidden"
@@ -46,7 +48,7 @@
         />
       </div>
       <div
-        class="flex items-center lg:order-2 border border-slate-300 dark:border-slate-700 rounded-full p-1"
+        class="flex items-center lg:order-2 border border-slate-300 dark:border-slate-700 rounded-full backdrop-blur-sm p-1"
       >
         <div class="flex justify-between items-center gap-1 md:gap-3">
           @if (userRole === "superadmin") {
