@@ -172,7 +172,7 @@ export class OverviewComponent implements OnInit {
 
     //redirect to product search page if username is "Sales"
     if (this.userRole === 'customer') {
-      this.router.navigate(['/products/catalogue']);
+      this.router.navigate(['/catalogue']);
     } else if (this.userName === 'Sales') {
       this.router.navigate(['/products/product-search']);
     }

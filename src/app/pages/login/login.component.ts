@@ -88,9 +88,9 @@ export class LoginComponent implements OnInit {
           this.customerCart.loadMyCart().subscribe({
             next: (items) => {
               localStorage.setItem('savedItems', JSON.stringify(items));
-              this.router.navigate(['/products/catalogue']);
+              this.router.navigate(['/catalogue']);
             },
-            error: () => this.router.navigate(['/products/product-search']),
+            error: () => this.router.navigate(['/catalogue']),
           });
         } else {
           this.router.navigate(['/overview']);
