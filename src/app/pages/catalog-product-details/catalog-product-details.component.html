@@ -260,7 +260,10 @@
                 </tr>
                 @if (diamondsOpen()) {
                   @for (d of p.diamonds; track $index) {
-                    <tr class="text-muted dark:text-zinc-300">
+                    <tr
+                      class="text-muted dark:text-zinc-300"
+                      [class.font-bold]="centerpieces().has(d)"
+                    >
                       <td class="py-2 pr-1.5 pl-4 sm:pl-7">
                         Dia {{ $index + 1
                         }}<span class="block text-xs sm:hidden">{{
@@ -333,7 +336,10 @@
                 </tr>
                 @if (stonesOpen()) {
                   @for (s of p.stones; track $index) {
-                    <tr class="text-muted dark:text-zinc-300">
+                    <tr
+                      class="text-muted dark:text-zinc-300"
+                      [class.font-bold]="centerpieces().has(s)"
+                    >
                       <td class="py-2 pr-1.5 pl-4 sm:pl-7">
                         {{ s.stone_type || "Stone " + ($index + 1) }}
                       </td>

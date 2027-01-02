@@ -1245,6 +1245,29 @@ export class ViewDetailsComponent implements OnInit {
     });
   }
 
+  /** "Clear all" in the cart card: removes every item, after asking */
+  clearCart(): void {
+    this.confirmationService.confirm({
+      header: 'Clear cart',
+      message:
+        'Remove all items from the cart? Applied discounts will be lost too.',
+      icon: 'pi pi-exclamation-triangle',
+      rejectButtonProps: {
+        label: 'Cancel',
+        outlined: true,
+        severity: 'secondary',
+      },
+      acceptButtonProps: {
+        label: 'Clear all',
+        severity: 'danger',
+      },
+      accept: () => {
+        this.writeSaved([]);
+        this.getList();
+      },
+    });
+  }
+
   /** true when the list entry is the product currently open */
   isCurrent(code: string): boolean {
     return normCode(code) === normCode(this.currentItem()?.jewel_code);

@@ -62,6 +62,15 @@ export class CatalogProductDetailsComponent {
   diamondsOpen = signal(false);
   stonesOpen = signal(false);
 
+  /** Centerpiece rows, shown in bold: one for the diamonds, one for the stones */
+  readonly centerpieces = computed(() => {
+    const p = this.item();
+    return new Set<any>([
+      ...this.findCenterpiece(p?.diamonds, 'diamond_pieces', 'diamond_amount'),
+      ...this.findCenterpiece(p?.stones, 'stone_pieces', 'stone_sale_amount'),
+    ]);
+  });
+
   /** "Diamond Necklace - Wreth" */
   readonly title = computed(() => {
     const p = this.item();
@@ -99,6 +108,23 @@ export class CatalogProductDetailsComponent {
         takeUntilDestroyed(),
       )
       .subscribe((videos) => this.videos.set(videos));
+  }
+
+  /**
+   * Centerpiece = the row with a single piece and the highest price.
+   * Only when there is more than one row. Equal prices (a pair) are all marked,
+   * but not when every row is the same.
+   */
+  private findCenterpiece(
+    rows: any[] | undefined,
+    piecesKey: string,
+    priceKey: string,
+  ): any[] {
+    if (!rows || rows.length < 2) return [];
+    const single = rows.filter((r) => +r[piecesKey] === 1 && +r[priceKey] > 0);
+    const highest = Math.max(...single.map((r) => +r[priceKey]));
+    const found = single.filter((r) => +r[priceKey] === highest);
+    return found.length < rows.length ? found : [];
   }
 
   private reset(code: string) {

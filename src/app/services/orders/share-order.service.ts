@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as QRCode from 'qrcode';
+import QRCode from 'qrcode';
 import { environment } from '../../../environments/environment';
 
 @Injectable({

@@ -976,10 +976,25 @@
           ></i>
           <b class="text-base">Cart</b>
         </div>
-        <span class="text-xs text-gray-500 dark:text-gray-300">
-          {{ myChoiceList().length }}
-          {{ myChoiceList().length === 1 ? "item" : "items" }}
-        </span>
+        <div class="flex items-center gap-1">
+          <span
+            class="text-xs whitespace-nowrap text-gray-500 dark:text-gray-300"
+          >
+            {{ myChoiceList().length }}
+            {{ myChoiceList().length === 1 ? "item" : "items" }}
+          </span>
+          @if (myChoiceList().length > 0) {
+            <p-button
+              type="button"
+              label="Clear all"
+              severity="danger"
+              size="small"
+              [text]="true"
+              styleClass="!px-1.5 !py-1 whitespace-nowrap"
+              (onClick)="clearCart()"
+            />
+          }
+        </div>
       </div>
 
       <div class="max-h-72 overflow-y-auto flex flex-col gap-2">
