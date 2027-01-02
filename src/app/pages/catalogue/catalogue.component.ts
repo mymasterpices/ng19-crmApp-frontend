@@ -18,6 +18,7 @@ import { Drawer } from 'primeng/drawer';
 import { InputTextModule } from 'primeng/inputtext';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
+import { SliderModule } from 'primeng/slider';
 
 import { ApiService } from '../../services/api.service';
 import {
@@ -28,16 +29,22 @@ import {
 } from '../../services/catalogue/catalogue.service';
 import { CatalogueHeaderComponent } from '../catalogue-header/catalogue-header.component';
 
-/** Ready-made range. null = no limit on that side. */
-interface Range {
-  label: string;
-  min: number | null;
-  max: number | null;
-}
+/** Filters with a range slider */
+type SliderKey = 'metal' | 'price' | 'dia' | 'stone';
+type Bounds = { min: number; max: number };
+
+/** The two filter values behind each slider */
+const SLIDER_FIELDS = {
+  metal: ['wtMin', 'wtMax'],
+  price: ['priceMin', 'priceMax'],
+  dia: ['diaMin', 'diaMax'],
+  stone: ['stoneMin', 'stoneMax'],
+} as const;
 
 const VIEW_KEY = 'catalogueView';
 const PAGE_SIZE = 24; // full rows with 2 and with 3 columns
 const NO_LIMIT = 999999; // the server needs both ends of the weight range
+const CURVE = 3; // sliders move slowly at small values, where most pieces are
 
 const toOptions = (list: string[] = []) =>
   list.map((value) => ({ label: titleCase(value), value }));
@@ -54,6 +61,7 @@ const toOptions = (list: string[] = []) =>
     InputTextModule,
     PaginatorModule,
     SelectModule,
+    SliderModule,
   ],
   templateUrl: './catalogue.component.html',
 })
@@ -72,26 +80,12 @@ export class CatalogueComponent implements OnInit, OnDestroy {
     { label: 'Price: high to low', value: 'price_desc' },
     { label: 'Weight: light first', value: 'wt' },
   ];
-  readonly weightRanges: Range[] = [
-    { label: 'Under 5 g', min: null, max: 5 },
-    { label: '5 – 10 g', min: 5, max: 10 },
-    { label: '10 – 20 g', min: 10, max: 20 },
-    { label: '20 – 50 g', min: 20, max: 50 },
-    { label: 'Above 50 g', min: 50, max: null },
-  ];
-  readonly priceRanges: Range[] = [
-    { label: 'Under ₹50,000', min: null, max: 50000 },
-    { label: '₹50,000 – 1 Lakh', min: 50000, max: 100000 },
-    { label: '₹1 – 3 Lakh', min: 100000, max: 300000 },
-    { label: '₹3 – 5 Lakh', min: 300000, max: 500000 },
-    { label: 'Above ₹5 Lakh', min: 500000, max: null },
-  ];
-
   // ---------- Filters ----------
   private filters = this.cat.filters;
 
   categories = signal<{ label: string; value: string }[]>([]);
   karats = signal<number[]>([]);
+  metals = signal<string[]>([]);
   private allSubs = signal<string[]>([]);
   readonly subCategories = computed(() =>
     toOptions(this.cat.subCategories() ?? this.allSubs()),
@@ -103,10 +97,23 @@ export class CatalogueComponent implements OnInit, OnDestroy {
       f.category,
       f.sub,
       f.karats.length,
+      f.metals.length,
       f.wtMin ?? f.wtMax,
+      f.diaMin ?? f.diaMax,
+      f.stoneMin ?? f.stoneMax,
       f.priceMin ?? f.priceMax,
     ].filter((v) => v !== null && v !== 0).length;
   });
+
+  // ---------- Range sliders (the handles move from 0 to 100) ----------
+  bounds = signal<Record<SliderKey, Bounds> | null>(null);
+  private dragged = signal<Partial<Record<SliderKey, number[]>>>({});
+  private readonly handles = computed<Record<SliderKey, number[]>>(() => ({
+    metal: this.dragged().metal ?? this.handlesOf('metal'),
+    price: this.dragged().price ?? this.handlesOf('price'),
+    dia: this.dragged().dia ?? this.handlesOf('dia'),
+    stone: this.dragged().stone ?? this.handlesOf('stone'),
+  }));
 
   // ---------- Products ----------
   loading = signal(true);
@@ -156,6 +163,16 @@ export class CatalogueComponent implements OnInit, OnDestroy {
         this.categories.set(toOptions(res.categories));
         this.allSubs.set(res.sub_categories ?? []);
         this.karats.set(res.karats ?? []);
+        // "ranges" comes with the new backend; without it these filters stay hidden
+        if (res.ranges) {
+          this.metals.set(res.metals ?? []);
+          this.bounds.set({
+            metal: res.ranges.metalWt,
+            price: res.ranges.price,
+            dia: res.ranges.diamondWt,
+            stone: res.ranges.stoneWt,
+          });
+        }
       },
       error: (err) => console.error('Filters API Error:', err),
     });
@@ -188,35 +205,97 @@ export class CatalogueComponent implements OnInit, OnDestroy {
     });
   }
 
-  /** Same button again = remove that range */
-  setWeight(r: Range) {
-    const off = this.isWeight(r);
-    this.setFilter({ wtMin: off ? null : r.min, wtMax: off ? null : r.max });
-  }
-  isWeight(r: Range) {
-    return this.filters().wtMin === r.min && this.filters().wtMax === r.max;
-  }
-
-  setPrice(r: Range) {
-    const off = this.isPrice(r);
+  toggleMetal(metal: string) {
+    const now = this.filters().metals;
     this.setFilter({
-      priceMin: off ? null : r.min,
-      priceMax: off ? null : r.max,
+      metals: now.includes(metal)
+        ? now.filter((m) => m !== metal)
+        : [...now, metal],
     });
   }
-  isPrice(r: Range) {
-    return (
-      this.filters().priceMin === r.min && this.filters().priceMax === r.max
-    );
+
+  // ---------- Range sliders ----------
+  /** A handle at the very end means "no limit" on that side */
+  onSlide(key: SliderKey, values: number[] | undefined) {
+    const b = this.bounds()?.[key];
+    if (!b || !values) return;
+    const [from, to] = [Math.min(...values), Math.max(...values)];
+    this.dragged.update((d) => ({ ...d, [key]: [from, to] }));
+    const [min, max] = SLIDER_FIELDS[key];
+    this.setFilter({
+      [min]: from <= 0 ? null : this.valueAt(from, b, key, Math.floor),
+      [max]: to >= 100 ? null : this.valueAt(to, b, key, Math.ceil),
+    });
+  }
+
+  handlesFor(key: SliderKey): number[] {
+    return this.handles()[key];
+  }
+
+  /** Chosen range in words, e.g. "₹50,000 – ₹3,00,000" or "Up to 2 ct" */
+  rangeText(key: SliderKey): string {
+    const [min, max] = this.limits(key);
+    const text = (n: number) =>
+      key === 'price'
+        ? this.cat.rupees(n)
+        : `${n} ${key === 'metal' ? 'g' : 'ct'}`;
+    if (min === null && max === null) return 'Any';
+    if (min === null) return `Up to ${text(max!)}`;
+    if (max === null) return `${text(min)} and above`;
+    return `${text(min)} – ${text(max)}`;
+  }
+
+  private limits(key: SliderKey): (number | null)[] {
+    return SLIDER_FIELDS[key].map((field) => this.filters()[field]);
+  }
+
+  /** Handle position -> round value */
+  private valueAt(
+    position: number,
+    { min, max }: Bounds,
+    key: SliderKey,
+    round: (n: number) => number,
+  ): number {
+    const exact = min + (max - min) * (position / 100) ** CURVE;
+    const step =
+      key === 'price'
+        ? exact < 100000
+          ? 1000
+          : exact < 1000000
+            ? 10000
+            : 50000
+        : exact < 1
+          ? 0.05
+          : exact < 10
+            ? 0.1
+            : 1;
+    return +(round(+(exact / step).toFixed(6)) * step).toFixed(2);
+  }
+
+  /** Filter values -> handle positions */
+  private handlesOf(key: SliderKey): number[] {
+    const b = this.bounds()?.[key];
+    if (!b || b.max <= b.min) return [0, 100];
+    const position = (value: number) => {
+      const share = (value - b.min) / (b.max - b.min);
+      return Math.min(1, Math.max(0, share)) ** (1 / CURVE) * 100;
+    };
+    const [min, max] = this.limits(key);
+    return [
+      min === null ? 0 : position(min),
+      max === null ? 100 : position(max),
+    ].sort((a, b) => a - b);
   }
 
   /** Typed value of a From / To box; empty or wrong = no limit */
   setLimit(key: 'wtMin' | 'wtMax' | 'priceMin' | 'priceMax', ev: Event) {
     const n = parseFloat((ev.target as HTMLInputElement).value);
+    this.dragged.set({}); // the slider follows the typed value
     this.setFilter({ [key]: n > 0 ? n : null });
   }
 
   clearFilters() {
+    this.dragged.set({});
     this.setFilter(noFilters());
   }
 
@@ -249,11 +328,19 @@ export class CatalogueComponent implements OnInit, OnDestroy {
     if (f.category) p['category'] = f.category;
     if (f.sub) p['sub_category'] = f.sub;
     if (f.karats.length) p['karat'] = f.karats.join(',');
+    if (f.metals.length) p['metal'] = f.metals.join(',');
 
     // From bigger than To is still understood
     if (f.wtMin !== null || f.wtMax !== null) {
       const [a, b] = [f.wtMin ?? 0, f.wtMax ?? NO_LIMIT];
       p['goldWt'] = `${Math.min(a, b)}-${Math.max(a, b)}`;
+    }
+    // 0.001: pieces without any diamond / stone are left out
+    if (f.diaMin !== null || f.diaMax !== null) {
+      p['diaWt'] = `${f.diaMin || 0.001}-${f.diaMax ?? NO_LIMIT}`;
+    }
+    if (f.stoneMin !== null || f.stoneMax !== null) {
+      p['stoneWt'] = `${f.stoneMin || 0.001}-${f.stoneMax ?? NO_LIMIT}`;
     }
     let [min, max] = [f.priceMin, f.priceMax];
     if (min !== null && max !== null && min > max) [min, max] = [max, min];

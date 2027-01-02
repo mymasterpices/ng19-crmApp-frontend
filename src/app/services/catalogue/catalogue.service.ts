@@ -9,8 +9,13 @@ export interface CatalogueFilters {
   category: string | null;
   sub: string | null;
   karats: number[];
+  metals: string[];
   wtMin: number | null;
   wtMax: number | null;
+  diaMin: number | null;
+  diaMax: number | null;
+  stoneMin: number | null;
+  stoneMax: number | null;
   priceMin: number | null;
   priceMax: number | null;
 }
@@ -19,8 +24,13 @@ export const noFilters = (): CatalogueFilters => ({
   category: null,
   sub: null,
   karats: [],
+  metals: [],
   wtMin: null,
   wtMax: null,
+  diaMin: null,
+  diaMax: null,
+  stoneMin: null,
+  stoneMax: null,
   priceMin: null,
   priceMax: null,
 });

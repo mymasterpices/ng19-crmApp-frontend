@@ -316,6 +316,9 @@
 
 <ng-template #filterFields>
   <div class="flex flex-col gap-5">
+    <!-- To change the order, move a whole numbered block up or down -->
+
+    <!-- 1. Category -->
     <div>
       <p class="mb-2 text-sm font-medium">Category</p>
       <p-select
@@ -331,6 +334,7 @@
       />
     </div>
 
+    <!-- 2. Sub-category -->
     <div>
       <p class="mb-2 text-sm font-medium">Sub-category</p>
       <p-select
@@ -346,6 +350,64 @@
       />
     </div>
 
+    <!-- 3. Price -->
+    <div>
+      @if (bounds()?.price?.max) {
+        <ng-container
+          [ngTemplateOutlet]="rangeSlider"
+          [ngTemplateOutletContext]="{ key: 'price', label: 'Price' }"
+        />
+      } @else {
+        <p class="text-sm font-medium">Price</p>
+      }
+      <div class="mt-4 flex items-center gap-2 text-sm">
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="numeric"
+          aria-label="Price from, in rupees"
+          placeholder="From ₹"
+          class="w-full min-w-0"
+          [value]="cat.filters().priceMin ?? ''"
+          (change)="setLimit('priceMin', $event)"
+        />
+        to
+        <input
+          pInputText
+          type="number"
+          min="0"
+          inputmode="numeric"
+          aria-label="Price to, in rupees"
+          placeholder="To ₹"
+          class="w-full min-w-0"
+          [value]="cat.filters().priceMax ?? ''"
+          (change)="setLimit('priceMax', $event)"
+        />
+      </div>
+    </div>
+
+    <!-- 4. Metal type -->
+    @if (metals().length) {
+      <div>
+        <p class="mb-2 text-sm font-medium">Metal type</p>
+        <div class="flex flex-wrap gap-2">
+          @for (m of metals(); track m) {
+            <button
+              type="button"
+              (click)="toggleMetal(m)"
+              [attr.aria-pressed]="cat.filters().metals.includes(m)"
+              class="h-9 cursor-pointer rounded-lg border px-3 text-sm capitalize"
+              [class]="cat.filters().metals.includes(m) ? chipOn : chipOff"
+            >
+              {{ m.toLowerCase() }}
+            </button>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- 5. Purity -->
     @if (karats().length) {
       <div>
         <p class="mb-2 text-sm font-medium">Purity</p>
@@ -365,22 +427,17 @@
       </div>
     }
 
+    <!-- 6. Metal weight -->
     <div>
-      <p class="mb-2 text-sm font-medium">Metal weight</p>
-      <div class="flex flex-wrap gap-2">
-        @for (r of weightRanges; track r.label) {
-          <button
-            type="button"
-            (click)="setWeight(r)"
-            [attr.aria-pressed]="isWeight(r)"
-            class="h-9 cursor-pointer rounded-lg border px-3 text-sm"
-            [class]="isWeight(r) ? chipOn : chipOff"
-          >
-            {{ r.label }}
-          </button>
-        }
-      </div>
-      <div class="mt-2.5 flex items-center gap-2 text-sm">
+      @if (bounds()?.metal?.max) {
+        <ng-container
+          [ngTemplateOutlet]="rangeSlider"
+          [ngTemplateOutletContext]="{ key: 'metal', label: 'Metal weight' }"
+        />
+      } @else {
+        <p class="text-sm font-medium">Metal weight</p>
+      }
+      <div class="mt-4 flex items-center gap-2 text-sm">
         <input
           pInputText
           type="number"
@@ -407,46 +464,41 @@
       </div>
     </div>
 
-    <div>
-      <p class="mb-2 text-sm font-medium">Price</p>
-      <div class="flex flex-wrap gap-2">
-        @for (r of priceRanges; track r.label) {
-          <button
-            type="button"
-            (click)="setPrice(r)"
-            [attr.aria-pressed]="isPrice(r)"
-            class="h-9 cursor-pointer rounded-lg border px-3 text-sm"
-            [class]="isPrice(r) ? chipOn : chipOff"
-          >
-            {{ r.label }}
-          </button>
-        }
-      </div>
-      <div class="mt-2.5 flex items-center gap-2 text-sm">
-        <input
-          pInputText
-          type="number"
-          min="0"
-          inputmode="numeric"
-          aria-label="Price from, in rupees"
-          placeholder="From ₹"
-          class="w-full min-w-0"
-          [value]="cat.filters().priceMin ?? ''"
-          (change)="setLimit('priceMin', $event)"
-        />
-        to
-        <input
-          pInputText
-          type="number"
-          min="0"
-          inputmode="numeric"
-          aria-label="Price to, in rupees"
-          placeholder="To ₹"
-          class="w-full min-w-0"
-          [value]="cat.filters().priceMax ?? ''"
-          (change)="setLimit('priceMax', $event)"
-        />
-      </div>
+    <!-- 7. Diamond weight -->
+    @if (bounds()?.dia?.max) {
+      <ng-container
+        [ngTemplateOutlet]="rangeSlider"
+        [ngTemplateOutletContext]="{ key: 'dia', label: 'Diamond weight' }"
+      />
+    }
+
+    <!-- 8. Stone weight -->
+    @if (bounds()?.stone?.max) {
+      <ng-container
+        [ngTemplateOutlet]="rangeSlider"
+        [ngTemplateOutletContext]="{ key: 'stone', label: 'Stone weight' }"
+      />
+    }
+  </div>
+</ng-template>
+
+<!-- Name, chosen range, and a slider with two handles -->
+<ng-template #rangeSlider let-key="key" let-label="label">
+  <div>
+    <div class="mb-3.5 flex items-baseline justify-between gap-2 text-sm">
+      <span class="font-medium">{{ label }}</span>
+      <span class="text-right text-[13px] text-muted dark:text-zinc-300">{{
+        rangeText(key)
+      }}</span>
     </div>
+    <p-slider
+      [range]="true"
+      [min]="0"
+      [max]="100"
+      [ngModel]="handlesFor(key)"
+      (onChange)="onSlide(key, $event.values)"
+      [ariaLabel]="label + ' range'"
+      class="mx-2.5 block"
+    />
   </div>
 </ng-template>
